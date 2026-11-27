@@ -18,6 +18,7 @@ ClaimedRole = Literal[
     "org_staff", "bank_staff", "police", "teacher", "admin", "treasurer", "org_support", "other"
 ]
 ClaimSource = Literal["discord_message", "user_declared", "transfer_memo"]
+# C7-C9 are reserved: kept for Guardian (K07), unused by the SafeTransfer MVP verdict (D-039).
 SoftSignal = Literal["C7", "C8", "C9"]
 ContradictionCode = Literal["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"]
 SOFT_CONTRADICTIONS: frozenset[str] = frozenset({"C7", "C8", "C9"})

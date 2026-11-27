@@ -1,0 +1,30 @@
+{
+  "id": "A1",
+  "description": "Payee has one unverified user report; no claim is made.",
+  "setup": "Account F has 1 non-expired unverified evidence (user_report).",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "VCB",
+      "account_no": "9990000000006"
+    },
+    "amount_band": "1m_10m",
+    "mode": "live"
+  },
+  "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "contradiction_codes_include": [],
+    "contradiction_codes_forbidden": [
+      "C2",
+      "C3",
+      "C5",
+      "C6"
+    ],
+    "reason_codes_include": [
+      "unverified_reports"
+    ],
+    "reason_codes_forbidden": []
+  }
+}

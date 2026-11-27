@@ -1,0 +1,35 @@
+{
+  "id": "A3",
+  "description": "Payee is the claimed org's official account but also has verified evidence (conflict).",
+  "setup": "Org evn_demo as in G1; official account A' (not A, so G1 still holds on the same seed) has 1 non-expired verified evidence. Name inquiry mock: A' -> holder_type organization. Evidence is detected (evidence_summary.verified >= 1) but C5 is not an effective contradiction (D-037).",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "VCB",
+      "account_no": "9990000000010"
+    },
+    "amount_band": "1m_10m",
+    "claim_context": {
+      "claimed_org_raw": "EVN-demo",
+      "source": "user_declared"
+    },
+    "mode": "live"
+  },
+  "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "contradiction_codes_include": [],
+    "contradiction_codes_forbidden": [
+      "C2",
+      "C3",
+      "C5",
+      "C6"
+    ],
+    "reason_codes_include": [
+      "registry_conflict"
+    ],
+    "reason_codes_forbidden": [],
+    "evidence_verified_min": 1
+  }
+}
