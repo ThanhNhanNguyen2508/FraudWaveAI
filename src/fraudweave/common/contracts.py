@@ -1,0 +1,217 @@
+"""Shared Pydantic contracts: the single source of truth for the API (contract v0.1 s4-s5).
+
+OpenAPI and fixtures are generated from these models, never written by hand.
+Enum values are English snake_case; clients map them to Vietnamese labels.
+"""
+
+from typing import Literal, Self
+from uuid import UUID
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+AmountBand = Literal["lt_1m", "1m_10m", "10m_50m", "gt_50m"]
+Verdict = Literal["red", "amber", "grey", "green"]
+RecommendedAction = Literal["cancel", "verify_by_call", "proceed"]
+Mode = Literal["live", "demo"]
+
+ClaimedRole = Literal[
+    "org_staff", "bank_staff", "police", "teacher", "admin", "treasurer", "org_support", "other"
+]
+ClaimSource = Literal["discord_message", "user_declared", "transfer_memo"]
+SoftSignal = Literal["C7", "C8", "C9"]
+ContradictionCode = Literal["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"]
+SOFT_CONTRADICTIONS: frozenset[str] = frozenset({"C7", "C8", "C9"})
+
+ScamType = Literal[
+    "impersonation_org",
+    "impersonation_role",
+    "fake_fundraising",
+    "investment",
+    "job_task",
+    "phishing_link",
+    "loan",
+    "other",
+]
+EvidenceSource = Literal[
+    "mod_confirmed", "user_report", "public_warning", "curated_feed", "simulation"
+]
+EvidenceStatus = Literal["verified", "unverified", "simulation", "retracted"]
+
+
+class RequestModel(BaseModel):
+    """Base for models clients send: unknown fields are errors, so typos fail loudly."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ResponseModel(BaseModel):
+    """Base for models the server returns and consumers read.
+
+    Unknown fields are ignored so the server can add fields without breaking consumers that
+    validate responses with these same models (D-034).
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class RecipientInput(RequestModel):
+    """What clients send. Raw values are hidden from repr so they cannot reach logs."""
+
+    bank: str | None = None  # BIN, short name or alias
+    account_no: str | None = Field(default=None, repr=False)
+    vietqr_payload: str | None = Field(default=None, repr=False)  # raw decoded QR string
+
+    @model_validator(mode="after")
+    def _payload_or_bank_and_account(self) -> Self:
+        # If both forms are sent the payload is expected to win (resolved in normalisation, K01).
+        if not (self.vietqr_payload or (self.bank and self.account_no)):
+            raise ValueError("provide vietqr_payload, or both bank and account_no")
+        return self
+
+
+class NormalizedRecipient(ResponseModel):
+    """What the server returns. Never carries the raw account number."""
+
+    bank_bin: str  # 6-digit NAPAS BIN; format is guaranteed by the server, not re-checked here
+    bank_short: str
+    account_masked: str  # stars + last 4 digits, built server-side
+    recipient_key: str  # "rk_" + 32 hex, built server-side
+    kind: Literal["account", "card"]
+    source: Literal["manual", "vietqr"]
+    qr_amount: int | None = Field(default=None, ge=0)  # VND; response only, never stored
+    qr_memo: str | None = Field(default=None, repr=False)
+
+
+class Indicator(ResponseModel):
+    type: Literal["account", "phone", "domain", "url"]
+    key: str  # recipient_key for accounts, canonical value otherwise
+    display: str  # masked for accounts
+
+
+# PENDING-NEED-CONFIRM-CONTRACT(K07): ClaimContext fields follow the s4.2 draft
+class ClaimContext(RequestModel):
+    claimed_org_id: str | None = None  # registry id, if resolved
+    claimed_org_raw: str | None = None  # text as written, e.g. "EVN HCMC"
+    claimed_role: ClaimedRole | None = None
+    guild_hash: str | None = None  # links to Group Trust
+    source: ClaimSource
+    soft_signals: list[SoftSignal] = Field(default_factory=list)  # carried from Guardian
+
+
+class Contradiction(ResponseModel):
+    code: ContradictionCode
+    severity: Literal["hard", "soft"]  # C1-C6 hard, C7-C9 soft
+    reason_code: str  # e.g. "payee_not_official_account"
+    message_vi: str  # template text shown to users
+    evidence_ids: list[UUID] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _severity_matches_code(self) -> Self:
+        expected = "soft" if self.code in SOFT_CONTRADICTIONS else "hard"
+        if self.severity != expected:
+            raise ValueError(f"{self.code} must have severity {expected}")
+        return self
+
+
+class EvidenceRecord(ResponseModel):
+    evidence_id: UUID
+    indicator: Indicator
+    scam_type: ScamType
+    source: EvidenceSource
+    status: EvidenceStatus
+    source_url: str | None = None  # required for public_warning (enforced at ingestion, K05)
+    distinct_reporters: int = Field(default=1, ge=0)  # hashed reporters, never IDs
+    first_seen: AwareDatetime
+    last_seen: AwareDatetime
+    expires_at: AwareDatetime  # TTL by status
+
+
+# --- POST /v1/transfer-risk (K03, DRAFT-TV3) ---------------------------------------------------
+
+
+class TransferRiskRequest(RequestModel):
+    recipient: RecipientInput
+    amount_band: AmountBand
+    # PENDING-NEED-CONFIRM-CONTRACT(K07): screening_id lookup is stubbed until TV1 confirms
+    screening_id: str | None = None  # wins over claim_context when both are sent
+    claim_context: ClaimContext | None = None
+    transfer_memo: str | None = Field(default=None, repr=False)  # rules only, never stored
+    mode: Mode = "live"
+
+
+class ClaimUsed(ResponseModel):
+    claimed_org_id: str | None = None
+    source: ClaimSource
+
+
+class NameInquiry(ResponseModel):
+    holder_name_masked: str
+    # DRAFT-TV3 (D-031): contract only shows "personal"; "organization"/"unknown" approved by TV3.
+    holder_type: Literal["personal", "organization", "unknown"]
+    source: Literal["mock"]
+
+
+class EvidenceSummary(ResponseModel):
+    verified: int = Field(ge=0)
+    unverified: int = Field(ge=0)
+    distinct_reporters: int = Field(ge=0)
+    scam_types: list[ScamType] = Field(default_factory=list)
+    last_seen: AwareDatetime | None = None
+
+
+class OfficialAlternative(ResponseModel):
+    org_name: str
+    hotline: str | None = None
+    source_url: str
+
+
+class TransferRiskResponse(ResponseModel):
+    verdict: Verdict
+    recommended_action: RecommendedAction
+    recipient: NormalizedRecipient
+    claim_used: ClaimUsed | None = None
+    name_inquiry: NameInquiry | None = None
+    contradictions: list[Contradiction] = Field(default_factory=list)
+    evidence_summary: EvidenceSummary | None = None
+    evidence: list[EvidenceRecord] = Field(default_factory=list)  # top 3, display fields only
+    official_alternative: OfficialAlternative | None = None  # only if claimed org is in registry
+    # DRAFT-TV3 (D-032): codes with no Contradiction (screening_expired, org_not_in_registry...).
+    # Will become an enum in fw_common later; tell TV2 before changing.
+    reason_codes: list[str] = Field(default_factory=list)
+    demo_data_used: bool = False  # true when simulation evidence counted (mode=demo, s6)
+    policy_version: str
+    latency_ms: int = Field(ge=0)
+
+
+# --- POST /v1/evidence (K05 DRAFT-TV3; Guardian-side fields K06 PENDING) ------------------------
+
+
+class IndicatorInput(RequestModel):
+    """Exactly one of recipient / phone / url, as in contract s5.3."""
+
+    recipient: RecipientInput | None = None
+    phone: str | None = Field(default=None, repr=False)
+    url: str | None = Field(default=None, repr=False)
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> Self:
+        if sum(v is not None for v in (self.recipient, self.phone, self.url)) != 1:
+            raise ValueError("provide exactly one of recipient, phone, url")
+        return self
+
+
+class EvidenceCreateRequest(RequestModel):
+    indicator_input: IndicatorInput
+    scam_type: ScamType
+    # PENDING-NEED-CONFIRM-CONTRACT(K06): Guardian/mod/report-button fields follow s5.3 draft
+    source: EvidenceSource  # caller says where it came from; status is set by the server
+    source_url: str | None = None
+    reporter_hash: str | None = None  # for distinct counting only
+    screening_id: str | None = None  # links to the Guardian event
+
+
+class EvidenceCreateResponse(ResponseModel):
+    evidence_id: UUID
+    status: EvidenceStatus
+    merged: bool
+    distinct_reporters: int = Field(ge=0)
