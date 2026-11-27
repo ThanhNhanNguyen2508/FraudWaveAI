@@ -14,6 +14,10 @@ Verdict = Literal["red", "amber", "grey", "green"]
 RecommendedAction = Literal["cancel", "verify_by_call", "proceed"]
 Mode = Literal["live", "demo"]
 
+# Version of the integration contract these models implement; bumped only on a breaking change
+# agreed by the team (contract v0.1 s10).
+CONTRACT_VERSION = "0.1"
+
 ClaimedRole = Literal[
     "org_staff", "bank_staff", "police", "teacher", "admin", "treasurer", "org_support", "other"
 ]

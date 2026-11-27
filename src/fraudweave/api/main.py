@@ -9,6 +9,7 @@ from fraudweave import __version__
 from fraudweave.api.deps import dispose_app_state, init_app_state
 from fraudweave.api.errors import register_error_handlers
 from fraudweave.api.openapi import build_openapi
+from fraudweave.api.rate_limit import RateLimiter
 from fraudweave.api.routers import health, transfer
 from fraudweave.config import Settings
 from fraudweave.safetransfer.service import TransferRiskService
@@ -17,12 +18,14 @@ API_PREFIX = "/v1"
 
 
 def create_app(
-    settings: Settings | None = None, service: TransferRiskService | None = None
+    settings: Settings | None = None,
+    service: TransferRiskService | None = None,
+    rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
     """Build the app with all routers mounted under the versioned prefix.
 
     Without arguments, settings come from the environment on the first protected request.
-    Tests pass `settings` (API keys, database) or a ready `service`.
+    Tests pass `settings` (API keys, database), a ready `service` or a `rate_limiter`.
     """
 
     @asynccontextmanager
@@ -33,7 +36,7 @@ def create_app(
             dispose_app_state(app)
 
     app = FastAPI(title="FraudWeave SafeTransfer API", version=__version__, lifespan=lifespan)
-    init_app_state(app, settings, service)
+    init_app_state(app, settings, service, rate_limiter)
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(transfer.router, prefix=API_PREFIX)

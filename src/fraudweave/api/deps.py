@@ -1,4 +1,4 @@
-"""FastAPI dependencies (T-19): settings, API key auth and the lazily built service.
+"""FastAPI dependencies (T-19, T-25): settings, API key auth, rate limit and the lazy service.
 
 Everything that needs the environment is built on first use, not at import or startup, so the
 app (and `scripts/export_openapi.py`) can be created without DATABASE_URL or secrets. A missing
@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.security import APIKeyHeader
 
 from fraudweave.api.errors import ApiError, ErrorCode
+from fraudweave.api.rate_limit import RateLimiter
 from fraudweave.config import Settings, client_for_key
 from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
 from fraudweave.safetransfer.name_inquiry_mock import NameInquiryMock
@@ -22,10 +23,14 @@ STATEMENT_TIMEOUT_MS = 2000  # a verdict query that takes longer is a failure (5
 
 
 def init_app_state(
-    app: FastAPI, settings: Settings | None, service: TransferRiskService | None
+    app: FastAPI,
+    settings: Settings | None,
+    service: TransferRiskService | None,
+    rate_limiter: RateLimiter | None = None,
 ) -> None:
-    """Prepare the per-app state; `settings` / `service` are injected by tests."""
+    """Prepare the per-app state; `settings` / `service` / `rate_limiter` are injected by tests."""
     app.state.lock = Lock()
+    app.state.rate_limiter = rate_limiter if rate_limiter is not None else RateLimiter()
     app.state.settings = settings
     app.state.service = service
     app.state.engine = None
@@ -50,6 +55,22 @@ def require_api_key(request: Request, presented: str | None = Depends(_api_key_h
     client = client_for_key(get_settings(request).api_keys, presented)
     if client is None:
         raise ApiError(401, ErrorCode.INVALID_API_KEY, "Missing or invalid API key")
+    return client
+
+
+def enforce_rate_limit(request: Request, client: str = Depends(require_api_key)) -> str:
+    """Authenticate, then count the request against the client's limit (429 when over).
+
+    Runs after auth so unauthenticated traffic is never tracked and always gets 401.
+    """
+    retry_after = request.app.state.rate_limiter.acquire(client)
+    if retry_after is not None:
+        raise ApiError(
+            429,
+            ErrorCode.RATE_LIMITED,
+            "Rate limit exceeded",
+            headers={"Retry-After": str(retry_after)},
+        )
     return client
 
 

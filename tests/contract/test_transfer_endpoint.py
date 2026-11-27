@@ -106,10 +106,11 @@ def test_a_body_that_is_not_json_is_rejected_before_the_key_is_checked() -> None
 def test_the_openapi_error_responses_use_the_contract_envelope() -> None:
     schema = create_app().openapi()["paths"]["/v1/transfer-risk"]["post"]["responses"]
 
-    assert set(schema) == {"200", "400", "401", "422", "500", "503"}
-    for code in ("400", "401", "422", "500", "503"):
+    assert set(schema) == {"200", "400", "401", "422", "429", "500", "503"}
+    for code in ("400", "401", "422", "429", "500", "503"):
         ref = schema[code]["content"]["application/json"]["schema"]["$ref"]
         assert ref.endswith("/ErrorResponse"), code
+    assert "Retry-After" in schema["429"]["headers"]
 
 
 def test_the_api_key_never_appears_in_responses_or_logs(caplog) -> None:

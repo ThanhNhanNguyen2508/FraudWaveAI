@@ -478,6 +478,14 @@
             "title": "App Version",
             "type": "string"
           },
+          "contract_version": {
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
           "status": {
             "const": "ok",
             "title": "Status",
@@ -486,7 +494,9 @@
         },
         "required": [
           "status",
-          "app_version"
+          "app_version",
+          "policy_version",
+          "contract_version"
         ],
         "title": "HealthResponse",
         "type": "object"
@@ -996,6 +1006,25 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "500": {
             "content": {

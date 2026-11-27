@@ -49,11 +49,18 @@ class ErrorResponse(BaseModel):
 class ApiError(Exception):
     """Raise from routes/services to produce a contract-shaped error response."""
 
-    def __init__(self, status_code: int, code: ErrorCode, message: str) -> None:
+    def __init__(
+        self,
+        status_code: int,
+        code: ErrorCode,
+        message: str,
+        headers: Mapping[str, str] | None = None,
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
+        self.headers = dict(headers or {})
 
 
 def _request_id(request: Request) -> str:
@@ -99,7 +106,7 @@ def _http_error_code(status_code: int) -> ErrorCode:
 
 
 async def _handle_api_error(request: Request, exc: ApiError) -> JSONResponse:
-    return _envelope(request, exc.status_code, exc.code, exc.message)
+    return _envelope(request, exc.status_code, exc.code, exc.message, exc.headers)
 
 
 # Error types under "recipient" that mean "the user typed something unusable" (422); anything
