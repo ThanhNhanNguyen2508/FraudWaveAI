@@ -1,0 +1,18 @@
+{
+  "sources": {
+    "bin": "https://sbv.gov.vn/vi/w/bank-identification-numbers (SBV list as of 2023-12-31, PRIMARY)",
+    "alias": "https://api.vietqr.io/v2/banks (code and shortName) and SBV bank names (SECONDARY); see docs/vietqr-spec-notes.md"
+  },
+  "banks": [
+    {"bank_bin": "970436", "short_name": "VCB", "name": "Vietcombank", "aliases": ["Vietcombank"]},
+    {"bank_bin": "970415", "short_name": "ICB", "name": "VietinBank", "aliases": ["VietinBank"]},
+    {"bank_bin": "970418", "short_name": "BIDV", "name": "BIDV", "aliases": []},
+    {"bank_bin": "970405", "short_name": "VBA", "name": "Agribank", "aliases": ["Agribank"]},
+    {"bank_bin": "970407", "short_name": "TCB", "name": "Techcombank", "aliases": ["Techcombank"]},
+    {"bank_bin": "970422", "short_name": "MB", "name": "MBBank", "aliases": ["MBBank"]},
+    {"bank_bin": "970416", "short_name": "ACB", "name": "ACB", "aliases": []},
+    {"bank_bin": "970432", "short_name": "VPB", "name": "VPBank", "aliases": ["VPBank", "VP Bank"]},
+    {"bank_bin": "970403", "short_name": "STB", "name": "Sacombank", "aliases": ["Sacombank"]},
+    {"bank_bin": "970423", "short_name": "TPB", "name": "TPBank", "aliases": ["TPBank", "TienPhongBank"]}
+  ]
+}
