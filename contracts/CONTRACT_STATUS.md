@@ -39,13 +39,14 @@ First match wins:
 | --- | --- | --- |
 | 0 | Recipient cannot be normalised | HTTP 422 |
 | 1 | Hard contradiction C2 / C3 / C6 | red |
-| 2 | Official or declared account match and verified evidence (C5) | amber, `registry_conflict` |
+| 2 | Claim confirmed by its own account type and verified evidence (C5) | amber, `registry_conflict` |
 | 3 | Verified evidence (C5) | red |
-| 4 | Official or declared account match | green |
+| 4 | Claim confirmed by its own account type | green |
 | 5 | Unverified evidence, or claimed org not in the registry | amber |
 | 6 | Otherwise | grey |
 
-- **C3** fires only when the holder is `personal` and the claim resolves to a registry org or the claimed role is org_staff / bank_staff / police. An unknown org name alone, or holder `unknown`, never fires C3.
+- **Claim/account pairing.** An org claim (resolved or not) is confirmed only by an official account of that org; a group claim (with no org claim) only by a declared group fund account. A declared match never confirms an org claim and an official match never confirms a group claim. C2 fires when a resolved org claim has no official match, or when a `declared_accounts_only` group with a teacher / treasurer / admin role has no declared match.
+- **C3** fires only when the holder is `personal` and the claim resolves to a registry org or the claimed role is org_staff / bank_staff / police. An unknown org name alone, or holder `unknown`, never fires C3. An official account of the claimed org exempts C3; C2 / C5 / C6 and `registry_conflict` still apply.
 - **C6** fires when the claimed registry org has `never_asks` containing `transfer`; this beats an official account match. Only the `transfer` token is supported; `personal_transfer` is not. Limitation: the registry has no field for the scope of a policy, so `transfer` covers every transfer request made in that org's name.
 - **`contradictions[]` holds effective contradictions only.** A red verdict lists every hard code that holds; amber / grey / green list none. Detected evidence is always reported in `evidence_summary` / `evidence` (golden A3: verified evidence is shown, C5 is not listed).
 - **C7-C9 are reserved.** Soft signals and memo pressure words do not affect the SafeTransfer MVP verdict; the enum values stay so nothing breaks. Whether to use them is decided after TV1/TV2 finish their parts.
