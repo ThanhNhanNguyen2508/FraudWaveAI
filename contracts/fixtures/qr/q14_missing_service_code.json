@@ -1,0 +1,10 @@
+{
+  "id": "Q14",
+  "description": "No service code; it is never defaulted to QRIBFTTA (D-042).",
+  "synthetic": true,
+  "payload": "00020101021138450010A000000727012700069704360113999000000000153037045802VN63047E97",
+  "expected": {
+    "outcome": "error",
+    "error_code": "invalid_qr"
+  }
+}

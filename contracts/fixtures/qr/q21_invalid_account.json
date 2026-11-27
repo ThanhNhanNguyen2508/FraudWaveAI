@@ -1,0 +1,10 @@
+{
+  "id": "Q21",
+  "description": "Account number contains letters.",
+  "synthetic": true,
+  "payload": "00020101021138480010A00000072701180006970436010412AB0208QRIBFTTA53037045802VN63044FC9",
+  "expected": {
+    "outcome": "error",
+    "error_code": "invalid_recipient"
+  }
+}

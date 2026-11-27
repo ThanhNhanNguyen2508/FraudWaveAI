@@ -1,0 +1,14 @@
+{
+  "id": "Q03",
+  "description": "Memo with Vietnamese characters; Length counts characters, CRC uses UTF-8.",
+  "synthetic": true,
+  "payload": "00020101021138570010A00000072701270006970422011399900000000030208QRIBFTTA53037045802VN62230819Chuyển tiền ăn trưa6304D3B4",
+  "expected": {
+    "outcome": "ok",
+    "bank_bin": "970422",
+    "bank_short": "MB",
+    "account_masked": "*********0003",
+    "qr_amount": null,
+    "qr_memo": "Chuyển tiền ăn trưa"
+  }
+}

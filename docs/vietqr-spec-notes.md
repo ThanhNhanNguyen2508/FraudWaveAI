@@ -100,3 +100,15 @@ All questions are decided (D-042, D-043); T-10 tests should cite the `VQ-Qx` the
 | VQ-Q5 | Missing service code, or a code other than `QRIBFTTA` | Decided (D-042, D-043) | Both → HTTP 422 `invalid_qr`; no new error code; never green |
 | VQ-Q6 | Malformed TLV: non-numeric length, length past the end, data after tag `63`, CRC hex case | Decided (D-042) | Structure errors → `invalid_qr`; CRC compared case-insensitively on the unmodified payload |
 | VQ-Q7 | Length counted in characters vs UTF-8 bytes (VQ-01) | Decided (D-043) | Characters only, no UTF-8 byte fallback; parse failure → `invalid_qr`. The CRC is computed over the original payload encoded as UTF-8 |
+
+## Checks applied by the T-10 parser (D-046, approved by TV3 in D-047)
+
+D-042/D-043 decided the tag 38, service code, amount, duplicate-ID and length rules. T-10 also checks the core objects below, because rows VQ-02/03/08/10 describe them. All are `SECONDARY`; any failure is `invalid_qr`.
+
+- Tag `63` must be the last object, exactly 4 characters long, and the CRC must match (VQ-12; `crc_matches` only inspects the last 8 characters, so a longer tag 63 could otherwise swallow other objects).
+- Tag `00` must be the first object and equal `01` (VQ-02).
+- Tag `01` must be present and be `11` or `12` (VQ-03).
+- Tag `53`, if present, must be `704` (VQ-08); tag `58`, if present, must be `VN` (VQ-10).
+- Error order: structure (`invalid_qr`) → BIN not in the table (`unknown_bank`) → unusable account (`invalid_recipient`).
+- The payload is never trimmed: leading or trailing whitespace is `invalid_qr`.
+- A tag `54` amount with leading zeros (e.g. `0055000`) is accepted as 55000 (D-047).

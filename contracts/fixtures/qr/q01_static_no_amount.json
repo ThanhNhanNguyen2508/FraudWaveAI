@@ -1,0 +1,14 @@
+{
+  "id": "Q01",
+  "description": "Static QR, no amount, no memo.",
+  "synthetic": true,
+  "payload": "00020101021138570010A00000072701270006970436011399900000000010208QRIBFTTA53037045802VN63043E81",
+  "expected": {
+    "outcome": "ok",
+    "bank_bin": "970436",
+    "bank_short": "VCB",
+    "account_masked": "*********0001",
+    "qr_amount": null,
+    "qr_memo": null
+  }
+}

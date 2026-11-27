@@ -1,0 +1,14 @@
+{
+  "id": "Q04",
+  "description": "Other templates (tag 26) and tags 59/60 are ignored; tag 38 is read.",
+  "synthetic": true,
+  "payload": "00020101021138570010A00000072701270006970423011399900000000040208QRIBFTTA26250010A0000009990107ignored5909SYNTHETIC6005HANOI53037045802VN6304B38D",
+  "expected": {
+    "outcome": "ok",
+    "bank_bin": "970423",
+    "bank_short": "TPB",
+    "account_masked": "*********0004",
+    "qr_amount": null,
+    "qr_memo": null
+  }
+}

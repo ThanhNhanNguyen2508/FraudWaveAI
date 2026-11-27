@@ -1,0 +1,14 @@
+{
+  "id": "Q02",
+  "description": "Dynamic QR with amount 55000 VND and memo (tag 62/08).",
+  "synthetic": true,
+  "payload": "00020101021238570010A00000072701270006970415011399900000000020208QRIBFTTA53037045802VN54055500062110807Banh mi63042F65",
+  "expected": {
+    "outcome": "ok",
+    "bank_bin": "970415",
+    "bank_short": "ICB",
+    "account_masked": "*********0002",
+    "qr_amount": 55000,
+    "qr_memo": "Banh mi"
+  }
+}

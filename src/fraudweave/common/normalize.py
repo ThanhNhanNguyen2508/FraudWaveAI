@@ -1,12 +1,15 @@
 """Recipient normalisation (contract v0.1 s4.1 rules 1, 2 and 4, K01).
 
-Manual input only: a VietQR payload goes through the parser (T-10), which reuses the helpers here.
+Manual input is handled by `normalize_manual_recipient`; the VietQR parser (T-10) reuses
+`normalize_account_number` and `build_recipient` so both paths give the same recipient_key.
 Raw account numbers live only in local variables; they are never logged and never put in an error
 message. Callers map the errors to API codes: InvalidRecipientError -> `invalid_recipient`,
 UnknownBankError -> `unknown_bank` (both HTTP 422).
 """
 
-from fraudweave.common.banks import resolve_bank
+from typing import Literal
+
+from fraudweave.common.banks import Bank, resolve_bank
 from fraudweave.common.contracts import NormalizedRecipient
 from fraudweave.common.hashing import ACCOUNT_NUMBER_RE, recipient_key
 
@@ -32,15 +35,30 @@ def mask_account(account_no: str) -> str:
     return "*" * (len(account_no) - 4) + account_no[-4:]
 
 
+def build_recipient(
+    bank: Bank,
+    account_no: str,
+    hmac_key: bytes,
+    *,
+    source: Literal["manual", "vietqr"],
+    qr_amount: int | None = None,
+    qr_memo: str | None = None,
+) -> NormalizedRecipient:
+    """Build the response-side recipient from a known bank and an already normalised account."""
+    return NormalizedRecipient(
+        bank_bin=bank.bank_bin,
+        bank_short=bank.short_name,
+        account_masked=mask_account(account_no),
+        recipient_key=recipient_key(bank.bank_bin, account_no, hmac_key),
+        kind="account",
+        source=source,
+        qr_amount=qr_amount,
+        qr_memo=qr_memo,
+    )
+
+
 def normalize_manual_recipient(bank: str, account_no: str, hmac_key: bytes) -> NormalizedRecipient:
     """Resolve the bank, clean the account number, and build the response-side recipient."""
     bank_info = resolve_bank(bank)
     account = normalize_account_number(account_no)
-    return NormalizedRecipient(
-        bank_bin=bank_info.bank_bin,
-        bank_short=bank_info.short_name,
-        account_masked=mask_account(account),
-        recipient_key=recipient_key(bank_info.bank_bin, account, hmac_key),
-        kind="account",
-        source="manual",
-    )
+    return build_recipient(bank_info, account, hmac_key, source="manual")

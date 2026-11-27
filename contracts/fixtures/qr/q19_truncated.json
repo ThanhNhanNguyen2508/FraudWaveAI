@@ -1,0 +1,10 @@
+{
+  "id": "Q19",
+  "description": "Payload cut in the middle of tag 38.",
+  "synthetic": true,
+  "payload": "00020101021138570010A000000727",
+  "expected": {
+    "outcome": "error",
+    "error_code": "invalid_qr"
+  }
+}
