@@ -12,6 +12,7 @@ Guide for teammates and coding agents working in this repository.
 ## Commands
 - `uv sync` · `uv run pytest` · `uv run ruff check .` · `uv run ruff format --check .`
 - `docker compose up -d db` for local Postgres (tests use it; Supabase is only for the demo).
+- `uv run alembic upgrade head` applies migrations (reads `DATABASE_URL`); migration tests need `FW_TEST_DATABASE_URL` (a `*_test` database) and are skipped without it.
 - `uv run uvicorn fraudweave.api.main:app --reload`
 
 ## Rules
