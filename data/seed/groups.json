@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {
+      "guild_hash": "g_demo_lop5a",
+      "payment_policy": "declared_accounts_only",
+      "set_by_hash": "m_demo_teacher",
+      "synthetic": true,
+      "anchors": [
+        {"role": "teacher", "member_hash": "m_demo_teacher", "display_name": "Co Lan (demo)"},
+        {"role": "treasurer", "member_hash": "m_demo_treasurer", "display_name": "Chi Mai (demo)"}
+      ],
+      "fund_accounts": [
+        {"bank": "MB", "account_no": "9990000000002"}
+      ]
+    }
+  ]
+}

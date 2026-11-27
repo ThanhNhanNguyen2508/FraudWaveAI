@@ -9,7 +9,6 @@ are skipped and say so. Start the database with `docker compose up -d db`, creat
     FW_TEST_DATABASE_URL=postgresql://fraudweave:<password>@localhost:5432/fraudweave_test
 """
 
-import os
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -21,10 +20,8 @@ from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import CheckConstraint, Engine, create_engine, inspect, text
-from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
-from fraudweave.storage.db import to_sqlalchemy_url
 from fraudweave.storage.models import Base
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,37 +40,16 @@ NOW = datetime(2026, 11, 27, tzinfo=UTC)
 RK = "rk_" + "0" * 32
 
 
-def _test_url() -> str:
-    url = os.environ.get("FW_TEST_DATABASE_URL", "").strip()
-    if not url:
-        pytest.skip(
-            "FW_TEST_DATABASE_URL is not set (needs a local Postgres, see module docstring)"
-        )
-    database = make_url(to_sqlalchemy_url(url)).database or ""
-    if not database.endswith("_test"):
-        pytest.fail("FW_TEST_DATABASE_URL must name a database ending in _test")
-    return to_sqlalchemy_url(url)
-
-
-def _alembic_config(url: str) -> Config:
-    config = Config(str(ROOT / "alembic.ini"))
-    config.set_main_option("script_location", str(ROOT / "migrations"))
-    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
-    return config
+@pytest.fixture
+def db_url(test_database_url: str, alembic_config: Config) -> Iterator[str]:
+    command.downgrade(alembic_config, "base")
+    yield test_database_url
+    command.downgrade(alembic_config, "base")
 
 
 @pytest.fixture
-def db_url() -> Iterator[str]:
-    url = _test_url()
-    config = _alembic_config(url)
-    command.downgrade(config, "base")
-    yield url
-    command.downgrade(config, "base")
-
-
-@pytest.fixture
-def engine(db_url: str) -> Iterator[Engine]:
-    command.upgrade(_alembic_config(db_url), "head")
+def engine(db_url: str, alembic_config: Config) -> Iterator[Engine]:
+    command.upgrade(alembic_config, "head")
     engine = create_engine(db_url)
     yield engine
     engine.dispose()
@@ -83,8 +59,10 @@ def _tables(engine: Engine) -> set[str]:
     return set(inspect(engine).get_table_names())
 
 
-def test_upgrade_creates_every_table_and_downgrade_removes_them(db_url: str) -> None:
-    config = _alembic_config(db_url)
+def test_upgrade_creates_every_table_and_downgrade_removes_them(
+    db_url: str, alembic_config: Config
+) -> None:
+    config = alembic_config
     engine = create_engine(db_url)
 
     command.upgrade(config, "head")

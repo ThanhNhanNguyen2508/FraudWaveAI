@@ -1,0 +1,43 @@
+{
+  "orgs": [
+    {
+      "org_id": "evn_demo",
+      "name": "EVN-demo",
+      "aliases": ["EVN demo", "Dien luc demo"],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://example.invalid/synthetic/evn-demo",
+      "verified_at": "2026-11-27",
+      "synthetic": true,
+      "official_accounts": [
+        {"bank": "VCB", "account_no": "9990000000001"},
+        {"bank": "VCB", "account_no": "9990000000010"}
+      ]
+    },
+    {
+      "org_id": "vcb_demo",
+      "name": "VCB-demo",
+      "aliases": ["Ngan hang demo"],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://example.invalid/synthetic/vcb-demo",
+      "verified_at": "2026-11-27",
+      "synthetic": true,
+      "official_accounts": []
+    },
+    {
+      "org_id": "cong_an_demo",
+      "name": "Cong an-demo",
+      "aliases": ["Cong an demo"],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": ["transfer"],
+      "source_url": "https://example.invalid/synthetic/cong-an-demo",
+      "verified_at": "2026-11-27",
+      "synthetic": true,
+      "official_accounts": []
+    }
+  ]
+}
