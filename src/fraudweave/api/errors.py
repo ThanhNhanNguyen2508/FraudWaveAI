@@ -67,6 +67,11 @@ def _request_id(request: Request) -> str:
     return rid
 
 
+def get_request_id(request: Request) -> str:
+    """Public accessor: routes use it so the id in logs, audit rows and errors is one value."""
+    return _request_id(request)
+
+
 def _envelope(
     request: Request,
     status_code: int,

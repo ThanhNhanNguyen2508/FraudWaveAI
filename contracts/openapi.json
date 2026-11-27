@@ -13,7 +13,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Claimed Org Id"
           },
           "claimed_org_raw": {
@@ -25,7 +24,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Claimed Org Raw"
           },
           "claimed_role": {
@@ -47,7 +45,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Claimed Role"
           },
           "guild_hash": {
@@ -59,7 +56,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Guild Hash"
           },
           "soft_signals": {
@@ -101,7 +97,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Claimed Org Id"
           },
           "source": {
@@ -335,7 +330,7 @@
         "properties": {
           "distinct_reporters": {
             "default": 1,
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Distinct Reporters",
             "type": "integer"
           },
@@ -396,7 +391,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Source Url"
           },
           "status": {
@@ -426,7 +420,7 @@
       "EvidenceSummary": {
         "properties": {
           "distinct_reporters": {
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Distinct Reporters",
             "type": "integer"
           },
@@ -440,7 +434,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Last Seen"
           },
           "scam_types": {
@@ -461,12 +454,12 @@
             "type": "array"
           },
           "unverified": {
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Unverified",
             "type": "integer"
           },
           "verified": {
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Verified",
             "type": "integer"
           }
@@ -625,14 +618,13 @@
           "qr_amount": {
             "anyOf": [
               {
-                "minimum": 0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Qr Amount"
           },
           "qr_memo": {
@@ -644,7 +636,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Qr Memo"
           },
           "recipient_key": {
@@ -682,7 +673,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Hotline"
           },
           "org_name": {
@@ -714,7 +704,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Account No"
           },
           "bank": {
@@ -726,7 +715,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Bank"
           },
           "vietqr_payload": {
@@ -738,7 +726,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Vietqr Payload"
           }
         },
@@ -766,8 +753,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "mode": {
             "default": "live",
@@ -790,7 +776,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Screening Id"
           },
           "transfer_memo": {
@@ -802,7 +787,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Transfer Memo"
           }
         },
@@ -823,8 +807,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "contradictions": {
             "items": {
@@ -853,11 +836,10 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "latency_ms": {
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Latency Ms",
             "type": "integer"
           },
@@ -869,8 +851,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "official_alternative": {
             "anyOf": [
@@ -880,8 +861,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "policy_version": {
             "title": "Policy Version",
@@ -927,6 +907,13 @@
         "title": "TransferRiskResponse",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      }
     }
   },
   "info": {
@@ -953,6 +940,92 @@
         "summary": "Get Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/transfer-risk": {
+      "post": {
+        "operationId": "post_transfer_risk_v1_transfer_risk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferRiskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRiskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Post Transfer Risk",
+        "tags": [
+          "transfer-risk"
         ]
       }
     }

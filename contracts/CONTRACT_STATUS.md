@@ -16,7 +16,7 @@ Labels:
 | K04 | Decision table red/amber/grey/green | DRAFT-TV3 (**v2 proposed**, pending team approval) | Whole team | planned `safetransfer/policy.py`; see K04 notes below |
 | K05 | Evidence schema + `POST /v1/evidence` | DRAFT-TV3 | — | `common/contracts.py` (`EvidenceCreateRequest/Response`) |
 | K06 | Evidence fields sent by Guardian / mod confirm / report button | PENDING-NEED-CONFIRM-CONTRACT | TV1, TV2 | marker on `EvidenceCreateRequest` |
-| K07 | Discord claim context (`screening_id`, 30-min cache, `ClaimContext`) | PENDING-NEED-CONFIRM-CONTRACT | TV1 | markers on `ClaimContext`, `TransferRiskRequest.screening_id` |
+| K07 | Discord claim context (`screening_id`, 30-min cache, `ClaimContext`) | PENDING-NEED-CONFIRM-CONTRACT | TV1 | markers on `ClaimContext`, `TransferRiskRequest.screening_id` and the in-memory screening cache stub |
 | K08 | `POST /v1/screen` | PENDING-NEED-CONFIRM-CONTRACT | TV1 (owner) | not implemented by TV3 |
 | K09 | Group Trust payload from `/setup` | PENDING-NEED-CONFIRM-CONTRACT | TV2 | planned `api/routers/groups.py` |
 | K10 | "Chuyển khoản" button → simulator handoff | PENDING-NEED-CONFIRM-CONTRACT | TV2 | `screening_id` is optional in the transfer-risk request |

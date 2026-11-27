@@ -1,0 +1,72 @@
+"""FastAPI dependencies (T-19): settings, API key auth and the lazily built service.
+
+Everything that needs the environment is built on first use, not at import or startup, so the
+app (and `scripts/export_openapi.py`) can be created without DATABASE_URL or secrets. A missing
+setting then fails the request with a 500 (fail closed), never with a verdict.
+"""
+
+from threading import Lock
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.security import APIKeyHeader
+
+from fraudweave.api.errors import ApiError, ErrorCode
+from fraudweave.config import Settings, client_for_key
+from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
+from fraudweave.safetransfer.name_inquiry_mock import NameInquiryMock
+from fraudweave.safetransfer.service import TransferRiskService
+from fraudweave.storage.db import make_engine, make_session_factory
+
+_api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+STATEMENT_TIMEOUT_MS = 2000  # a verdict query that takes longer is a failure (503), not a wait
+
+
+def init_app_state(
+    app: FastAPI, settings: Settings | None, service: TransferRiskService | None
+) -> None:
+    """Prepare the per-app state; `settings` / `service` are injected by tests."""
+    app.state.lock = Lock()
+    app.state.settings = settings
+    app.state.service = service
+    app.state.engine = None
+
+
+def dispose_app_state(app: FastAPI) -> None:
+    engine = getattr(app.state, "engine", None)
+    if engine is not None:
+        engine.dispose()
+
+
+def get_settings(request: Request) -> Settings:
+    state = request.app.state
+    with state.lock:
+        if state.settings is None:
+            state.settings = Settings.from_env()
+        return state.settings
+
+
+def require_api_key(request: Request, presented: str | None = Depends(_api_key_header)) -> str:
+    """Return the calling client's name, or raise 401. The key itself is never logged."""
+    client = client_for_key(get_settings(request).api_keys, presented)
+    if client is None:
+        raise ApiError(401, ErrorCode.INVALID_API_KEY, "Missing or invalid API key")
+    return client
+
+
+def get_service(request: Request) -> TransferRiskService:
+    state = request.app.state
+    settings = get_settings(request)
+    with state.lock:
+        if state.service is None:
+            # Build everything that can fail on bad configuration before opening the engine, so a
+            # failed attempt leaves nothing behind to dispose.
+            name_inquiry = NameInquiryMock.from_file(settings.name_inquiry_file, settings.hmac_key)
+            engine = make_engine(settings.database_url, statement_timeout_ms=STATEMENT_TIMEOUT_MS)
+            state.engine = engine
+            state.service = TransferRiskService(
+                make_session_factory(engine),
+                settings.hmac_key,
+                name_inquiry,
+                InMemoryScreeningCache(),
+            )
+        return state.service

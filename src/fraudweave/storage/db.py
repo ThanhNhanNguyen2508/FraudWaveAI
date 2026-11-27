@@ -40,10 +40,23 @@ def database_url_from_env(environ: Mapping[str, str] | None = None) -> str:
     return to_sqlalchemy_url(value)
 
 
-def make_engine(url: str | None = None) -> Engine:
-    """Create an engine; `pool_pre_ping` keeps a dropped connection from surfacing as a verdict."""
+CONNECT_TIMEOUT_SECONDS = 3
+
+
+def make_engine(url: str | None = None, *, statement_timeout_ms: int | None = None) -> Engine:
+    """Create an engine; `pool_pre_ping` keeps a dropped connection from surfacing as a verdict.
+
+    A hung database must fail fast (the API then answers 503) instead of holding the request until
+    the TCP timeout: connecting gives up after a few seconds, and `statement_timeout_ms`, if set,
+    stops a slow query on the server side.
+    """
+    connect_args: dict[str, object] = {"connect_timeout": CONNECT_TIMEOUT_SECONDS}
+    if statement_timeout_ms is not None:
+        connect_args["options"] = f"-c statement_timeout={int(statement_timeout_ms)}"
     return create_engine(
-        to_sqlalchemy_url(url) if url else database_url_from_env(), pool_pre_ping=True
+        to_sqlalchemy_url(url) if url else database_url_from_env(),
+        pool_pre_ping=True,
+        connect_args=connect_args,
     )
 
 

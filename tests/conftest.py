@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 
@@ -46,13 +47,88 @@ def alembic_config(test_database_url: str) -> Config:
     return config
 
 
+def _current_revision(engine: Engine) -> str | None:
+    try:
+        with engine.connect() as connection:
+            return connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
+    except Exception:  # noqa: BLE001  (no table yet means the schema is not installed)
+        return None
+
+
 @pytest.fixture
 def clean_db(test_database_url: str, alembic_config: Config) -> Iterator[Engine]:
     """An engine on a database at the latest schema with every table emptied."""
-    command.upgrade(alembic_config, "head")  # no-op when already at head
     engine = create_engine(test_database_url)
+    if _current_revision(engine) != ScriptDirectory.from_config(alembic_config).get_current_head():
+        command.upgrade(alembic_config, "head")  # skipped when already at head: it costs ~1 s
     tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
     with engine.begin() as connection:
         connection.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
     yield engine
     engine.dispose()
+
+
+# --- seeded database and the transfer-risk service (T-19) ------------------------------------
+
+API_KEY = "test-only-api-key-0123456789"
+NAME_INQUIRY_FILE = ROOT / "data" / "mock" / "name_inquiry.json"
+SEED_DIR = ROOT / "data" / "seed"
+
+
+@pytest.fixture
+def seeded_db(clean_db: Engine, hmac_key: bytes) -> Engine:
+    """The clean database loaded with the synthetic golden seed (real clock for expiry)."""
+    from sqlalchemy.orm import Session
+
+    from fraudweave.storage.seed import apply_seed, load_seed
+
+    with Session(clean_db) as session, session.begin():
+        apply_seed(session, load_seed(SEED_DIR), hmac_key)
+    return clean_db
+
+
+@pytest.fixture
+def screening_cache():
+    from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
+
+    return InMemoryScreeningCache()
+
+
+@pytest.fixture
+def make_service(seeded_db: Engine, hmac_key: bytes, screening_cache):
+    """Factory for a TransferRiskService on the seeded database; `clock` can be injected."""
+    from fraudweave.safetransfer.name_inquiry_mock import NameInquiryMock
+    from fraudweave.safetransfer.service import TransferRiskService
+    from fraudweave.storage.db import make_session_factory
+
+    def build(**kwargs):
+        return TransferRiskService(
+            make_session_factory(seeded_db),
+            hmac_key,
+            NameInquiryMock.from_file(NAME_INQUIRY_FILE, hmac_key),
+            kwargs.pop("screening", screening_cache),
+            **kwargs,
+        )
+
+    return build
+
+
+@pytest.fixture
+def service(make_service):
+    return make_service()
+
+
+@pytest.fixture
+def client(service, test_database_url: str, hmac_key: bytes):
+    """A TestClient on the real service and Postgres, authenticated with API_KEY."""
+    from fastapi.testclient import TestClient
+
+    from fraudweave.api.main import create_app
+    from fraudweave.config import Settings
+
+    settings = Settings(
+        database_url=test_database_url, hmac_key=hmac_key, api_keys={"test": API_KEY}
+    )
+    return TestClient(
+        create_app(settings=settings, service=service), headers={"X-API-Key": API_KEY}
+    )

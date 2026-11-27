@@ -108,3 +108,26 @@ def test_every_table_with_a_recipient_key_checks_the_rk_prefix() -> None:
     for name in ("org_official_accounts", "group_fund_accounts"):
         checks = {c.name for c in models.Base.metadata.tables[name].constraints if c.name}
         assert "ck_" + name + "_recipient_key_prefix" in checks
+
+
+def test_a_statement_timeout_can_be_set_on_the_engine(test_database_url: str) -> None:
+    from sqlalchemy import text
+
+    engine = make_engine(test_database_url, statement_timeout_ms=1500)
+    with engine.connect() as connection:
+        assert connection.execute(text("SHOW statement_timeout")).scalar_one() == "1500ms"
+    engine.dispose()
+
+
+def test_the_engine_gives_up_connecting_quickly() -> None:
+    import time
+
+    from sqlalchemy import text
+    from sqlalchemy.exc import OperationalError
+
+    engine = make_engine("postgresql://nobody:nothing@127.0.0.1:1/none")
+    started = time.monotonic()
+    with pytest.raises(OperationalError), engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+    assert time.monotonic() - started < 10
+    engine.dispose()
