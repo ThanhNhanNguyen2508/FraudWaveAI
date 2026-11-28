@@ -11,7 +11,8 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.security import APIKeyHeader
 
 from fraudweave.api.errors import ApiError, ErrorCode
-from fraudweave.api.rate_limit import RateLimiter
+from fraudweave.api.qr_decoder import QrDecoder
+from fraudweave.api.rate_limit import ConcurrencyGate, RateLimiter
 from fraudweave.config import Settings, client_for_key
 from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
 from fraudweave.safetransfer.name_inquiry_mock import NameInquiryMock
@@ -27,10 +28,17 @@ def init_app_state(
     settings: Settings | None,
     service: TransferRiskService | None,
     rate_limiter: RateLimiter | None = None,
+    qr_rate_limiter: RateLimiter | None = None,
+    qr_decoder: QrDecoder | None = None,
 ) -> None:
-    """Prepare the per-app state; `settings` / `service` / `rate_limiter` are injected by tests."""
+    """Prepare the per-app state; `settings`, `service` and the limiters are injected by tests."""
     app.state.lock = Lock()
     app.state.rate_limiter = rate_limiter if rate_limiter is not None else RateLimiter()
+    # QR decoding has its own budget (D-054): one check is a decode plus a transfer-risk call, and
+    # sharing one bucket would halve the number of checks a client can make.
+    app.state.qr_rate_limiter = qr_rate_limiter if qr_rate_limiter is not None else RateLimiter()
+    app.state.qr_decoder = qr_decoder  # built on first use when not injected
+    app.state.qr_gate = ConcurrencyGate()  # one QR decode per client at a time (D-054)
     app.state.settings = settings
     app.state.service = service
     app.state.engine = None
@@ -58,12 +66,8 @@ def require_api_key(request: Request, presented: str | None = Depends(_api_key_h
     return client
 
 
-def enforce_rate_limit(request: Request, client: str = Depends(require_api_key)) -> str:
-    """Authenticate, then count the request against the client's limit (429 when over).
-
-    Runs after auth so unauthenticated traffic is never tracked and always gets 401.
-    """
-    retry_after = request.app.state.rate_limiter.acquire(client)
+def _count_request(limiter: RateLimiter, client: str) -> str:
+    retry_after = limiter.acquire(client)
     if retry_after is not None:
         raise ApiError(
             429,
@@ -72,6 +76,19 @@ def enforce_rate_limit(request: Request, client: str = Depends(require_api_key))
             headers={"Retry-After": str(retry_after)},
         )
     return client
+
+
+def enforce_rate_limit(request: Request, client: str = Depends(require_api_key)) -> str:
+    """Authenticate, then count the request against the client's limit (429 when over).
+
+    Runs after auth so unauthenticated traffic is never tracked and always gets 401.
+    """
+    return _count_request(request.app.state.rate_limiter, client)
+
+
+def enforce_qr_rate_limit(request: Request, client: str = Depends(require_api_key)) -> str:
+    """Same as `enforce_rate_limit`, against the separate QR decoding bucket (D-054)."""
+    return _count_request(request.app.state.qr_rate_limiter, client)
 
 
 def get_service(request: Request) -> TransferRiskService:

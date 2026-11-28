@@ -87,6 +87,17 @@ class NormalizedRecipient(ResponseModel):
     qr_memo: str | None = Field(default=None, repr=False)
 
 
+class QrDecodeResponse(ResponseModel):
+    """POST /v1/qr/decode (K02, D-054): the QR text and the recipient it describes.
+
+    `vietqr_payload` holds the raw account number, so it is hidden from repr and is meant to be
+    sent straight back in `TransferRiskRequest.recipient.vietqr_payload`. It is never stored.
+    """
+
+    vietqr_payload: str = Field(repr=False)
+    recipient: NormalizedRecipient
+
+
 class Indicator(ResponseModel):
     type: Literal["account", "phone", "domain", "url"]
     key: str  # recipient_key for accounts, canonical value otherwise

@@ -701,6 +701,24 @@
         "title": "OfficialAlternative",
         "type": "object"
       },
+      "QrDecodeResponse": {
+        "description": "POST /v1/qr/decode (K02, D-054): the QR text and the recipient it describes.\n\n`vietqr_payload` holds the raw account number, so it is hidden from repr and is meant to be\nsent straight back in `TransferRiskRequest.recipient.vietqr_payload`. It is never stored.",
+        "properties": {
+          "recipient": {
+            "$ref": "#/components/schemas/NormalizedRecipient"
+          },
+          "vietqr_payload": {
+            "title": "Vietqr Payload",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vietqr_payload",
+          "recipient"
+        ],
+        "title": "QrDecodeResponse",
+        "type": "object"
+      },
       "RecipientInput": {
         "additionalProperties": false,
         "description": "What clients send. Raw values are hidden from repr so they cannot reach logs.",
@@ -950,6 +968,131 @@
         "summary": "Get Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/qr/decode": {
+      "post": {
+        "operationId": "post_qr_decode_v1_qr_decode_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "image": {
+                    "description": "PNG or JPEG image containing one VietQR code",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QrDecodeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Over 60 requests/minute, or this client already has a QR decode in progress (one at a time). Retry after `Retry-After` seconds; not a verdict on the image.",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Could not check in time: decoder busy (Retry-After), read timeout or worker failure. Never show it as an invalid QR or a dangerous account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Post Qr Decode",
+        "tags": [
+          "qr"
         ]
       }
     },

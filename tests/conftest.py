@@ -1,13 +1,16 @@
 """Shared test fixtures. Keys here are fake and must never be reused outside tests."""
 
+import io
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+import qrcode
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from PIL import Image
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 
@@ -132,3 +135,59 @@ def client(service, test_database_url: str, hmac_key: bytes):
     return TestClient(
         create_app(settings=settings, service=service), headers={"X-API-Key": API_KEY}
     )
+
+
+def _qr_picture(text: str, box_size: int, *, optimize: int = 0) -> Image.Image:
+    # optimize=0 keeps the text in one plain byte-mode segment, as most generators do; the default
+    # (20) mixes numeric and byte segments, which OpenCV cannot read when the text is not ASCII.
+    code = qrcode.QRCode(box_size=box_size, border=4)
+    code.add_data(text, optimize=optimize)
+    code.make(fit=True)
+    return code.make_image().convert("RGB")
+
+
+@pytest.fixture
+def qr_image() -> Callable[..., bytes]:
+    """Factory for QR code images (synthetic payloads only): `qr_image(text, fmt="JPEG")`."""
+
+    def make(text: str, *, fmt: str = "PNG", box_size: int = 8, optimize: int = 0) -> bytes:
+        image = _qr_picture(text, box_size, optimize=optimize)
+        buffer = io.BytesIO()
+        image.save(buffer, fmt)
+        return buffer.getvalue()
+
+    return make
+
+
+@pytest.fixture
+def two_codes_image() -> Callable[..., bytes]:
+    """Factory for one PNG that shows two QR codes side by side."""
+
+    def make(left: str, right: str, *, optimize: int = 0) -> bytes:
+        canvas = Image.new("RGB", (900, 400), "white")
+        canvas.paste(_qr_picture(left, 8, optimize=optimize), (0, 0))
+        canvas.paste(_qr_picture(right, 8, optimize=optimize), (450, 0))
+        buffer = io.BytesIO()
+        canvas.save(buffer, "PNG")
+        return buffer.getvalue()
+
+    return make
+
+
+@pytest.fixture(scope="session")
+def adversarial_png() -> bytes:
+    """A 1200 px PNG tiled with hundreds of tiny QR codes: about 23 KB that keep OpenCV busy for
+    ~15 s (measured with OpenCV 5.1.0.95), far past the time budget. Used to prove that a decode
+    over its budget is killed."""
+    code = qrcode.QRCode(box_size=3, border=4)
+    code.add_data("0002010102119999", optimize=0)
+    code.make(fit=True)
+    tile = code.make_image().convert("RGB")
+    side, step = 1200, tile.size[0]
+    canvas = Image.new("RGB", (side, side), "white")
+    for x in range(0, side - step + 1, step):
+        for y in range(0, side - step + 1, step):
+            canvas.paste(tile, (x, y))
+    buffer = io.BytesIO()
+    canvas.save(buffer, "PNG")
+    return buffer.getvalue()

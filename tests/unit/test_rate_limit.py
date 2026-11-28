@@ -4,7 +4,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fraudweave.api.main import create_app
-from fraudweave.api.rate_limit import RATE_LIMIT_PER_MINUTE, WINDOW_SECONDS, RateLimiter
+from fraudweave.api.rate_limit import (
+    DECODES_PER_CLIENT,
+    RATE_LIMIT_PER_MINUTE,
+    WINDOW_SECONDS,
+    ConcurrencyGate,
+    RateLimiter,
+)
 from fraudweave.common.contracts import NormalizedRecipient, TransferRiskResponse
 from fraudweave.config import Settings
 
@@ -200,3 +206,39 @@ def test_health_is_not_rate_limited() -> None:
 def test_each_app_gets_its_own_default_limiter() -> None:
     # Module-level state would leak counts between apps (and between tests).
     assert create_app().state.rate_limiter is not create_app().state.rate_limiter
+
+
+# --- ConcurrencyGate (D-054) ---------------------------------------------------------------
+
+
+def test_the_gate_admits_the_limit_then_refuses_until_someone_leaves() -> None:
+    gate = ConcurrencyGate(limit=2)
+
+    assert [gate.try_enter("web") for _ in range(3)] == [True, True, False]
+    gate.leave("web")
+    assert gate.try_enter("web") is True
+    assert gate.active("web") == 2
+
+
+def test_the_default_gate_allows_one_decode_per_client() -> None:
+    gate = ConcurrencyGate()
+
+    assert DECODES_PER_CLIENT == 1
+    assert gate.try_enter("web") is True
+    assert gate.try_enter("web") is False
+    assert gate.try_enter("simulator") is True  # another client is unaffected
+
+
+def test_leaving_more_often_than_entering_never_goes_negative() -> None:
+    gate = ConcurrencyGate()
+
+    gate.leave("web")
+    gate.leave("web")
+
+    assert gate.active("web") == 0
+    assert gate.try_enter("web") is True
+
+
+def test_a_gate_without_a_positive_limit_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        ConcurrencyGate(limit=0)
