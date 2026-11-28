@@ -17,6 +17,7 @@ from fraudweave.api.qr_decoder import QrDecoder
 from fraudweave.api.rate_limit import ConcurrencyGate, RateLimiter
 from fraudweave.config import Settings, client_for_key
 from fraudweave.evidence.ingestion import EvidenceIngestionService
+from fraudweave.registry.service import GroupTrustService, OrgRegistryService
 from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
 from fraudweave.safetransfer.name_inquiry_mock import NameInquiryMock
 from fraudweave.safetransfer.service import TransferRiskService
@@ -34,6 +35,8 @@ def init_app_state(
     qr_rate_limiter: RateLimiter | None = None,
     qr_decoder: QrDecoder | None = None,
     evidence_service: EvidenceIngestionService | None = None,
+    group_trust_service: GroupTrustService | None = None,
+    registry_service: OrgRegistryService | None = None,
 ) -> None:
     """Prepare the per-app state; `settings`, `service` and the limiters are injected by tests."""
     app.state.lock = Lock()
@@ -46,6 +49,8 @@ def init_app_state(
     app.state.settings = settings
     app.state.service = service
     app.state.evidence_service = evidence_service
+    app.state.group_trust_service = group_trust_service
+    app.state.registry_service = registry_service
     app.state.engine = None
 
 
@@ -131,3 +136,27 @@ def get_evidence_service(request: Request) -> EvidenceIngestionService:
                 settings.evidence_grants,
             )
         return state.evidence_service
+
+
+def get_group_trust_service(request: Request) -> GroupTrustService:
+    state = request.app.state
+    settings = get_settings(request)
+    with state.lock:
+        if state.group_trust_service is None:
+            state.group_trust_service = GroupTrustService(
+                make_session_factory(_engine(state, settings)),
+                settings.hmac_key,
+                settings.group_trust_writers,
+            )
+        return state.group_trust_service
+
+
+def get_registry_service(request: Request) -> OrgRegistryService:
+    state = request.app.state
+    settings = get_settings(request)
+    with state.lock:
+        if state.registry_service is None:
+            state.registry_service = OrgRegistryService(
+                make_session_factory(_engine(state, settings))
+            )
+        return state.registry_service

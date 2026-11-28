@@ -11,9 +11,10 @@ from fraudweave.api.errors import register_error_handlers
 from fraudweave.api.openapi import build_openapi
 from fraudweave.api.qr_decoder import QrDecoder
 from fraudweave.api.rate_limit import RateLimiter
-from fraudweave.api.routers import evidence, health, qr, transfer
+from fraudweave.api.routers import evidence, groups, health, qr, registry, transfer
 from fraudweave.config import Settings
 from fraudweave.evidence.ingestion import EvidenceIngestionService
+from fraudweave.registry.service import GroupTrustService, OrgRegistryService
 from fraudweave.safetransfer.service import TransferRiskService
 
 API_PREFIX = "/v1"
@@ -26,6 +27,8 @@ def create_app(
     qr_rate_limiter: RateLimiter | None = None,
     qr_decoder: QrDecoder | None = None,
     evidence_service: EvidenceIngestionService | None = None,
+    group_trust_service: GroupTrustService | None = None,
+    registry_service: OrgRegistryService | None = None,
 ) -> FastAPI:
     """Build the app with all routers mounted under the versioned prefix.
 
@@ -43,13 +46,23 @@ def create_app(
 
     app = FastAPI(title="FraudWeave SafeTransfer API", version=__version__, lifespan=lifespan)
     init_app_state(
-        app, settings, service, rate_limiter, qr_rate_limiter, qr_decoder, evidence_service
+        app,
+        settings,
+        service,
+        rate_limiter,
+        qr_rate_limiter,
+        qr_decoder,
+        evidence_service,
+        group_trust_service,
+        registry_service,
     )
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(transfer.router, prefix=API_PREFIX)
     app.include_router(qr.router, prefix=API_PREFIX)
     app.include_router(evidence.router, prefix=API_PREFIX)
+    app.include_router(groups.router, prefix=API_PREFIX)
+    app.include_router(registry.router, prefix=API_PREFIX)
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 

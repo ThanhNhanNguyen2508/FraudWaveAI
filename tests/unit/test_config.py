@@ -8,6 +8,7 @@ from fraudweave.config import (
     client_for_key,
     parse_api_keys,
     parse_evidence_grants,
+    parse_group_trust_writers,
 )
 
 ENV = {
@@ -133,3 +134,22 @@ def test_grants_are_read_from_the_environment() -> None:
     settings = Settings.from_env({**ENV, "FW_EVIDENCE_GRANTS": "web:mod_confirmed"})
 
     assert settings.evidence_grants == {"web": frozenset({"mod_confirmed"})}
+
+
+def test_group_trust_writers_parse_and_default_to_nobody() -> None:
+    assert parse_group_trust_writers("bot, loader ,", KEYS) == {"bot", "loader"}
+    assert parse_group_trust_writers("", KEYS) == frozenset()
+    assert Settings.from_env(ENV).group_trust_writers == frozenset()
+
+
+def test_a_writer_without_an_api_key_fails_at_startup() -> None:
+    with pytest.raises(ConfigError) as caught:
+        parse_group_trust_writers("bot,ghost", KEYS)
+
+    assert "FW_GROUP_TRUST_WRITERS" in str(caught.value) and "ghost" not in str(caught.value)
+
+
+def test_group_trust_writers_are_read_from_the_environment() -> None:
+    settings = Settings.from_env({**ENV, "FW_GROUP_TRUST_WRITERS": "web"})
+
+    assert settings.group_trust_writers == frozenset({"web"})

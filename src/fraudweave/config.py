@@ -14,6 +14,7 @@ from fraudweave.storage.db import database_url_from_env
 API_KEYS_ENV = "API_KEYS"
 NAME_INQUIRY_FILE_ENV = "FW_NAME_INQUIRY_FILE"
 EVIDENCE_GRANTS_ENV = "FW_EVIDENCE_GRANTS"
+GROUP_TRUST_WRITERS_ENV = "FW_GROUP_TRUST_WRITERS"
 DEFAULT_NAME_INQUIRY_FILE = (
     Path(__file__).resolve().parents[2] / "data" / "mock" / "name_inquiry.json"
 )
@@ -71,6 +72,18 @@ def parse_evidence_grants(
     return grants
 
 
+def parse_group_trust_writers(raw: str, api_keys: Mapping[str, str]) -> frozenset[str]:
+    """Parse `client,client` into the clients allowed to change a group's trust settings.
+
+    Group trust decides which accounts count as the group's own, so it is deny-by-default like
+    evidence grants (K09 stub). A name without an API key is an error, so a typo cannot be ignored.
+    """
+    writers = frozenset(part.strip() for part in raw.split(",") if part.strip())
+    if not writers <= set(api_keys):
+        raise ConfigError(f"{GROUP_TRUST_WRITERS_ENV} names a client that has no API key")
+    return writers
+
+
 def client_for_key(api_keys: Mapping[str, str], presented: str | None) -> str | None:
     """Return the client owning `presented`, comparing every key in constant time."""
     if not presented:
@@ -90,6 +103,8 @@ class Settings:
     name_inquiry_file: Path = DEFAULT_NAME_INQUIRY_FILE
     # Evidence sources beyond `user_report` that each client may send (K06 stub, default: none).
     evidence_grants: Mapping[str, frozenset[EvidenceSource]] = field(default_factory=dict)
+    # Clients allowed to PUT group trust (K09 stub, default: none).
+    group_trust_writers: frozenset[str] = frozenset()
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "Settings":
@@ -101,5 +116,8 @@ class Settings:
             hmac_key=hmac_key_from_env(env),
             api_keys=api_keys,
             evidence_grants=parse_evidence_grants(env.get(EVIDENCE_GRANTS_ENV, ""), api_keys),
+            group_trust_writers=parse_group_trust_writers(
+                env.get(GROUP_TRUST_WRITERS_ENV, ""), api_keys
+            ),
             name_inquiry_file=Path(override) if override else DEFAULT_NAME_INQUIRY_FILE,
         )

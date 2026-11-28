@@ -4,6 +4,7 @@ OpenAPI and fixtures are generated from these models, never written by hand.
 Enum values are English snake_case; clients map them to Vietnamese labels.
 """
 
+from datetime import date
 from typing import Literal, Self
 from uuid import UUID
 
@@ -231,3 +232,88 @@ class EvidenceCreateResponse(ResponseModel):
     status: EvidenceStatus
     merged: bool
     distinct_reporters: int = Field(ge=0)
+
+
+# --- PUT /v1/groups/{guild_hash}/trust and GET /v1/registry/orgs (T-22) --------------------------
+# Request shape follows contract s5.4 and s5.5. The response bodies, the "g_" / "m_" hash prefixes
+# and the size limits are TV3 defaults [GIẢ ĐỊNH] that TV2 has not confirmed (K09).
+
+GUILD_HASH_PATTERN = r"^g_[A-Za-z0-9_-]{1,62}$"  # a raw Discord ID is all digits, so it never fits
+MEMBER_HASH_PATTERN = r"^m_[A-Za-z0-9_-]{1,62}$"
+PaymentPolicy = Literal["declared_accounts_only", "none"]
+MAX_ANCHORS = 20
+MAX_FUND_ACCOUNTS = 10
+
+
+class GroupAnchorInput(RequestModel):
+    role: ClaimedRole
+    member_hash: str = Field(pattern=MEMBER_HASH_PATTERN)
+    display_name: str | None = Field(default=None, max_length=100, repr=False)
+
+    @model_validator(mode="after")
+    def _display_name_is_plain_text(self) -> Self:
+        if self.display_name is not None and not self.display_name.isprintable():
+            raise ValueError("display_name must not contain control characters")
+        return self
+
+
+class FundAccountInput(RequestModel):
+    """A declared fund account; the raw number only computes the key and is hidden from repr."""
+
+    bank: str = Field(min_length=1)
+    account_no: str = Field(min_length=1, repr=False)
+
+
+# PENDING-NEED-CONFIRM-CONTRACT(K09): /setup payload follows the contract s5.4 draft
+class GroupTrustRequest(RequestModel):
+    anchors: list[GroupAnchorInput] = Field(default_factory=list, max_length=MAX_ANCHORS)
+    declared_fund_accounts: list[FundAccountInput] = Field(
+        default_factory=list, max_length=MAX_FUND_ACCOUNTS
+    )
+    payment_policy: PaymentPolicy
+    set_by_hash: str = Field(pattern=MEMBER_HASH_PATTERN)
+
+    @model_validator(mode="after")
+    def _anchors_are_unique(self) -> Self:
+        pairs = [(a.member_hash, a.role) for a in self.anchors]
+        if len(pairs) != len(set(pairs)):
+            raise ValueError("anchors must not repeat the same member and role")
+        return self
+
+
+class GroupAnchorOut(ResponseModel):
+    role: ClaimedRole
+    member_hash: str
+    display_name: str | None = None
+
+
+class FundAccountOut(ResponseModel):
+    account_masked: str
+    recipient_key: str
+
+
+class GroupTrustResponse(ResponseModel):
+    guild_hash: str
+    payment_policy: PaymentPolicy
+    anchors: list[GroupAnchorOut]
+    declared_fund_accounts: list[FundAccountOut]
+    updated_at: AwareDatetime
+
+
+class RegistryOrg(ResponseModel):
+    """One Org Registry record (contract s5.5); `is_synthetic` marks demo data (privacy rule)."""
+
+    org_id: str
+    name: str
+    aliases: list[str]
+    domains: list[str]
+    hotlines: list[str]
+    official_account_keys: list[str]
+    never_asks: list[str]
+    source_url: str
+    verified_at: date
+    is_synthetic: bool
+
+
+class RegistryOrgsResponse(ResponseModel):
+    orgs: list[RegistryOrg]

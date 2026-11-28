@@ -469,6 +469,224 @@
         "title": "EvidenceSummary",
         "type": "object"
       },
+      "FundAccountInput": {
+        "additionalProperties": false,
+        "description": "A declared fund account; the raw number only computes the key and is hidden from repr.",
+        "properties": {
+          "account_no": {
+            "minLength": 1,
+            "title": "Account No",
+            "type": "string"
+          },
+          "bank": {
+            "minLength": 1,
+            "title": "Bank",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bank",
+          "account_no"
+        ],
+        "title": "FundAccountInput",
+        "type": "object"
+      },
+      "FundAccountOut": {
+        "properties": {
+          "account_masked": {
+            "title": "Account Masked",
+            "type": "string"
+          },
+          "recipient_key": {
+            "title": "Recipient Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_masked",
+          "recipient_key"
+        ],
+        "title": "FundAccountOut",
+        "type": "object"
+      },
+      "GroupAnchorInput": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "member_hash": {
+            "pattern": "^m_[A-Za-z0-9_-]{1,62}$",
+            "title": "Member Hash",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "org_staff",
+              "bank_staff",
+              "police",
+              "teacher",
+              "admin",
+              "treasurer",
+              "org_support",
+              "other"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "member_hash"
+        ],
+        "title": "GroupAnchorInput",
+        "type": "object"
+      },
+      "GroupAnchorOut": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "member_hash": {
+            "title": "Member Hash",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "org_staff",
+              "bank_staff",
+              "police",
+              "teacher",
+              "admin",
+              "treasurer",
+              "org_support",
+              "other"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "member_hash"
+        ],
+        "title": "GroupAnchorOut",
+        "type": "object"
+      },
+      "GroupTrustRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/GroupAnchorInput"
+            },
+            "maxItems": 20,
+            "title": "Anchors",
+            "type": "array"
+          },
+          "declared_fund_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/FundAccountInput"
+            },
+            "maxItems": 10,
+            "title": "Declared Fund Accounts",
+            "type": "array"
+          },
+          "payment_policy": {
+            "enum": [
+              "declared_accounts_only",
+              "none"
+            ],
+            "title": "Payment Policy",
+            "type": "string"
+          },
+          "set_by_hash": {
+            "pattern": "^m_[A-Za-z0-9_-]{1,62}$",
+            "title": "Set By Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_policy",
+          "set_by_hash"
+        ],
+        "title": "GroupTrustRequest",
+        "type": "object"
+      },
+      "GroupTrustResponse": {
+        "properties": {
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/GroupAnchorOut"
+            },
+            "title": "Anchors",
+            "type": "array"
+          },
+          "declared_fund_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/FundAccountOut"
+            },
+            "title": "Declared Fund Accounts",
+            "type": "array"
+          },
+          "guild_hash": {
+            "title": "Guild Hash",
+            "type": "string"
+          },
+          "payment_policy": {
+            "enum": [
+              "declared_accounts_only",
+              "none"
+            ],
+            "title": "Payment Policy",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guild_hash",
+          "payment_policy",
+          "anchors",
+          "declared_fund_accounts",
+          "updated_at"
+        ],
+        "title": "GroupTrustResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "app_version": {
@@ -754,6 +972,97 @@
         "title": "RecipientInput",
         "type": "object"
       },
+      "RegistryOrg": {
+        "description": "One Org Registry record (contract s5.5); `is_synthetic` marks demo data (privacy rule).",
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "hotlines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hotlines",
+            "type": "array"
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "never_asks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Never Asks",
+            "type": "array"
+          },
+          "official_account_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Official Account Keys",
+            "type": "array"
+          },
+          "org_id": {
+            "title": "Org Id",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "verified_at": {
+            "format": "date",
+            "title": "Verified At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "org_id",
+          "name",
+          "aliases",
+          "domains",
+          "hotlines",
+          "official_account_keys",
+          "never_asks",
+          "source_url",
+          "verified_at",
+          "is_synthetic"
+        ],
+        "title": "RegistryOrg",
+        "type": "object"
+      },
+      "RegistryOrgsResponse": {
+        "properties": {
+          "orgs": {
+            "items": {
+              "$ref": "#/components/schemas/RegistryOrg"
+            },
+            "title": "Orgs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "orgs"
+        ],
+        "title": "RegistryOrgsResponse",
+        "type": "object"
+      },
       "TransferRiskRequest": {
         "additionalProperties": false,
         "properties": {
@@ -928,6 +1237,46 @@
         ],
         "title": "TransferRiskResponse",
         "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -1066,6 +1415,133 @@
         "summary": "Post Evidence",
         "tags": [
           "evidence"
+        ]
+      }
+    },
+    "/v1/groups/{guild_hash}/trust": {
+      "put": {
+        "operationId": "put_group_trust_v1_groups__guild_hash__trust_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guild_hash",
+            "required": true,
+            "schema": {
+              "pattern": "^g_[A-Za-z0-9_-]{1,62}$",
+              "title": "Guild Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupTrustRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupTrustResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Put Group Trust",
+        "tags": [
+          "group-trust"
         ]
       }
     },
@@ -1212,6 +1688,122 @@
         "summary": "Post Qr Decode",
         "tags": [
           "qr"
+        ]
+      }
+    },
+    "/v1/registry/orgs": {
+      "get": {
+        "operationId": "get_registry_orgs_v1_registry_orgs_get",
+        "parameters": [
+          {
+            "description": "Matches id, name or alias",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Matches id, name or alias",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryOrgsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get Registry Orgs",
+        "tags": [
+          "registry"
         ]
       }
     },

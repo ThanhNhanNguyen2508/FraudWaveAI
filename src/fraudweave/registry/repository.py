@@ -20,6 +20,8 @@ from fraudweave.storage.models import (
     OrgOfficialAccount,
 )
 
+MAX_SEARCH_RESULTS = 50  # the registry holds 10 to 50 orgs (G3)
+
 
 @dataclass(frozen=True, slots=True)
 class OrgRecord:
@@ -123,3 +125,22 @@ def get_group_trust(session: Session, guild_hash: str | None) -> GroupTrust | No
         fund_account_keys=frozenset(keys),
         is_synthetic=group.is_synthetic,
     )
+
+
+def search_orgs(
+    session: Session, query: str | None, limit: int = MAX_SEARCH_RESULTS
+) -> list[OrgRecord]:
+    """List orgs whose id, name or an alias contains `query` (after `normalize_text`), by name.
+
+    This is for autocomplete only. It is looser than `find_org_by_claim` on purpose and must never
+    feed a verdict: claims still resolve by exact match (D-020).
+    """
+    wanted = normalize_text(query) if query and query.strip() else ""
+    orgs = session.scalars(select(Org).order_by(Org.name, Org.org_id))
+    found = [
+        org
+        for org in orgs
+        if not wanted
+        or any(wanted in normalize_text(label) for label in (org.org_id, org.name, *org.aliases))
+    ]
+    return [_org_record(session, org) for org in found[:limit]]

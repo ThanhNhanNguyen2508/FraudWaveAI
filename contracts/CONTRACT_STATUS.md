@@ -18,7 +18,7 @@ Labels:
 | K06 | Evidence fields sent by Guardian / mod confirm / report button | PENDING-NEED-CONFIRM-CONTRACT | TV1, TV2 | markers on `EvidenceCreateRequest` and `evidence/ingestion.py`; per-client source grants are a config stub (`FW_EVIDENCE_GRANTS`, default deny except `user_report`) |
 | K07 | Discord claim context (`screening_id`, 30-min cache, `ClaimContext`) | PENDING-NEED-CONFIRM-CONTRACT | TV1 | markers on `ClaimContext`, `TransferRiskRequest.screening_id` and the in-memory screening cache stub |
 | K08 | `POST /v1/screen` | PENDING-NEED-CONFIRM-CONTRACT | TV1 (owner) | not implemented by TV3 |
-| K09 | Group Trust payload from `/setup` | PENDING-NEED-CONFIRM-CONTRACT | TV2 | planned `api/routers/groups.py` |
+| K09 | Group Trust payload from `/setup` | PENDING-NEED-CONFIRM-CONTRACT | TV2 | markers on `GroupTrustRequest` and `GroupTrustService.put`; `api/routers/groups.py`; who may write is a config stub (`FW_GROUP_TRUST_WRITERS`, default nobody) |
 | K10 | "Chuyển khoản" button → simulator handoff | PENDING-NEED-CONFIRM-CONTRACT | TV2 | `screening_id` is optional in the transfer-risk request |
 | K11 | Shared stack, one app or two processes | PENDING-NEED-CONFIRM-CONTRACT | TV1, TV2 | one FastAPI app for now |
 | K12 | Hosting/deploy for the demo | PENDING-NEED-CONFIRM-CONTRACT | Whole team | local only |
