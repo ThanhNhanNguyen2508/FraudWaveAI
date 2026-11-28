@@ -2,7 +2,13 @@
 
 import pytest
 
-from fraudweave.config import ConfigError, Settings, client_for_key, parse_api_keys
+from fraudweave.config import (
+    ConfigError,
+    Settings,
+    client_for_key,
+    parse_api_keys,
+    parse_evidence_grants,
+)
 
 ENV = {
     "DATABASE_URL": "postgresql://fraudweave:db-password-xyz@localhost:5432/fraudweave",
@@ -85,3 +91,45 @@ def test_the_name_inquiry_file_can_be_overridden() -> None:
     settings = Settings.from_env({**ENV, "FW_NAME_INQUIRY_FILE": "/tmp/holders.json"})
 
     assert settings.name_inquiry_file.name == "holders.json"
+
+
+KEYS = {"bot": "k1", "loader": "k2"}
+
+
+def test_evidence_grants_parse_per_client() -> None:
+    parsed = parse_evidence_grants("bot:mod_confirmed+user_report, loader:curated_feed", KEYS)
+
+    assert parsed == {
+        "bot": frozenset({"mod_confirmed", "user_report"}),
+        "loader": frozenset({"curated_feed"}),
+    }
+
+
+def test_no_grants_by_default() -> None:
+    assert parse_evidence_grants("", KEYS) == {}
+    assert Settings.from_env(ENV).evidence_grants == {}
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "bot",
+        "bot:",
+        ":curated_feed",
+        "ghost:curated_feed",
+        "bot:admin",
+        "bot:curated_feed,bot:simulation",
+    ],
+    ids=["no-colon", "no-source", "no-client", "unknown-client", "unknown-source", "duplicate"],
+)
+def test_a_bad_grant_fails_at_startup_instead_of_silently_granting(raw: str) -> None:
+    with pytest.raises(ConfigError) as caught:
+        parse_evidence_grants(raw, KEYS)
+
+    assert "FW_EVIDENCE_GRANTS" in str(caught.value)
+
+
+def test_grants_are_read_from_the_environment() -> None:
+    settings = Settings.from_env({**ENV, "FW_EVIDENCE_GRANTS": "web:mod_confirmed"})
+
+    assert settings.evidence_grants == {"web": frozenset({"mod_confirmed"})}

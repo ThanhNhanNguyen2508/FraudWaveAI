@@ -9,7 +9,7 @@ deletes anything that is not in the files.
 """
 
 import json
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -22,6 +22,7 @@ from fraudweave.common.banks import resolve_bank
 from fraudweave.common.contracts import EvidenceSource, EvidenceStatus, ScamType
 from fraudweave.common.hashing import recipient_key
 from fraudweave.common.normalize import mask_account, normalize_account_number
+from fraudweave.evidence.lifecycle import expires_at
 from fraudweave.storage.models import (
     Evidence,
     Group,
@@ -32,13 +33,11 @@ from fraudweave.storage.models import (
 )
 
 SYNTHETIC_ACCOUNT_PREFIX = "999000"  # fixtures and seed use this range only (never real accounts)
-VERIFIED_TTL = timedelta(days=180)  # contract s7
-UNVERIFIED_TTL = timedelta(days=30)
-SIMULATION_EXPIRES_AT = datetime(2999, 12, 31, tzinfo=UTC)  # "never expires" but NOT NULL
 SEED_FILES = ("orgs.json", "groups.json", "evidence.json")
 # Contract s5.3: the server sets status from the source, so a seed row must agree with it.
 STATUS_BY_SOURCE = {
     "mod_confirmed": "verified",
+    "curated_feed": "verified",
     "public_warning": "verified",
     "user_report": "unverified",
     "simulation": "simulation",
@@ -141,12 +140,6 @@ def _account(spec: SeedAccount, hmac_key: bytes) -> tuple[str, str]:
     return recipient_key(bank.bank_bin, account_no, hmac_key), mask_account(account_no)
 
 
-def _expires_at(status: str, now: datetime) -> datetime:
-    if status == "simulation":
-        return SIMULATION_EXPIRES_AT
-    return now + (VERIFIED_TTL if status == "verified" else UNVERIFIED_TTL)
-
-
 def _refuse_to_overwrite_real_data(
     session: Session, model: type[Org] | type[Group], key: str
 ) -> None:
@@ -213,7 +206,7 @@ def _apply_evidence(session: Session, item: SeedEvidence, hmac_key: bytes, now: 
         "distinct_reporters": item.distinct_reporters,
         "first_seen": now,
         "last_seen": now,
-        "expires_at": _expires_at(item.status, now),
+        "expires_at": expires_at(item.status, now),
         "is_synthetic": True,
     }
     refresh = {

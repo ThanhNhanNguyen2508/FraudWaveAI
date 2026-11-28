@@ -5,12 +5,15 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import get_args
 
+from fraudweave.common.contracts import EvidenceSource
 from fraudweave.common.hashing import hmac_key_from_env
 from fraudweave.storage.db import database_url_from_env
 
 API_KEYS_ENV = "API_KEYS"
 NAME_INQUIRY_FILE_ENV = "FW_NAME_INQUIRY_FILE"
+EVIDENCE_GRANTS_ENV = "FW_EVIDENCE_GRANTS"
 DEFAULT_NAME_INQUIRY_FILE = (
     Path(__file__).resolve().parents[2] / "data" / "mock" / "name_inquiry.json"
 )
@@ -40,6 +43,34 @@ def parse_api_keys(raw: str) -> dict[str, str]:
     return keys
 
 
+def parse_evidence_grants(
+    raw: str, api_keys: Mapping[str, str]
+) -> dict[str, frozenset[EvidenceSource]]:
+    """Parse `client:source+source,client:source` into the evidence sources each client may send.
+
+    Anything not listed is denied (K06 stub: a real per-client grant model waits for TV1/TV2).
+    Unknown clients or sources are errors, so a typo cannot silently grant or drop a permission.
+    """
+    known = set(get_args(EvidenceSource))
+    grants: dict[str, frozenset[EvidenceSource]] = {}
+    for item in raw.split(","):
+        if not item.strip():
+            continue
+        client, separator, listed = item.partition(":")
+        client = client.strip()
+        sources = frozenset(part.strip() for part in listed.split("+") if part.strip())
+        if not separator or not client or not sources:
+            raise ConfigError(f"{EVIDENCE_GRANTS_ENV} must look like client:source+source,...")
+        if client not in api_keys:
+            raise ConfigError(f"{EVIDENCE_GRANTS_ENV} names a client that has no API key")
+        if client in grants:
+            raise ConfigError(f"{EVIDENCE_GRANTS_ENV} lists a client twice")
+        if not sources <= known:
+            raise ConfigError(f"{EVIDENCE_GRANTS_ENV} names an unknown evidence source")
+        grants[client] = sources  # type: ignore[assignment]  # checked against the Literal above
+    return grants
+
+
 def client_for_key(api_keys: Mapping[str, str], presented: str | None) -> str | None:
     """Return the client owning `presented`, comparing every key in constant time."""
     if not presented:
@@ -57,14 +88,18 @@ class Settings:
     hmac_key: bytes = field(repr=False)
     api_keys: Mapping[str, str] = field(repr=False)
     name_inquiry_file: Path = DEFAULT_NAME_INQUIRY_FILE
+    # Evidence sources beyond `user_report` that each client may send (K06 stub, default: none).
+    evidence_grants: Mapping[str, frozenset[EvidenceSource]] = field(default_factory=dict)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "Settings":
         env = environ if environ is not None else os.environ
         override = env.get(NAME_INQUIRY_FILE_ENV, "").strip()
+        api_keys = parse_api_keys(env.get(API_KEYS_ENV, ""))
         return cls(
             database_url=database_url_from_env(env),
             hmac_key=hmac_key_from_env(env),
-            api_keys=parse_api_keys(env.get(API_KEYS_ENV, "")),
+            api_keys=api_keys,
+            evidence_grants=parse_evidence_grants(env.get(EVIDENCE_GRANTS_ENV, ""), api_keys),
             name_inquiry_file=Path(override) if override else DEFAULT_NAME_INQUIRY_FILE,
         )

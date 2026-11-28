@@ -6,14 +6,17 @@ setting then fails the request with a 500 (fail closed), never with a verdict.
 """
 
 from threading import Lock
+from typing import Any
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.security import APIKeyHeader
+from sqlalchemy import Engine
 
 from fraudweave.api.errors import ApiError, ErrorCode
 from fraudweave.api.qr_decoder import QrDecoder
 from fraudweave.api.rate_limit import ConcurrencyGate, RateLimiter
 from fraudweave.config import Settings, client_for_key
+from fraudweave.evidence.ingestion import EvidenceIngestionService
 from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
 from fraudweave.safetransfer.name_inquiry_mock import NameInquiryMock
 from fraudweave.safetransfer.service import TransferRiskService
@@ -30,6 +33,7 @@ def init_app_state(
     rate_limiter: RateLimiter | None = None,
     qr_rate_limiter: RateLimiter | None = None,
     qr_decoder: QrDecoder | None = None,
+    evidence_service: EvidenceIngestionService | None = None,
 ) -> None:
     """Prepare the per-app state; `settings`, `service` and the limiters are injected by tests."""
     app.state.lock = Lock()
@@ -41,6 +45,7 @@ def init_app_state(
     app.state.qr_gate = ConcurrencyGate()  # one QR decode per client at a time (D-054)
     app.state.settings = settings
     app.state.service = service
+    app.state.evidence_service = evidence_service
     app.state.engine = None
 
 
@@ -91,6 +96,13 @@ def enforce_qr_rate_limit(request: Request, client: str = Depends(require_api_ke
     return _count_request(request.app.state.qr_rate_limiter, client)
 
 
+def _engine(state: Any, settings: Settings) -> Engine:
+    """The shared engine, opened on first use. Call with `state.lock` held."""
+    if state.engine is None:
+        state.engine = make_engine(settings.database_url, statement_timeout_ms=STATEMENT_TIMEOUT_MS)
+    return state.engine
+
+
 def get_service(request: Request) -> TransferRiskService:
     state = request.app.state
     settings = get_settings(request)
@@ -99,12 +111,23 @@ def get_service(request: Request) -> TransferRiskService:
             # Build everything that can fail on bad configuration before opening the engine, so a
             # failed attempt leaves nothing behind to dispose.
             name_inquiry = NameInquiryMock.from_file(settings.name_inquiry_file, settings.hmac_key)
-            engine = make_engine(settings.database_url, statement_timeout_ms=STATEMENT_TIMEOUT_MS)
-            state.engine = engine
             state.service = TransferRiskService(
-                make_session_factory(engine),
+                make_session_factory(_engine(state, settings)),
                 settings.hmac_key,
                 name_inquiry,
                 InMemoryScreeningCache(),
             )
         return state.service
+
+
+def get_evidence_service(request: Request) -> EvidenceIngestionService:
+    state = request.app.state
+    settings = get_settings(request)
+    with state.lock:
+        if state.evidence_service is None:
+            state.evidence_service = EvidenceIngestionService(
+                make_session_factory(_engine(state, settings)),
+                settings.hmac_key,
+                settings.evidence_grants,
+            )
+        return state.evidence_service

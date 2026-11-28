@@ -14,10 +14,10 @@ from sqlalchemy.orm import Session
 from fraudweave.common.banks import resolve_bank
 from fraudweave.common.hashing import recipient_key
 from fraudweave.common.text import normalize_text
+from fraudweave.evidence.lifecycle import SIMULATION_EXPIRES_AT
 from fraudweave.storage.models import Evidence, Group, Org, OrgOfficialAccount
 from fraudweave.storage.seed import (
     SEED_FILES,
-    SIMULATION_EXPIRES_AT,
     SeedBundle,
     SeedConflictError,
     apply_seed,

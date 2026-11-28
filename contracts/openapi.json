@@ -229,7 +229,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Reporter Hash"
           },
           "scam_type": {
@@ -255,7 +254,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Screening Id"
           },
           "source": {
@@ -278,7 +276,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Source Url"
           }
         },
@@ -293,7 +290,7 @@
       "EvidenceCreateResponse": {
         "properties": {
           "distinct_reporters": {
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Distinct Reporters",
             "type": "integer"
           },
@@ -543,7 +540,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Phone"
           },
           "recipient": {
@@ -554,8 +550,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "url": {
             "anyOf": [
@@ -566,7 +561,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Url"
           }
         },
@@ -950,6 +944,131 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/evidence": {
+      "post": {
+        "operationId": "post_evidence_v1_evidence_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceCreateResponse"
+                }
+              }
+            },
+            "description": "Merged into existing evidence"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceCreateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Post Evidence",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
     "/v1/health": {
       "get": {
         "operationId": "get_health_v1_health_get",
