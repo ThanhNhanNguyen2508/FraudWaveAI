@@ -2,8 +2,11 @@
 
 Counting rules, all enforced here so the service cannot forget them:
 - retracted evidence and evidence past `expires_at` never count;
-- `simulation` evidence counts as verified only in `mode=demo` and sets `demo_data_used`;
-  in `mode=live` it is ignored (privacy rule: simulation data must not leak into live verdicts);
+- `mode=live` ignores every synthetic row (`is_synthetic`, which includes `simulation`), so demo
+  data can never back a live verdict (T-22a, D-062); `mode=demo` counts them;
+- `simulation` evidence counts as verified (demo only);
+- `demo_data_used` is set when a counted row is synthetic or simulation, not merely because the
+  mode is demo: a demo check that only used real rows reports False;
 - the counts are rows (one per indicator and scam type), as in the contract's E_verified.
 """
 
@@ -36,7 +39,7 @@ class EvidenceLookup:
     scam_types: tuple[ScamType, ...]
     last_seen: datetime | None
     records: tuple[EvidenceRecord, ...]  # at most TOP_RECORDS, verified first, newest first
-    demo_data_used: bool  # a simulation row was counted
+    demo_data_used: bool  # a synthetic or simulation row was counted
 
     def summary(self) -> EvidenceSummary:
         return EvidenceSummary(
@@ -78,6 +81,10 @@ def _usable_statuses(mode: Mode) -> Sequence[str]:
     return statuses
 
 
+def _is_demo_row(row: Evidence) -> bool:
+    return row.is_synthetic or row.status == "simulation"
+
+
 def lookup_account_evidence(
     session: Session,
     recipient_key: str,
@@ -87,16 +94,15 @@ def lookup_account_evidence(
 ) -> EvidenceLookup:
     """Count and list the usable evidence on one account `recipient_key`."""
     moment = now or datetime.now(UTC)
-    rows = list(
-        session.scalars(
-            select(Evidence).where(
-                Evidence.indicator_type == "account",
-                Evidence.indicator_key == recipient_key,
-                Evidence.status.in_(_usable_statuses(mode)),
-                Evidence.expires_at > moment,
-            )
-        )
+    query = select(Evidence).where(
+        Evidence.indicator_type == "account",
+        Evidence.indicator_key == recipient_key,
+        Evidence.status.in_(_usable_statuses(mode)),
+        Evidence.expires_at > moment,
     )
+    if mode != "demo":
+        query = query.where(Evidence.is_synthetic.is_(False))
+    rows = list(session.scalars(query))
     # Verified first, then newest, then id (a stable order when last_seen ties).
     rows.sort(
         key=lambda r: (not _counts_as_verified(r), -r.last_seen.timestamp(), str(r.evidence_id))
@@ -108,5 +114,5 @@ def lookup_account_evidence(
         scam_types=tuple(sorted({r.scam_type for r in rows} & _SCAM_TYPES)),  # type: ignore[arg-type]
         last_seen=max((r.last_seen for r in rows), default=None),
         records=tuple(_record(r) for r in rows[:TOP_RECORDS]),
-        demo_data_used=any(r.status == "simulation" for r in rows),
+        demo_data_used=any(_is_demo_row(r) for r in rows),
     )

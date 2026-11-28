@@ -14,7 +14,7 @@
       "guild_hash": "g_demo_lop5a",
       "source": "user_declared"
     },
-    "mode": "live"
+    "mode": "demo"
   },
   "expected": {
     "http_status": 200,

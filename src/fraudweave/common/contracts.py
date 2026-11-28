@@ -195,7 +195,9 @@ class TransferRiskResponse(ResponseModel):
     # DRAFT-TV3 (D-032): codes with no Contradiction (screening_expired, org_not_in_registry...).
     # Will become an enum in fw_common later; tell TV2 before changing.
     reason_codes: list[str] = Field(default_factory=list)
-    demo_data_used: bool = False  # true when simulation evidence counted (mode=demo, s6)
+    # true when any synthetic evidence, org, group or name inquiry mock holder was actually used
+    # (D-062, widens s6, which only named simulation evidence; not set just because mode=demo)
+    demo_data_used: bool = False
     policy_version: str
     latency_ms: int = Field(ge=0)
 

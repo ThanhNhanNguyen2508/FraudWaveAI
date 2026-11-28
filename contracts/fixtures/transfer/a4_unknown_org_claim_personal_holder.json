@@ -13,7 +13,7 @@
       "claimed_org_raw": "Quy ABC",
       "source": "user_declared"
     },
-    "mode": "live"
+    "mode": "demo"
   },
   "expected": {
     "http_status": 200,

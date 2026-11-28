@@ -29,6 +29,7 @@ Labels:
 - `TransferRiskResponse.reason_codes` is `list[str]` for now and will become an enum in `fw_common`.
 - Request models reject unknown fields; response models ignore unknown fields so the server can add fields without breaking you.
 - Golden fixtures list the C-codes and reason codes a response **must include**; the real response may contain more, except the codes listed as forbidden.
+- **Live/demo isolation (T-22a, approved by TV3, D-062):** the 12 golden fixtures now send `mode: "demo"` because they rely on the synthetic seed. With `mode: "live"` (the request default) synthetic orgs, groups and the name inquiry mock are ignored: a claim such as `EVN-demo` is `unresolved` (amber, `org_not_in_registry`) and `name_inquiry.holder_type` is `unknown`. Use `mode: "demo"` with the seed. Synthetic evidence (`is_synthetic`, including `simulation`) is ignored in live mode too. `demo_data_used` is `true` when synthetic evidence, a synthetic org or group, or a name inquiry mock holder was actually used (widens contract s6, which only named simulation evidence); it is not set just because `mode` is `demo`.
 - Fixture, seed and eval account numbers are synthetic and start with `999000`; never use real account numbers.
 
 ## K04 decision table v2 (proposed, pending TV1/TV2 approval)

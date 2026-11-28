@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -195,6 +195,17 @@ def _apply_group(session: Session, group: SeedGroup, hmac_key: bytes, now: datet
 
 def _apply_evidence(session: Session, item: SeedEvidence, hmac_key: bytes, now: datetime) -> None:
     key, masked = _account(item, hmac_key)
+    # Like orgs and groups: never turn a real evidence row into a synthetic one (D-062); live
+    # lookups ignore synthetic rows, so that would silently hide a real report.
+    real = session.scalar(
+        select(Evidence.evidence_id).where(
+            Evidence.indicator_key == key,
+            Evidence.scam_type == item.scam_type,
+            Evidence.is_synthetic.is_(False),
+        )
+    )
+    if real is not None:
+        raise SeedConflictError("seed would overwrite a non-synthetic evidence row")
     values = {
         "indicator_type": "account",
         "indicator_key": key,

@@ -4,6 +4,10 @@ A claim comes from `claim_context` (typed by the user, `user_declared`) or, once
 cache exists, from a `screening_id`. Resolving an org is exact match after `normalize_text`
 (SPEC 4.1, D-020): a claim that matches nothing is `unresolved` (amber, `org_not_in_registry`),
 never guessed. Nothing here reads message text or logs a claim.
+
+Live/demo isolation (T-22a, D-061): in `mode=live` a synthetic org or group does not exist for
+the claim, so demo data can never back a live verdict; `mode=demo` sees both. `mode` has no
+default here on purpose: a caller that forgets it fails instead of silently mixing the two.
 """
 
 from dataclasses import dataclass
@@ -12,7 +16,7 @@ from typing import Protocol
 
 from sqlalchemy.orm import Session
 
-from fraudweave.common.contracts import ClaimContext, ClaimedRole, ClaimSource
+from fraudweave.common.contracts import ClaimContext, ClaimedRole, ClaimSource, Mode
 from fraudweave.registry.repository import (
     GroupTrust,
     OrgRecord,
@@ -75,24 +79,33 @@ def _has_text(value: str | None) -> bool:
     return bool(value and value.strip())
 
 
-def _resolve_org(session: Session, context: ClaimContext) -> tuple[OrgClaim, OrgRecord | None]:
+def _resolve_org(
+    session: Session, context: ClaimContext, *, include_synthetic: bool
+) -> tuple[OrgClaim, OrgRecord | None]:
     # SPEC 4.1: a known claimed_org_id wins; otherwise the raw text is matched exactly.
     if _has_text(context.claimed_org_id):
-        org = get_org(session, context.claimed_org_id.strip())  # type: ignore[union-attr]
+        org = get_org(
+            session,
+            context.claimed_org_id.strip(),  # type: ignore[union-attr]
+            include_synthetic=include_synthetic,
+        )
         if org is not None:
             return "resolved", org
     if _has_text(context.claimed_org_raw):
-        org = find_org_by_claim(session, context.claimed_org_raw)
+        org = find_org_by_claim(
+            session, context.claimed_org_raw, include_synthetic=include_synthetic
+        )
         return ("resolved", org) if org is not None else ("unresolved", None)
     if _has_text(context.claimed_org_id):
         return "unresolved", None  # an id that is not in the registry, and no text to fall back on
     return "none", None
 
 
-def resolve_declared_claim(session: Session, context: ClaimContext) -> ResolvedClaim:
+def resolve_declared_claim(session: Session, context: ClaimContext, *, mode: Mode) -> ResolvedClaim:
     """Resolve one ClaimContext (user declared, or read from the screening cache)."""
-    org_claim, org = _resolve_org(session, context)
-    group = get_group_trust(session, context.guild_hash)
+    include_synthetic = mode == "demo"
+    org_claim, org = _resolve_org(session, context, include_synthetic=include_synthetic)
+    group = get_group_trust(session, context.guild_hash, include_synthetic=include_synthetic)
     group_claim: GroupClaim = "none"
     if group is not None:
         group_claim = (
@@ -117,6 +130,7 @@ def resolve_claim(
     screening_id: str | None,
     screening: ScreeningLookup,
     now: datetime,
+    mode: Mode,
 ) -> ResolvedClaim:
     """`screening_id` wins over `claim_context`; an unknown or expired id is ignored.
 
@@ -127,9 +141,11 @@ def resolve_claim(
     if _has_text(screening_id):
         cached = screening.get(screening_id.strip(), now)  # type: ignore[union-attr]
         if cached is not None:
-            return resolve_declared_claim(session, cached)
+            return resolve_declared_claim(session, cached, mode=mode)
         expired = True
-    resolved = resolve_declared_claim(session, claim_context) if claim_context else NO_CLAIM
+    resolved = (
+        resolve_declared_claim(session, claim_context, mode=mode) if claim_context else NO_CLAIM
+    )
     if expired:
         return ResolvedClaim(
             org=resolved.org,

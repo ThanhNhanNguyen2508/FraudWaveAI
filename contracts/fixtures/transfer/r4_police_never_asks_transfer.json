@@ -14,7 +14,7 @@
       "claimed_role": "police",
       "source": "user_declared"
     },
-    "mode": "live"
+    "mode": "demo"
   },
   "expected": {
     "http_status": 200,

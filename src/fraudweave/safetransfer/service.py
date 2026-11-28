@@ -19,6 +19,7 @@ from fraudweave.common.banks import UnknownBankError
 from fraudweave.common.contracts import (
     ClaimUsed,
     Contradiction,
+    NameInquiry,
     NormalizedRecipient,
     OfficialAlternative,
     RecipientInput,
@@ -35,7 +36,7 @@ from fraudweave.safetransfer.claim_providers import (
     ScreeningLookup,
     resolve_claim,
 )
-from fraudweave.safetransfer.name_inquiry_mock import NameInquiryProvider
+from fraudweave.safetransfer.name_inquiry_mock import UNKNOWN_HOLDER, NameInquiryProvider
 from fraudweave.safetransfer.policy import (
     PolicyDecision,
     PolicyInput,
@@ -106,6 +107,16 @@ def _contradictions(
             )
         )
     return result
+
+
+def _demo_data_used(claim: ResolvedClaim, lookup: EvidenceLookup, holder: NameInquiry) -> bool:
+    """True when synthetic data actually shaped the answer (D-062), not merely `mode=demo`."""
+    return (
+        lookup.demo_data_used
+        or (claim.org is not None and claim.org.is_synthetic)
+        or (claim.group is not None and claim.group.is_synthetic)
+        or holder.holder_type != "unknown"  # every holder comes from the mock today
+    )
 
 
 def _claim_used(claim: ResolvedClaim) -> ClaimUsed | None:
@@ -181,11 +192,18 @@ class TransferRiskService:
             screening_id=request.screening_id,
             screening=self._screening,
             now=now,
+            mode=request.mode,
         )
         lookup = lookup_account_evidence(
             session, recipient.recipient_key, mode=request.mode, now=now
         )
-        holder = self._name_inquiry.lookup(recipient.recipient_key)
+        # The mock only knows synthetic accounts, so it is a demo-only source; a live verdict
+        # has no holder data until a real name inquiry exists (SPEC s2) and never fires C3.
+        holder = (
+            self._name_inquiry.lookup(recipient.recipient_key)
+            if request.mode == "demo"
+            else UNKNOWN_HOLDER
+        )
         policy_input = _policy_input(claim, lookup, recipient.recipient_key, holder.holder_type)
         decision = decide(policy_input)
 
@@ -206,7 +224,7 @@ class TransferRiskService:
             evidence=list(lookup.records),
             official_alternative=_official_alternative(claim),
             reason_codes=reason_codes,
-            demo_data_used=lookup.demo_data_used,
+            demo_data_used=_demo_data_used(claim, lookup, holder),
             policy_version=decision.policy_version,
             latency_ms=latency_ms,
         )

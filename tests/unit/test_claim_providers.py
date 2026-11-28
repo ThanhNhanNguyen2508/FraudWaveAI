@@ -1,19 +1,25 @@
-"""Claim providers (T-18): exact alias matching, group claims, screening_id stub (K07)."""
+"""Claim providers (T-18): exact alias matching, group claims, screening_id stub (K07).
+
+T-22a: in `mode=live` synthetic orgs and groups do not exist for a claim; the older tests below run
+in `mode=demo` (the wrappers default to it) and the isolation tests at the end cover both modes.
+"""
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from fraudweave.common.contracts import ClaimContext
+from fraudweave.common.contracts import ClaimContext, Mode
+from fraudweave.safetransfer import claim_providers
 from fraudweave.safetransfer.claim_providers import (
     NO_CLAIM,
     SCREENING_TTL,
     InMemoryScreeningCache,
-    resolve_claim,
-    resolve_declared_claim,
+    ResolvedClaim,
 )
+from fraudweave.storage.models import Group, GroupFundAccount, Org, OrgOfficialAccount
 
 NOW = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)
 
@@ -26,6 +32,16 @@ def session(seeded_db: Engine):
 
 def _ctx(**fields) -> ClaimContext:
     return ClaimContext(source=fields.pop("source", "user_declared"), **fields)
+
+
+def resolve_declared_claim(
+    session: Session, context: ClaimContext, mode: Mode = "demo"
+) -> ResolvedClaim:
+    return claim_providers.resolve_declared_claim(session, context, mode=mode)
+
+
+def resolve_claim(session: Session, mode: Mode = "demo", **kwargs: Any) -> ResolvedClaim:
+    return claim_providers.resolve_claim(session, mode=mode, **kwargs)
 
 
 # --- resolving the claimed org (SPEC 4.1, D-020) -------------------------------------------
@@ -211,3 +227,122 @@ def test_no_screening_id_and_no_context_is_no_claim(session: Session) -> None:
     )
 
     assert claim is NO_CLAIM
+
+
+# --- live/demo isolation (T-22a, D-061) ----------------------------------------------------------
+
+REAL_KEY = "rk_" + "1" * 32
+
+
+def _add_real_org_and_group(session: Session, guild: str = "g_real_guild") -> None:
+    session.add(
+        Org(
+            org_id="evn_real",
+            name="EVN Real",
+            aliases=["EVN real"],
+            domains=[],
+            hotlines=[],
+            never_asks=[],
+            source_url="https://example.invalid/evn-real",
+            verified_at=NOW.date(),
+            is_synthetic=False,
+        )
+    )
+    session.add(
+        Group(guild_hash=guild, payment_policy="declared_accounts_only", is_synthetic=False)
+    )
+    session.flush()
+    session.add(
+        OrgOfficialAccount(
+            org_id="evn_real", recipient_key=REAL_KEY, account_masked="*********0001"
+        )
+    )
+    session.add(
+        GroupFundAccount(guild_hash=guild, recipient_key=REAL_KEY, account_masked="*********0001")
+    )
+    session.commit()
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"claimed_org_raw": "EVN-demo"}, {"claimed_org_id": "evn_demo"}],
+    ids=["by_text", "by_id"],
+)
+def test_a_synthetic_org_does_not_resolve_in_live_mode(session: Session, fields) -> None:
+    live = resolve_declared_claim(session, _ctx(**fields), mode="live")
+    demo = resolve_declared_claim(session, _ctx(**fields), mode="demo")
+
+    assert (live.org, live.org_claim) == (None, "unresolved")  # claimed, but not in the registry
+    assert demo.org is not None and demo.org.org_id == "evn_demo"
+
+
+def test_a_synthetic_org_id_with_matching_text_still_does_not_resolve_in_live(
+    session: Session,
+) -> None:
+    claim = resolve_declared_claim(
+        session, _ctx(claimed_org_id="evn_demo", claimed_org_raw="EVN-demo"), mode="live"
+    )
+
+    assert claim.org is None and claim.org_claim == "unresolved"
+
+
+def test_a_synthetic_group_is_no_claim_in_live_mode(session: Session) -> None:
+    ctx = _ctx(guild_hash="g_demo_lop5a", claimed_role="treasurer")
+
+    live = resolve_declared_claim(session, ctx, mode="live")
+    demo = resolve_declared_claim(session, ctx, mode="demo")
+
+    assert live.group is None and live.group_claim == "none"
+    assert demo.group is not None and demo.group_claim == "declared_accounts_only"
+
+
+def test_real_orgs_and_groups_are_used_in_both_modes(session: Session) -> None:
+    _add_real_org_and_group(session)
+    ctx = _ctx(claimed_org_raw="EVN real", guild_hash="g_real_guild", claimed_role="treasurer")
+
+    for mode in ("live", "demo"):
+        claim = resolve_declared_claim(session, ctx, mode=mode)
+        assert claim.org is not None and claim.org.org_id == "evn_real", mode
+        assert claim.org.has_official_account(REAL_KEY), mode
+        assert claim.group is not None and claim.group.declares_account(REAL_KEY), mode
+
+
+def test_a_synthetic_org_cannot_make_a_real_org_ambiguous_in_live(session: Session) -> None:
+    session.add(
+        Org(
+            org_id="evn_real",
+            name="EVN Real",
+            aliases=["EVN-demo"],  # the same text as the synthetic org's name
+            domains=[],
+            hotlines=[],
+            never_asks=[],
+            source_url="https://example.invalid/evn-real",
+            verified_at=NOW.date(),
+            is_synthetic=False,
+        )
+    )
+    session.commit()
+
+    live = resolve_declared_claim(session, _ctx(claimed_org_raw="EVN-demo"), mode="live")
+    demo = resolve_declared_claim(session, _ctx(claimed_org_raw="EVN-demo"), mode="demo")
+
+    assert live.org is not None and live.org.org_id == "evn_real"
+    assert demo.org is None  # two orgs match: unresolved, as before (D-020)
+
+
+def test_a_cached_screening_context_is_filtered_like_a_typed_claim(session: Session) -> None:
+    cache = InMemoryScreeningCache()
+    cache.put("scr_1", _ctx(claimed_org_raw="EVN-demo", source="discord_message"), NOW)
+
+    def resolve(mode):
+        return resolve_claim(
+            session, mode=mode, claim_context=None, screening_id="scr_1", screening=cache, now=NOW
+        )
+
+    assert resolve("live").org is None and resolve("live").org_claim == "unresolved"
+    assert resolve("demo").org is not None
+
+
+def test_the_mode_is_required() -> None:  # fails before any session use, so no database
+    with pytest.raises(TypeError):
+        claim_providers.resolve_declared_claim(None, _ctx(claimed_org_raw="EVN-demo"))  # type: ignore[call-arg]

@@ -218,7 +218,11 @@ def test_an_app_without_configuration_answers_500_not_a_verdict(monkeypatch) -> 
 
 
 def test_end_to_end_verdict_with_audit_and_headers(client: TestClient) -> None:
-    body = {**BODY, "claim_context": {"claimed_org_raw": "EVN-demo", "source": "user_declared"}}
+    body = {
+        **BODY,
+        "claim_context": {"claimed_org_raw": "EVN-demo", "source": "user_declared"},
+        "mode": "demo",  # EVN-demo is a synthetic org: only demo mode may trust it (T-22a)
+    }
 
     response = client.post("/v1/transfer-risk", json=body, headers={"X-Request-Id": "req_e2e_1"})
 

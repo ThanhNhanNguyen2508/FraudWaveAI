@@ -9,7 +9,7 @@
       "account_no": "9990000000008"
     },
     "amount_band": "1m_10m",
-    "mode": "live"
+    "mode": "demo"
   },
   "expected": {
     "http_status": 200,

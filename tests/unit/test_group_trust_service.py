@@ -153,7 +153,7 @@ def test_a_put_replaces_the_previous_anchors_and_fund_accounts(
     )
 
     with Session(clean_db) as session:
-        trust = get_group_trust(session, GUILD)
+        trust = get_group_trust(session, GUILD, include_synthetic=True)
     assert trust is not None
     assert trust.fund_account_keys == {_key(C, hmac_key)}
     assert [(a.role, a.member_hash) for a in trust.anchors] == [("treasurer", "m_three")]
@@ -194,7 +194,10 @@ def test_two_groups_never_share_rows(clean_db: Engine, hmac_key: bytes) -> None:
     service.put(OTHER_GUILD, _request(B, anchors=(("admin", "m_other"),)), "r2", WRITER)
 
     with Session(clean_db) as session:
-        one, two = get_group_trust(session, GUILD), get_group_trust(session, OTHER_GUILD)
+        one, two = (
+            get_group_trust(session, GUILD, include_synthetic=True),
+            get_group_trust(session, OTHER_GUILD, include_synthetic=True),
+        )
     assert one is not None and two is not None
     assert one.fund_account_keys == {_key(A, hmac_key)} and two.fund_account_keys == {
         _key(B, hmac_key)
@@ -206,7 +209,7 @@ def test_a_synthetic_demo_group_cannot_be_changed_through_the_api(
     seeded_db: Engine, hmac_key: bytes
 ) -> None:
     with Session(seeded_db) as session:
-        before = get_group_trust(session, "g_demo_lop5a")
+        before = get_group_trust(session, "g_demo_lop5a", include_synthetic=True)
     assert before is not None and before.is_synthetic
 
     with pytest.raises(ApiError) as caught:
@@ -215,7 +218,7 @@ def test_a_synthetic_demo_group_cannot_be_changed_through_the_api(
     assert caught.value.status_code == 400
     with Session(seeded_db) as session:
         assert (
-            get_group_trust(session, "g_demo_lop5a") == before
+            get_group_trust(session, "g_demo_lop5a", include_synthetic=True) == before
         )  # nothing changed, not even a child
 
 
@@ -239,7 +242,7 @@ def test_a_failed_validation_in_the_database_rolls_everything_back(
         service.put(GUILD, bad, "r2", WRITER)  # the role CHECK constraint fails mid-transaction
 
     with Session(clean_db) as session:
-        trust = get_group_trust(session, GUILD)
+        trust = get_group_trust(session, GUILD, include_synthetic=True)
     assert trust is not None and trust.fund_account_keys == {_key(A, hmac_key)}  # old state intact
     assert trust.payment_policy == "declared_accounts_only"
 
@@ -258,7 +261,7 @@ def test_concurrent_puts_on_one_group_leave_one_whole_request(
         list(pool.map(lambda r: service.put(GUILD, r, "r", WRITER), requests))
 
     with Session(clean_db) as session:
-        trust = get_group_trust(session, GUILD)
+        trust = get_group_trust(session, GUILD, include_synthetic=True)
         group = session.get(Group, GUILD)
     assert trust is not None and group is not None
     (account_key,) = trust.fund_account_keys
@@ -288,7 +291,7 @@ def test_a_second_put_waits_for_the_first_to_commit_and_then_replaces_it_whole(
             with pytest.raises(FutureTimeout):
                 waiting.result(timeout=1.0)  # still blocked on the lock: the overlap is real
             with Session(clean_db) as other:
-                seen = get_group_trust(other, GUILD)
+                seen = get_group_trust(other, GUILD, include_synthetic=True)
             # an uncommitted write is invisible, and the second request has changed nothing yet
             assert seen is not None and seen.fund_account_keys == {_key(A, hmac_key)}
             holder.commit()
@@ -297,7 +300,7 @@ def test_a_second_put_waits_for_the_first_to_commit_and_then_replaces_it_whole(
         holder.close()
 
     with Session(clean_db) as session:
-        trust = get_group_trust(session, GUILD)
+        trust = get_group_trust(session, GUILD, include_synthetic=True)
         group = session.get(Group, GUILD)
     assert trust is not None and group is not None
     # the second request ran last and replaced everything, leaving nothing of the first

@@ -2,7 +2,8 @@
 
 Rules, all enforced here so no router or caller can skip them:
 - the caller says where evidence came from (`source`); the server sets the status (`status_for`);
-- dedup key is `(indicator_key, scam_type)`: a repeat report merges into the existing row;
+- dedup key is `(indicator_key, scam_type)`: a repeat report merges into the existing row, but
+  synthetic (simulation or seed) and real evidence never merge, in either direction (D-062);
 - a merge refreshes `last_seen`, counts a new distinct reporter and can only raise the status
   (unverified -> verified). `retracted` is admin-only, so a merge never revives or changes it;
 - `expires_at` follows the status (verified 180 days, unverified 30 days and extended by a new
@@ -252,13 +253,22 @@ class EvidenceIngestionService:
         status: EvidenceStatus,
         now: datetime,
     ) -> None:
+        # Synthetic and real evidence are never merged, in either direction and whatever the row's
+        # status (also retracted or expired rows, and the lost-race path, which all come here
+        # first): live lookups ignore synthetic rows (D-062), so a mix would hide a real report
+        # inside a synthetic row, or turn a synthetic row real. The row is left untouched.
+        if row.is_synthetic != (request.source == "simulation"):
+            raise ApiError(
+                400, ErrorCode.BAD_REQUEST, "Synthetic and real evidence cannot be merged"
+            )
         if row.status == "retracted":
             return  # admin-only state: a new report neither revives nor refreshes it
         if (row.status == "simulation") != (status == "simulation"):
-            # The table keeps one row per (key, scam_type) and simulation rows must stay
-            # identifiable, so real and simulation reports cannot be mixed.
+            # Both sides synthetic is not enough: a simulation report only merges with a
+            # simulation row. A seed row is synthetic but keeps a real-looking status, and
+            # `_RANK` below has no simulation entry.
             raise ApiError(
-                400, ErrorCode.BAD_REQUEST, "Simulation and real evidence cannot be merged"
+                400, ErrorCode.BAD_REQUEST, "Simulation evidence cannot merge with other rows"
             )
         if row.expires_at <= now and row.status != "simulation":
             # An expired row is invisible to lookups, so a fresh report must start it again.

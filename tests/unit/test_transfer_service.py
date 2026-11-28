@@ -31,6 +31,9 @@ def _request(account_no: str, bank: str = "VCB", **fields) -> TransferRiskReques
     return TransferRiskRequest(
         recipient=RecipientInput(bank=bank, account_no=account_no),
         amount_band=fields.pop("amount_band", "1m_10m"),
+        # these tests are about the seeded synthetic data, which only `mode=demo` may use (T-22a);
+        # the request model itself still defaults to live
+        mode=fields.pop("mode", "demo"),
         **fields,
     )
 
@@ -74,7 +77,7 @@ def test_official_account_of_the_claimed_org_is_green_with_the_alternative(servi
     assert response.official_alternative.source_url.startswith("https://")
     assert response.policy_version == POLICY_VERSION
     assert response.latency_ms >= 0
-    assert response.demo_data_used is False
+    assert response.demo_data_used is True  # the claimed org and the holder are synthetic (D-062)
     assert response.recipient.account_masked.endswith("0001")
 
 
@@ -213,6 +216,95 @@ def test_simulation_evidence_only_counts_in_demo_mode(service, seeded_db, hmac_k
     assert live.evidence == [] and len(demo.evidence) == 1
 
 
+# --- live/demo isolation (T-22a, D-061) ---------------------------------------------------------
+
+
+def test_live_mode_does_not_trust_a_synthetic_org_but_demo_does(service) -> None:
+    claim = _claim(claimed_org_raw="EVN-demo")
+
+    live = service.assess(_request(A, mode="live", claim_context=claim), "r20")
+    demo = service.assess(_request(A, mode="demo", claim_context=claim), "r21")
+
+    assert demo.verdict == "green"
+    assert live.verdict != "green"
+    assert "org_not_in_registry" in live.reason_codes  # claimed, but unknown to the live registry
+    assert live.claim_used is not None and live.claim_used.claimed_org_id is None
+    assert live.official_alternative is None
+
+
+def test_live_mode_does_not_trust_a_synthetic_group_but_demo_does(service) -> None:
+    claim = _claim(guild_hash="g_demo_lop5a", claimed_role="treasurer")
+    # the demo group's declared fund account (golden G2): MB 9990000000002
+    live = service.assess(_request(B, bank="MB", mode="live", claim_context=claim), "r22")
+    demo = service.assess(_request(B, bank="MB", mode="demo", claim_context=claim), "r23")
+
+    assert demo.verdict == "green"
+    assert live.verdict != "green"
+
+
+def test_the_name_inquiry_mock_is_demo_only(service) -> None:
+    demo = service.assess(_request(D, mode="demo"), "r24")
+    live = service.assess(_request(D, mode="live"), "r25")
+
+    assert demo.name_inquiry is not None and demo.name_inquiry.holder_type == "personal"
+    assert live.name_inquiry is not None and live.name_inquiry.holder_type == "unknown"
+
+
+def test_a_synthetic_holder_cannot_fire_c3_in_live_mode(service) -> None:
+    claim = _claim(claimed_role="police")
+
+    live = service.assess(_request(D, mode="live", claim_context=claim), "r26")
+    demo = service.assess(_request(D, mode="demo", claim_context=claim), "r27")
+
+    assert [c.code for c in demo.contradictions] == ["C3"]  # the same request fires C3 in demo
+    assert "C3" not in {c.code for c in live.contradictions}
+    assert live.name_inquiry is not None and live.name_inquiry.holder_type == "unknown"
+
+
+def test_live_mode_ignores_synthetic_evidence(service) -> None:
+    live = service.assess(_request(C, mode="live"), "r30")  # R1 account: synthetic verified row
+    demo = service.assess(_request(C, mode="demo"), "r31")
+
+    assert (live.verdict, live.demo_data_used) == ("grey", False)
+    assert live.evidence == [] and (
+        live.evidence_summary.verified,
+        live.evidence_summary.unverified,
+    ) == (0, 0)
+    assert (demo.verdict, demo.demo_data_used) == ("red", True)
+    assert len(demo.evidence) == 1
+
+
+def test_demo_data_used_is_false_when_a_demo_check_used_only_real_data(
+    service, seeded_db, hmac_key
+) -> None:
+    key = _key("9990000000041", hmac_key)
+    now = datetime.now(UTC)
+    with Session(seeded_db) as session:
+        session.add(
+            Evidence(
+                evidence_id=uuid4(),
+                indicator_type="account",
+                indicator_key=key,
+                indicator_display="*********0041",
+                scam_type="impersonation_org",
+                source="mod_confirmed",
+                status="verified",
+                distinct_reporters=1,
+                first_seen=now,
+                last_seen=now,
+                expires_at=now + timedelta(days=30),
+                is_synthetic=False,
+            )
+        )
+        session.commit()
+
+    demo = service.assess(_request("9990000000041", mode="demo"), "r32")
+    live = service.assess(_request("9990000000041", mode="live"), "r33")
+
+    assert (demo.verdict, demo.demo_data_used) == ("red", False)  # real evidence, not synthetic
+    assert (live.verdict, live.demo_data_used) == ("red", False)  # real evidence counts in live
+
+
 # --- screening_id (K07 stub) --------------------------------------------------------------
 
 
@@ -346,10 +438,11 @@ def _valid_qr_payload() -> str:
 
 def test_a_valid_qr_payload_is_resolved_and_wins_over_the_manual_fields(service) -> None:
     # Q01 is account 9990000000001 (no evidence); the manual fields name account C (verified
-    # evidence, red). If the manual fields won, the verdict would be red.
+    # evidence, red in demo). If the manual fields won, the verdict would be red.
     request = TransferRiskRequest(
         recipient=RecipientInput(vietqr_payload=_valid_qr_payload(), bank="VCB", account_no=C),
         amount_band="lt_1m",
+        mode="demo",
     )
 
     response = service.assess(request, "r18")

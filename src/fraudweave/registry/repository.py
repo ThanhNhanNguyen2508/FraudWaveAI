@@ -77,18 +77,25 @@ def _org_record(session: Session, org: Org) -> OrgRecord:
     )
 
 
-def get_org(session: Session, org_id: str) -> OrgRecord | None:
+def get_org(session: Session, org_id: str, *, include_synthetic: bool) -> OrgRecord | None:
+    """Return one org; a synthetic org is hidden when `include_synthetic` is False (live)."""
     org = session.get(Org, org_id)
-    return _org_record(session, org) if org else None
+    if org is None or (org.is_synthetic and not include_synthetic):
+        return None
+    return _org_record(session, org)
 
 
-def find_org_by_claim(session: Session, claimed_org_raw: str | None) -> OrgRecord | None:
+def find_org_by_claim(
+    session: Session, claimed_org_raw: str | None, *, include_synthetic: bool
+) -> OrgRecord | None:
     """Resolve the text a user claimed to a registry org, or None if it does not resolve.
 
     The claim must equal an org's name or one of its aliases after `normalize_text`. A claim that
     matches two different orgs is treated as unresolved: the policy then falls back to amber
     (`org_not_in_registry`), never to a verdict that trusts a guess. The registry is small
     (10 to 50 orgs), so matching in Python avoids a second, normalised alias column.
+    Without `include_synthetic` demo orgs are left out before matching, so they cannot even make a
+    live claim ambiguous.
     """
     if not claimed_org_raw or not claimed_org_raw.strip():
         return None
@@ -96,19 +103,26 @@ def find_org_by_claim(session: Session, claimed_org_raw: str | None) -> OrgRecor
     matches = [
         org
         for org in session.scalars(select(Org))
-        if wanted in {normalize_text(label) for label in (org.name, *org.aliases)}
+        if (include_synthetic or not org.is_synthetic)
+        and wanted in {normalize_text(label) for label in (org.name, *org.aliases)}
     ]
     if len(matches) != 1:
         return None
     return _org_record(session, matches[0])
 
 
-def get_group_trust(session: Session, guild_hash: str | None) -> GroupTrust | None:
-    """Return the trust settings of one guild, or None if it never ran `/setup`."""
+def get_group_trust(
+    session: Session, guild_hash: str | None, *, include_synthetic: bool
+) -> GroupTrust | None:
+    """Return the trust settings of one guild, or None if it never ran `/setup`.
+
+    A synthetic (demo) group is hidden when `include_synthetic` is False, as for live verdicts.
+    The flag has no default: a caller that forgets it fails instead of leaking demo data.
+    """
     if not guild_hash:
         return None
     group = session.get(Group, guild_hash)
-    if group is None:
+    if group is None or (group.is_synthetic and not include_synthetic):
         return None
     anchors = session.scalars(
         select(GroupAnchor)

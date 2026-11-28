@@ -289,6 +289,24 @@ def test_expiry_follows_the_status_ttl(clean_db: Engine, bundle, hmac_key: bytes
     assert expiry["verified"] == NOW + timedelta(days=180)
 
 
+def test_seed_refuses_to_overwrite_a_real_evidence_row(
+    clean_db: Engine, bundle, hmac_key: bytes
+) -> None:
+    _seed(clean_db, bundle, hmac_key)
+    with Session(clean_db) as session, session.begin():
+        row = session.scalars(select(Evidence).where(Evidence.status == "verified")).first()
+        row.is_synthetic = False  # now a real report on a seed key
+        row.source, row.distinct_reporters = "curated_feed", 7
+        evidence_id = row.evidence_id
+
+    with pytest.raises(SeedConflictError):
+        _seed(clean_db, bundle, hmac_key)
+
+    with Session(clean_db) as session:
+        row = session.get(Evidence, evidence_id)
+        assert (row.is_synthetic, row.source, row.distinct_reporters) == (False, "curated_feed", 7)
+
+
 def test_seed_refuses_to_overwrite_a_real_org_or_group(clean_db: Engine, bundle, hmac_key) -> None:
     _seed(clean_db, bundle, hmac_key)
     with Session(clean_db) as session, session.begin():

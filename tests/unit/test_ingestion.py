@@ -8,7 +8,9 @@ import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import get_args
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import Engine, func, select
@@ -742,3 +744,199 @@ def test_two_writers_racing_on_a_new_key_leave_one_row_and_both_reporters(
     assert lost_races == [1]  # and the loser did go through the ON CONFLICT re-read
     (row,) = _rows(clean_db)
     assert row.distinct_reporters == 2
+
+
+# --- synthetic and real evidence never merge (T-22a, D-062) ------------------------------------
+
+REAL_SOURCES = [
+    ("user_report", {}),
+    ("mod_confirmed", {}),
+    ("curated_feed", {}),
+    ("public_warning", {"source_url": "https://example.invalid/warning"}),
+]
+_COLUMNS = (
+    "status", "source", "source_url", "expires_at", "first_seen", "last_seen",
+    "distinct_reporters", "is_synthetic",
+)  # fmt: skip
+OTHER_KIND = [(True, "mod_confirmed"), (False, "simulation")]  # (row is synthetic, report source)
+# a seed row (synthetic, verified) receiving a simulation report must be refused, not crash
+SEED_ROW_SIMULATION = [{"status": "verified"}, {"status": "unverified"}]
+
+
+def _add_row(
+    engine: Engine,
+    hmac_key: bytes,
+    *,
+    synthetic: bool,
+    status: str = "verified",
+    expires: datetime | None = None,
+    account: str = ACCOUNT,
+) -> None:
+    source = "simulation" if status == "simulation" else "mod_confirmed"
+    with Session(engine) as session, session.begin():
+        session.add(
+            Evidence(
+                evidence_id=uuid4(),
+                indicator_type="account",
+                indicator_key=recipient_key("970436", account, hmac_key),
+                indicator_display="*********0042",
+                scam_type="impersonation_role",
+                source=source,
+                status=status,
+                distinct_reporters=1,
+                first_seen=NOW - timedelta(days=300),
+                last_seen=NOW - timedelta(days=300),
+                expires_at=expires or NOW + timedelta(days=30),
+                is_synthetic=synthetic,
+            )
+        )
+
+
+def _snapshot(engine: Engine) -> list:
+    with Session(engine) as session:
+        reporters = session.scalar(select(func.count()).select_from(EvidenceReporter))
+    return [tuple(getattr(r, c) for c in _COLUMNS) for r in _rows(engine)] + [reporters]
+
+
+# (row is synthetic, row status, report source): the report must be refused
+REFUSED = [
+    (True, "verified", "mod_confirmed"),
+    (True, "unverified", "user_report"),
+    (True, "simulation", "user_report"),
+    (True, "retracted", "mod_confirmed"),
+    (False, "verified", "simulation"),
+    (False, "unverified", "simulation"),
+    (False, "retracted", "simulation"),
+    (True, "verified", "simulation"),  # a seed row is synthetic but not a simulation row
+    (True, "unverified", "simulation"),
+]
+# (row is synthetic, row status, report source): same kind and retracted, a silent no-op
+NO_OP = [(False, "retracted", "user_report"), (True, "retracted", "simulation")]
+
+
+@pytest.mark.parametrize(("synthetic_row", "row_status", "source"), REFUSED)
+def test_the_kind_check_refuses_every_mix_and_needs_no_database(
+    synthetic_row: bool, row_status: str, source: str
+) -> None:
+    row = SimpleNamespace(is_synthetic=synthetic_row, status=row_status)
+
+    # no session is needed: the refusal comes before any database use
+    with pytest.raises(ApiError) as error:
+        EvidenceIngestionService._merge(None, row, _request(source), status_for(source), NOW)  # type: ignore[arg-type]
+
+    assert error.value.status_code == 400
+
+
+@pytest.mark.parametrize(("synthetic_row", "row_status", "source"), NO_OP)
+def test_a_retracted_row_of_the_same_kind_stays_a_no_op_and_needs_no_database(
+    synthetic_row: bool, row_status: str, source: str
+) -> None:
+    row = SimpleNamespace(is_synthetic=synthetic_row, status=row_status)
+
+    result = EvidenceIngestionService._merge(None, row, _request(source), status_for(source), NOW)  # type: ignore[arg-type]
+
+    assert result is None
+
+
+@pytest.mark.parametrize(("source", "extra"), REAL_SOURCES, ids=[s for s, _ in REAL_SOURCES])
+def test_a_real_report_is_rejected_on_a_synthetic_row_and_changes_nothing(
+    clean_db: Engine, hmac_key: bytes, source: str, extra: dict
+) -> None:
+    _add_row(clean_db, hmac_key, synthetic=True)
+    before = _snapshot(clean_db)
+
+    with pytest.raises(ApiError) as error:
+        _service(clean_db, hmac_key).ingest(_request(source, reporter_hash=R1, **extra), "req_1")
+
+    assert error.value.status_code == 400
+    assert _snapshot(clean_db) == before  # still synthetic, same status, no new reporter
+
+
+@pytest.mark.parametrize("row_status", ["verified", "unverified"])
+def test_a_simulation_report_is_rejected_on_a_real_row_and_changes_nothing(
+    clean_db: Engine, hmac_key: bytes, row_status: str
+) -> None:
+    _add_row(clean_db, hmac_key, synthetic=False, status=row_status)
+    before = _snapshot(clean_db)
+
+    with pytest.raises(ApiError) as error:
+        _service(clean_db, hmac_key).ingest(_request("simulation", reporter_hash=R1), "req_1")
+
+    assert error.value.status_code == 400
+    assert _snapshot(clean_db) == before
+
+
+@pytest.mark.parametrize(("synthetic_row", "source"), OTHER_KIND)
+def test_an_expired_row_cannot_change_kind_through_a_fresh_start(
+    clean_db: Engine, hmac_key: bytes, synthetic_row: bool, source: str
+) -> None:
+    _add_row(clean_db, hmac_key, synthetic=synthetic_row, expires=NOW)  # expired at NOW
+    before = _snapshot(clean_db)
+
+    with pytest.raises(ApiError) as error:
+        _service(clean_db, hmac_key).ingest(_request(source, reporter_hash=R1), "req_1")
+
+    assert error.value.status_code == 400
+    assert _snapshot(clean_db) == before  # is_synthetic, status and expiry untouched
+
+
+@pytest.mark.parametrize(("synthetic_row", "source"), OTHER_KIND)
+def test_a_retracted_row_also_rejects_the_other_kind(
+    clean_db: Engine, hmac_key: bytes, synthetic_row: bool, source: str
+) -> None:
+    _add_row(clean_db, hmac_key, synthetic=synthetic_row, status="retracted")
+    before = _snapshot(clean_db)
+
+    with pytest.raises(ApiError) as error:
+        _service(clean_db, hmac_key).ingest(_request(source), "req_1")
+
+    assert error.value.status_code == 400
+    assert _snapshot(clean_db) == before
+
+
+@pytest.mark.parametrize(("synthetic_row", "source"), OTHER_KIND)
+def test_losing_the_insert_race_to_the_other_kind_is_rejected_too(
+    clean_db: Engine,
+    hmac_key: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+    synthetic_row: bool,
+    source: str,
+) -> None:
+    _add_row(clean_db, hmac_key, synthetic=synthetic_row)
+    before = _snapshot(clean_db)
+    lost_races = _hide_the_row_on_first_lookup(monkeypatch)
+
+    # the first lookup misses, the INSERT conflicts, and the re-read row is of the other kind
+    with pytest.raises(ApiError) as error:
+        _service(clean_db, hmac_key).ingest(_request(source, reporter_hash=R1), "req_1")
+
+    assert lost_races == [1]  # the ON CONFLICT branch really ran
+    assert error.value.status_code == 400
+    assert _snapshot(clean_db) == before
+
+
+def test_a_synthetic_row_still_merges_with_a_synthetic_report(
+    clean_db: Engine, hmac_key: bytes
+) -> None:
+    service = _service(clean_db, hmac_key)
+    service.ingest(_request("simulation", reporter_hash=R1), "req_1")
+
+    again = service.ingest(_request("simulation", reporter_hash=R2), "req_2")
+
+    assert again.response.merged is True and again.response.distinct_reporters == 2
+    assert {r.is_synthetic for r in _rows(clean_db)} == {True}
+
+
+@pytest.mark.parametrize("row", SEED_ROW_SIMULATION, ids=["verified", "unverified"])
+@pytest.mark.parametrize("expired", [False, True], ids=["fresh", "expired"])
+def test_a_simulation_report_on_a_synthetic_seed_row_is_a_400_not_a_crash(
+    clean_db: Engine, hmac_key: bytes, row: dict, expired: bool
+) -> None:
+    _add_row(clean_db, hmac_key, synthetic=True, expires=NOW if expired else None, **row)
+    before = _snapshot(clean_db)
+
+    with pytest.raises(ApiError) as error:
+        _service(clean_db, hmac_key).ingest(_request("simulation", reporter_hash=R1), "req_1")
+
+    assert error.value.status_code == 400  # not a KeyError, which would be a 500
+    assert _snapshot(clean_db) == before
