@@ -15,7 +15,9 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx2>=2.16",  # starlette.testclient deprecates httpx in favour of httpx2
+    "pillow>=13.0.0",  # image backend of qrcode: demo QR PNGs (scripts/gen_demo_qr.py) and decoder tests
     "pytest>=8.0",
+    "qrcode>=8.2",  # renders the demo VietQR payloads to images (T-11); not used by the API
     "ruff>=0.6",
 ]
 
