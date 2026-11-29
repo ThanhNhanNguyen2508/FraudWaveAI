@@ -21,7 +21,7 @@ Labels:
 | K09 | Group Trust payload from `/setup` | PENDING-NEED-CONFIRM-CONTRACT | TV2 | markers on `GroupTrustRequest` and `GroupTrustService.put`; `api/routers/groups.py`; who may write is a config stub (`FW_GROUP_TRUST_WRITERS`, default nobody) |
 | K10 | "Chuyển khoản" button → simulator handoff | PENDING-NEED-CONFIRM-CONTRACT | TV2 | `screening_id` is optional in the transfer-risk request |
 | K11 | Shared stack, one app or two processes | PENDING-NEED-CONFIRM-CONTRACT | TV1, TV2 | one FastAPI app for now |
-| K12 | Hosting/deploy for the demo | PENDING-NEED-CONFIRM-CONTRACT | Whole team | local only |
+| K12 | Hosting/deploy for the demo | PENDING-NEED-CONFIRM-CONTRACT | Whole team | local only; the web page is off by default (`FW_WEB_MODE=off`); marker in `api/web_guard.py` (visitors counted by socket address, trusted proxy and public origins wait for K12) |
 
 ## Notes for consumers (K03)
 

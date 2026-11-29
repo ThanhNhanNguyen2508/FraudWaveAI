@@ -374,3 +374,14 @@ def test_the_search_service_returns_contract_records(seeded_db: Engine) -> None:
         org.official_account_keys
     )
     assert all(k.startswith("rk_") for k in org.official_account_keys)
+
+
+def test_describe_hides_a_synthetic_org_unless_asked(seeded_db: Engine) -> None:
+    service = OrgRegistryService(make_session_factory(seeded_db))
+
+    demo = service.describe("evn_demo", include_synthetic=True, request_id="r")
+    live = service.describe("evn_demo", include_synthetic=False, request_id="r")
+    missing = service.describe("no_such_org", include_synthetic=True, request_id="r")
+
+    assert demo is not None and demo.is_synthetic is True and demo.org_id == "evn_demo"
+    assert live is None and missing is None

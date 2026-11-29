@@ -19,6 +19,29 @@ uv run ruff check . ; uv run ruff format --check .
 uv run uvicorn fraudweave.api.main:app --reload   # http://127.0.0.1:8000/v1/health
 ```
 
+### SafeTransfer Check web page (local demo)
+
+The page is off by default (`FW_WEB_MODE=off`). The app reads its settings from the process
+environment (there is no `.env` loader), so load `.env` into your shell first, then turn the page on:
+
+```powershell
+Get-Content .env | Where-Object { $_ -match '^\s*[^#\s][^=]*=' } | ForEach-Object {
+  $name, $value = $_ -split '=', 2
+  if ($value.Trim()) { Set-Item -Path "Env:$($name.Trim())" -Value $value.Trim() } }
+uv run alembic upgrade head
+uv run python scripts/seed_db.py          # synthetic demo data, for demo mode only
+$env:FW_WEB_MODE = "demo"                 # demo = synthetic data only; live = real data only
+uv run uvicorn fraudweave.api.main:app --no-access-log --no-proxy-headers   # open http://localhost:8000/web
+```
+
+- Open it as `localhost` or `127.0.0.1` (any port): other host names are refused (DNS rebinding guard).
+- `--no-access-log` keeps visitor addresses out of the log. `--no-proxy-headers` is required: by
+  default uvicorn trusts `X-Forwarded-For` from loopback, so any local script could pick a new
+  "visitor" for every request and get around the per-visitor limits.
+- A public deployment must also set `FW_WEB_TRUSTED_ORIGINS` (the `Host` header must then be the
+  trusted origin's host, without an explicit default port) and decide how to trust a reverse proxy
+  (`--forwarded-allow-ips`); both wait for K12. See `.env.example`.
+
 ## Architecture
 
 ```mermaid

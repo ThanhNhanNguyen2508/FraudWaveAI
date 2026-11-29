@@ -13,7 +13,7 @@ Guide for teammates and coding agents working in this repository.
 - `uv sync` · `uv run pytest` · `uv run ruff check .` · `uv run ruff format --check .`
 - `docker compose up -d db` for local Postgres (tests use it; Supabase is only for the demo).
 - `uv run alembic upgrade head` applies migrations (reads `DATABASE_URL`); migration tests need `FW_TEST_DATABASE_URL` (a `*_test` database) and are skipped without it.
-- `uv run uvicorn fraudweave.api.main:app --reload`
+- `uv run uvicorn fraudweave.api.main:app --reload`; the web page `/web` needs `FW_WEB_MODE=demo` (off by default), the `.env` values loaded into the shell, `--no-access-log --no-proxy-headers` (no visitor IPs in the log, no forged `X-Forwarded-For`) and a `localhost` URL; see README.
 
 ## Rules
 1. Python 3.11, FastAPI, Pydantic v2. Small typed functions, English comments, tests written with the code.

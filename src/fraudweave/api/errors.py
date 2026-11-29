@@ -95,6 +95,17 @@ def _envelope(
     )
 
 
+def error_response(
+    request: Request,
+    status_code: int,
+    code: ErrorCode,
+    message: str,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
+    """The error envelope as a response, for code that runs outside the routes (middleware)."""
+    return _envelope(request, status_code, code, message, headers)
+
+
 def _http_error_code(status_code: int) -> ErrorCode:
     if status_code == 401:
         return ErrorCode.INVALID_API_KEY

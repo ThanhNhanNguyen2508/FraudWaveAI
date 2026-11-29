@@ -52,6 +52,7 @@ def init_app_state(
     app.state.group_trust_service = group_trust_service
     app.state.registry_service = registry_service
     app.state.engine = None
+    app.state.web = None  # limiters of the web page, built on first use (T-23)
 
 
 def dispose_app_state(app: FastAPI) -> None:

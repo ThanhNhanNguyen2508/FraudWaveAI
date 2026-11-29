@@ -11,7 +11,8 @@ from fraudweave.api.errors import register_error_handlers
 from fraudweave.api.openapi import build_openapi
 from fraudweave.api.qr_decoder import QrDecoder
 from fraudweave.api.rate_limit import RateLimiter
-from fraudweave.api.routers import evidence, groups, health, qr, registry, transfer
+from fraudweave.api.routers import evidence, groups, health, qr, registry, transfer, web
+from fraudweave.api.web_body_limit import WebBodyLimitMiddleware
 from fraudweave.config import Settings
 from fraudweave.evidence.ingestion import EvidenceIngestionService
 from fraudweave.registry.service import GroupTrustService, OrgRegistryService
@@ -56,6 +57,9 @@ def create_app(
         group_trust_service,
         registry_service,
     )
+    # Added first: the error-envelope middleware that register_error_handlers adds then sits outside
+    # it, so a failure inside it (a missing setting) is still a JSON 500, never text/plain.
+    app.add_middleware(WebBodyLimitMiddleware)  # /web/api/check only: guards + 16 KiB body cap
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(transfer.router, prefix=API_PREFIX)
@@ -63,6 +67,7 @@ def create_app(
     app.include_router(evidence.router, prefix=API_PREFIX)
     app.include_router(groups.router, prefix=API_PREFIX)
     app.include_router(registry.router, prefix=API_PREFIX)
+    app.include_router(web.router)  # the page and its private API, outside /v1 (T-23, D-064)
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 

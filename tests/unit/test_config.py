@@ -153,3 +153,94 @@ def test_group_trust_writers_are_read_from_the_environment() -> None:
     settings = Settings.from_env({**ENV, "FW_GROUP_TRUST_WRITERS": "web"})
 
     assert settings.group_trust_writers == frozenset({"web"})
+
+
+# --- the web page switch (T-23, D-064) -----------------------------------------------------
+
+
+def test_the_web_page_is_off_by_default_with_the_agreed_limits() -> None:
+    web = Settings.from_env(ENV).web
+
+    assert web.mode == "off"
+    assert web.trusted_origins == frozenset()
+    assert (web.checks_per_visitor, web.qr_per_visitor) == (20, 5)
+    assert (web.checks_global, web.qr_global) == (60, 10)
+
+
+@pytest.mark.parametrize("mode", ["off", "demo", "live", " DEMO "])
+def test_the_web_mode_is_read_from_the_environment(mode) -> None:
+    assert Settings.from_env({**ENV, "FW_WEB_MODE": mode}).web.mode == mode.strip().lower()
+
+
+@pytest.mark.parametrize("mode", ["on", "true", "1", "demo,live", "production"])
+def test_a_bad_web_mode_is_an_error_not_a_default(mode) -> None:
+    with pytest.raises(ConfigError, match="FW_WEB_MODE"):
+        Settings.from_env({**ENV, "FW_WEB_MODE": mode})
+
+
+def test_trusted_origins_and_limits_are_configurable() -> None:
+    env = {
+        **ENV,
+        "FW_WEB_TRUSTED_ORIGINS": "https://Check.Example.org/, http://localhost:8000",
+        "FW_WEB_CHECKS_PER_MIN": "30",
+        "FW_WEB_QR_PER_MIN": "7",
+        "FW_WEB_GLOBAL_CHECKS_PER_MIN": "90",
+        "FW_WEB_GLOBAL_QR_PER_MIN": "12",
+    }
+
+    web = Settings.from_env(env).web
+
+    assert web.trusted_origins == {"https://check.example.org", "http://localhost:8000"}
+    assert (web.checks_per_visitor, web.qr_per_visitor) == (30, 7)
+    assert (web.checks_global, web.qr_global) == (90, 12)
+
+
+@pytest.mark.parametrize(
+    "origins",
+    ["check.example.org", "https://check.example.org/path", "ftp://x.example", "https://a b", "*"],
+)
+def test_a_malformed_trusted_origin_is_an_error(origins) -> None:
+    with pytest.raises(ConfigError, match="FW_WEB_TRUSTED_ORIGINS"):
+        Settings.from_env({**ENV, "FW_WEB_TRUSTED_ORIGINS": origins})
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "abc", "1.5", "10001", "٣"])
+@pytest.mark.parametrize(
+    "variable",
+    [
+        "FW_WEB_CHECKS_PER_MIN",
+        "FW_WEB_QR_PER_MIN",
+        "FW_WEB_GLOBAL_CHECKS_PER_MIN",
+        "FW_WEB_GLOBAL_QR_PER_MIN",
+    ],
+)
+def test_a_bad_web_limit_is_an_error_that_names_the_variable(variable, value) -> None:
+    with pytest.raises(ConfigError, match=variable):
+        Settings.from_env({**ENV, variable: value})
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("HTTPS://Check.Example.org/", "https://check.example.org"),
+        ("https://check.example.org:443", "https://check.example.org"),
+        ("http://localhost:80", "http://localhost"),
+        ("http://localhost:8000", "http://localhost:8000"),
+        ("https://check.example.org:80", "https://check.example.org:80"),
+    ],
+)
+def test_origins_are_normalised_so_a_default_port_matches(raw, expected) -> None:
+    from fraudweave.config import normalize_origin
+
+    assert normalize_origin(raw) == expected
+
+
+def test_a_trusted_origin_with_an_impossible_port_is_an_error() -> None:
+    with pytest.raises(ConfigError, match="FW_WEB_TRUSTED_ORIGINS"):
+        Settings.from_env({**ENV, "FW_WEB_TRUSTED_ORIGINS": "https://check.example.org:99999"})
+
+
+@pytest.mark.parametrize("origin", ["https://h:0", "https://h:0443", "https://h:65536"])
+def test_a_trusted_origin_port_must_be_1_to_65535_without_a_leading_zero(origin) -> None:
+    with pytest.raises(ConfigError, match="FW_WEB_TRUSTED_ORIGINS"):
+        Settings.from_env({**ENV, "FW_WEB_TRUSTED_ORIGINS": origin})

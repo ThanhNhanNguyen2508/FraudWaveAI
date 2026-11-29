@@ -2,10 +2,11 @@
 
 import hmac
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import get_args
+from typing import Literal, get_args
 
 from fraudweave.common.contracts import EvidenceSource
 from fraudweave.common.hashing import hmac_key_from_env
@@ -15,6 +16,31 @@ API_KEYS_ENV = "API_KEYS"
 NAME_INQUIRY_FILE_ENV = "FW_NAME_INQUIRY_FILE"
 EVIDENCE_GRANTS_ENV = "FW_EVIDENCE_GRANTS"
 GROUP_TRUST_WRITERS_ENV = "FW_GROUP_TRUST_WRITERS"
+WEB_MODE_ENV = "FW_WEB_MODE"
+WEB_TRUSTED_ORIGINS_ENV = "FW_WEB_TRUSTED_ORIGINS"
+WEB_LIMIT_ENVS = {
+    "checks_per_visitor": "FW_WEB_CHECKS_PER_MIN",
+    "qr_per_visitor": "FW_WEB_QR_PER_MIN",
+    "checks_global": "FW_WEB_GLOBAL_CHECKS_PER_MIN",
+    "qr_global": "FW_WEB_GLOBAL_QR_PER_MIN",
+}
+WebMode = Literal["off", "demo", "live"]
+_ORIGIN_RE = re.compile(r"https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?")
+_DEFAULT_PORTS = {"http": "80", "https": "443"}
+MAX_PORT = 65535
+
+
+def normalize_origin(origin: str) -> str:
+    """Lower-case an origin, drop a trailing slash and a default port (`https://h:443` = `https://h`)."""
+    text = origin.strip().rstrip("/").lower()
+    scheme, separator, rest = text.partition("://")
+    host, colon, port = rest.partition(":")
+    if separator and colon and port == _DEFAULT_PORTS.get(scheme):
+        return f"{scheme}://{host}"
+    return text
+
+
+MAX_WEB_LIMIT = 10_000
 DEFAULT_NAME_INQUIRY_FILE = (
     Path(__file__).resolve().parents[2] / "data" / "mock" / "name_inquiry.json"
 )
@@ -96,6 +122,50 @@ def client_for_key(api_keys: Mapping[str, str], presented: str | None) -> str | 
 
 
 @dataclass(frozen=True, slots=True)
+class WebSettings:
+    """The SafeTransfer Check web page (T-23, D-064). Off unless the operator turns it on."""
+
+    mode: WebMode = "off"
+    # Origins allowed to call /web/api (scheme://host[:port]); empty = loopback only (local dev).
+    trusted_origins: frozenset[str] = frozenset()
+    checks_per_visitor: int = 20
+    qr_per_visitor: int = 5
+    checks_global: int = 60
+    qr_global: int = 10
+
+
+def parse_web_settings(env: Mapping[str, str]) -> WebSettings:
+    """Read the web settings; anything malformed is an error, never a silently wider setting."""
+    mode = env.get(WEB_MODE_ENV, "").strip().lower() or "off"
+    if mode not in get_args(WebMode):
+        raise ConfigError(f"{WEB_MODE_ENV} must be off, demo or live")
+    origins: set[str] = set()
+    for item in env.get(WEB_TRUSTED_ORIGINS_ENV, "").split(","):
+        origin = item.strip().rstrip("/")
+        if not origin:
+            continue
+        port = origin.rpartition(":")[2] if origin.count(":") == 2 else "1"
+        if (
+            not _ORIGIN_RE.fullmatch(origin)
+            or port.startswith("0")
+            or not 1 <= int(port) <= MAX_PORT
+        ):
+            raise ConfigError(
+                f"{WEB_TRUSTED_ORIGINS_ENV} must list origins like https://host[:port]"
+            )
+        origins.add(normalize_origin(origin))
+    limits: dict[str, int] = {}
+    for field_name, variable in WEB_LIMIT_ENVS.items():
+        raw = env.get(variable, "").strip()
+        if not raw:
+            continue
+        if not raw.isascii() or not raw.isdigit() or not 1 <= int(raw) <= MAX_WEB_LIMIT:
+            raise ConfigError(f"{variable} must be a whole number from 1 to {MAX_WEB_LIMIT}")
+        limits[field_name] = int(raw)
+    return WebSettings(mode=mode, trusted_origins=frozenset(origins), **limits)  # type: ignore[arg-type]
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     database_url: str = field(repr=False)
     hmac_key: bytes = field(repr=False)
@@ -105,6 +175,8 @@ class Settings:
     evidence_grants: Mapping[str, frozenset[EvidenceSource]] = field(default_factory=dict)
     # Clients allowed to PUT group trust (K09 stub, default: none).
     group_trust_writers: frozenset[str] = frozenset()
+    # The web page (T-23): off by default.
+    web: WebSettings = field(default_factory=WebSettings)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "Settings":
@@ -120,4 +192,5 @@ class Settings:
                 env.get(GROUP_TRUST_WRITERS_ENV, ""), api_keys
             ),
             name_inquiry_file=Path(override) if override else DEFAULT_NAME_INQUIRY_FILE,
+            web=parse_web_settings(env),
         )

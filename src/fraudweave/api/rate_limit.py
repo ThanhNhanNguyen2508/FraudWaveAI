@@ -3,6 +3,9 @@
 A sliding-window log kept in process memory. The demo runs one uvicorn worker, so one process
 sees every request; with several workers each would count separately (limit x workers).
 Only authenticated clients are tracked, so memory is bounded by the configured API keys.
+Anonymous visitors (the web page, T-23) are not bounded by configuration, so a limiter can be
+given `max_clients`: expired buckets are swept at most once per window, and when the table is
+still full a new visitor is refused instead of growing memory.
 """
 
 import math
@@ -28,9 +31,12 @@ class RateLimiter:
         limit: int = RATE_LIMIT_PER_MINUTE,
         window_seconds: float = WINDOW_SECONDS,
         clock: Callable[[], float] = time.monotonic,
+        max_clients: int | None = None,
     ) -> None:
-        if limit < 1 or window_seconds <= 0:
-            raise ValueError("limit must be >= 1 and window_seconds > 0")
+        if limit < 1 or window_seconds <= 0 or (max_clients is not None and max_clients < 1):
+            raise ValueError("limit and max_clients must be >= 1 and window_seconds > 0")
+        self._max_clients = max_clients
+        self._last_sweep = float("-inf")
         self._limit = limit
         self._window = window_seconds
         self._clock = clock
@@ -46,6 +52,10 @@ class RateLimiter:
         with self._lock:
             # Read the clock under the lock so each deque stays sorted for the eviction loop.
             now = self._clock()
+            if self._max_clients is not None and client not in self._hits:
+                self._sweep(now)
+                if len(self._hits) >= self._max_clients:
+                    return max(1, math.ceil(self._window))  # table full: refuse, do not grow
             hits = self._hits.setdefault(client, deque())
             while hits and hits[0] <= now - self._window:
                 hits.popleft()
@@ -54,6 +64,20 @@ class RateLimiter:
                 return None
             # max() guards float error only: never tell a client to retry in 0 seconds.
             return max(1, math.ceil(hits[0] + self._window - now))
+
+    def _sweep(self, now: float) -> None:
+        """Drop buckets whose every hit has left the window (call with the lock held)."""
+        if now - self._last_sweep < self._window:
+            return
+        self._last_sweep = now
+        for client in [
+            c for c, hits in self._hits.items() if not hits or hits[-1] <= now - self._window
+        ]:
+            del self._hits[client]
+
+    def tracked_clients(self) -> int:
+        with self._lock:
+            return len(self._hits)
 
 
 DECODES_PER_CLIENT = 1  # D-054: QR decodes one client may have accepted or waiting at once

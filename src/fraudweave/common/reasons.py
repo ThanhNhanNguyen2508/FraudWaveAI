@@ -79,6 +79,35 @@ GROUP_FUND_MESSAGES_VI = MappingProxyType(
 )
 
 
+# Labels the web page shows next to a verdict and its recommended action (T-23). Green never says
+# "an toàn": it says the payee matches what we know, and the action asks for a last self-check.
+VERDICT_LABELS_VI = MappingProxyType(
+    {
+        "red": "Đỏ: không nên chuyển",
+        "amber": "Vàng: cần kiểm tra thêm",
+        "grey": "Xám: chưa đủ dữ liệu",
+        "green": "Xanh: khớp thông tin đã biết",
+    }
+)
+ACTION_LABELS_VI = MappingProxyType(
+    {
+        "cancel": "Dừng lại, đừng chuyển khoản.",
+        "verify_by_call": "Gọi kiểm tra qua kênh chính thức trước khi chuyển.",
+        "proceed": (
+            "Không thấy mâu thuẫn với thông tin chúng tôi có. "
+            "Hãy tự kiểm tra lại người nhận trước khi chuyển."
+        ),
+    }
+)
+
+
+def reason_messages_vi(
+    reason_codes: Iterable[str], *, subject: str | None = None
+) -> dict[str, str]:
+    """Copy for the reason codes a response carries; a code without copy is left out."""
+    return {code: message_vi(code, subject=subject) for code in reason_codes if code in MESSAGES_VI}
+
+
 def message_vi(
     reason_code: str,
     *,

@@ -32,7 +32,7 @@ from fraudweave.common.contracts import (
     RegistryOrg,
     RegistryOrgsResponse,
 )
-from fraudweave.registry.repository import MAX_SEARCH_RESULTS, OrgRecord, search_orgs
+from fraudweave.registry.repository import MAX_SEARCH_RESULTS, OrgRecord, get_org, search_orgs
 from fraudweave.safetransfer.service import Clock, normalize_recipient
 from fraudweave.storage.models import Group, GroupAnchor, GroupFundAccount
 
@@ -62,6 +62,17 @@ def _registry_org(org: OrgRecord) -> RegistryOrg:
 class OrgRegistryService:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._sessions = session_factory
+
+    def describe(
+        self, org_id: str, *, include_synthetic: bool, request_id: str
+    ) -> RegistryOrg | None:
+        """One org by id, or None; a synthetic org is hidden unless `include_synthetic`."""
+        try:
+            with self._sessions() as session:
+                org = get_org(session, org_id, include_synthetic=include_synthetic)
+        except SQLAlchemyError as exc:
+            raise _unavailable(exc, "registry lookup", request_id) from exc
+        return _registry_org(org) if org is not None else None
 
     def search(self, query: str | None, request_id: str) -> RegistryOrgsResponse:
         try:

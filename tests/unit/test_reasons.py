@@ -159,3 +159,33 @@ def test_codes_outside_the_mvp_cannot_be_built(code: str) -> None:
     # C1/C4 are Guardian-side; C7-C9 are reserved and do not take part in the verdict (D-039)
     with pytest.raises(KeyError):
         build_contradiction(code)
+
+
+# --- labels the web page shows (T-23) ------------------------------------------------------------
+
+
+def test_every_verdict_and_action_has_a_label_and_none_claims_safety() -> None:
+    from fraudweave.common.reasons import ACTION_LABELS_VI, VERDICT_LABELS_VI
+
+    assert set(VERDICT_LABELS_VI) == {"red", "amber", "grey", "green"}
+    assert set(ACTION_LABELS_VI) == {"cancel", "verify_by_call", "proceed"}
+    for text in (*VERDICT_LABELS_VI.values(), *ACTION_LABELS_VI.values()):
+        assert "an toàn" not in text.lower()
+    assert VERDICT_LABELS_VI["green"].startswith("Xanh")
+
+
+def test_reason_messages_keep_known_codes_and_leave_out_unknown_ones() -> None:
+    from fraudweave.common.reasons import reason_messages_vi
+
+    found = reason_messages_vi(["no_data", "not_a_real_code", "org_not_in_registry"])
+
+    assert set(found) == {"no_data", "org_not_in_registry"}
+    assert found["no_data"] == MESSAGES_VI["no_data"]
+
+
+def test_reason_messages_put_the_org_name_in_as_plain_text() -> None:
+    from fraudweave.common.reasons import reason_messages_vi
+
+    found = reason_messages_vi(["matches_official_account"], subject="<b>EVN</b>")
+
+    assert "<b>EVN</b>" in found["matches_official_account"]  # left as text for the page to show
