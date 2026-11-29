@@ -1,0 +1,44 @@
+{
+  "evidence": [
+    {
+      "bank": "BIDV",
+      "account_no": "9990001003003",
+      "scam_type": "investment",
+      "source": "mod_confirmed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001000801",
+      "scam_type": "impersonation_org",
+      "source": "mod_confirmed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "TCB",
+      "account_no": "9990001003004",
+      "scam_type": "job_task",
+      "source": "user_report",
+      "status": "unverified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "ACB",
+      "account_no": "9990001003005",
+      "scam_type": "impersonation_role",
+      "source": "simulation",
+      "status": "simulation",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    }
+  ]
+}

@@ -14,10 +14,34 @@ from PIL import Image
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 
-from fraudweave.storage.db import to_sqlalchemy_url
+from fraudweave import config as fw_config
+from fraudweave.common.hashing import HMAC_KEY_ENV
+from fraudweave.storage.db import URL_ENV, to_sqlalchemy_url
 from fraudweave.storage.models import Base
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def config_env_names() -> frozenset[str]:
+    """Every environment variable `Settings.from_env` and its helpers read.
+
+    Names come from the config modules, so a new `*_ENV` setting is covered without editing this;
+    `test_config_env_names_cover_every_variable_from_env_reads` catches one that is not.
+    """
+    names = {HMAC_KEY_ENV, URL_ENV, *fw_config.WEB_LIMIT_ENVS.values()}
+    names |= {v for k, v in vars(fw_config).items() if k.endswith("_ENV") and isinstance(v, str)}
+    return frozenset(names)
+
+
+def clear_config_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in config_env_names():
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture
+def no_config_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No configuration from the developer's terminal can leak into the test."""
+    clear_config_env(monkeypatch)
 
 
 @pytest.fixture

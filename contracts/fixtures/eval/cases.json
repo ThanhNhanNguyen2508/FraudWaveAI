@@ -1,0 +1,2652 @@
+{
+  "synthetic": true,
+  "policy_version": "st-policy-0.2",
+  "cases": [
+    {
+      "id": "EV-001",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-002",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Điện lực Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Điện lực Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-003",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='  dien   LUC eval '; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "  dien   LUC eval "
+        }
+      }
+    },
+    {
+      "id": "EV-004",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990 0010 0010 1'; claim claimed_org_raw='DL Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990 0010 0010 1"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "DL Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-005",
+      "description": "nhập tay; ngân hàng 'Vietcombank'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "Vietcombank",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-006",
+      "description": "nhập tay; ngân hàng '970436'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "970436",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-007",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001000102'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001000102"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-008",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001000102'; claim claimed_org_raw='Dien luc Eval', claimed_role='org_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001000102"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval",
+          "claimed_role": "org_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-009",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_id='ev_dien_luc'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_id": "ev_dien_luc"
+        }
+      }
+    },
+    {
+      "id": "EV-010",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval', claimed_org_id='ev_khong_ton_tai'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval",
+          "claimed_org_id": "ev_khong_ton_tai"
+        }
+      }
+    },
+    {
+      "id": "EV-011",
+      "description": "nhập tay; ngân hàng 'ICB'; STK '9990001000401'; claim claimed_org_raw='Cuc Thue Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ICB",
+          "account_no": "9990001000401"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Cuc Thue Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-012",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001000501'; claim claimed_org_raw='Trường Đại học Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001000501"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Trường Đại học Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-013",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000502'; claim claimed_org_raw='DH Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000502"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "DH Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-014",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001000601'; claim claimed_org_raw='Quy Tu thien Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001000601"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy Tu thien Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-015",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001000602'; claim claimed_org_raw='Quỹ Từ thiện Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001000602"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quỹ Từ thiện Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-016",
+      "description": "nhập tay; ngân hàng 'Techcombank'; STK '9990001000701'; claim claimed_org_raw='Ví điện tử Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "Techcombank",
+          "account_no": "9990001000701"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Ví điện tử Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-017",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990 0010 0080 1'; claim claimed_org_raw='Bao hiem Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990 0010 0080 1"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Bao hiem Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-018",
+      "description": "nhập tay; ngân hàng 'TCB'; STK '999.000.100.0701'; claim claimed_org_raw='Vi dien tu Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "TCB",
+          "account_no": "999.000.100.0701"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Vi dien tu Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-019",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001000501'; claim claimed_org_raw='truong dai hoc eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001000501"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "truong dai hoc eval"
+        }
+      }
+    },
+    {
+      "id": "EV-020",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval', claimed_role='org_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval",
+          "claimed_role": "org_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-021",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "gt_50m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-022",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Dien Luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien Luc Eval"
+        },
+        "transfer_memo": "Chuyen gap trong 5 phut, khong duoc bao ai"
+      }
+    },
+    {
+      "id": "EV-023",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='dien luc eval', claimed_role='police'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "dien luc eval",
+          "claimed_role": "police"
+        }
+      }
+    },
+    {
+      "id": "EV-024",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001000102'; claim claimed_org_raw='Dien luc Eval', claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001000102"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-025",
+      "description": "nhập tay; ngân hàng 'mbbank'; STK '9990001000601'; claim claimed_org_raw='Quy Tu thien Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "mbbank",
+          "account_no": "9990001000601"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy Tu thien Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-026",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-027",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000102'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000102"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-028",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000103'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000103"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-029",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001004001'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001004001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-030",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001004101'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001004101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-031",
+      "description": "nhập tay; ngân hàng 'TCB'; STK '9990001005001'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "TCB",
+          "account_no": "9990001005001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-032",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001004002'; claim claimed_org_raw='ngân hàng eval', claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001004002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "ngân hàng eval",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-033",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001005002'; claim claimed_org_raw='  NH Eval', claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001005002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "  NH Eval",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-034",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001002001'; claim claimed_org_raw='Ngân hàng Eval', claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001002001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Ngân hàng Eval",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-035",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001005003'; claim claimed_org_raw='Cong an eval', claimed_role='police'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001005003"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Cong an eval",
+          "claimed_role": "police"
+        }
+      }
+    },
+    {
+      "id": "EV-036",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001004003'; claim claimed_org_raw='Cong an Eval', claimed_role='police'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001004003"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Cong an Eval",
+          "claimed_role": "police"
+        }
+      }
+    },
+    {
+      "id": "EV-037",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001005004'; claim claimed_org_raw='THUE EVAL'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001005004"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "THUE EVAL"
+        }
+      }
+    },
+    {
+      "id": "EV-038",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001000501'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001000501"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-039",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001001001'; claim claimed_org_raw='Truong Dai hoc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001001001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Truong Dai hoc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-040",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001001001'; claim claimed_org_raw='Dien luc Eval', claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001001001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-041",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval', claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-042",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001002002'; claim claimed_org_raw='Quy Tu thien Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001002002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy Tu thien Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-043",
+      "description": "nhập tay; ngân hàng 'Vietcombank'; STK '9990001002004'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "Vietcombank",
+          "account_no": "9990001002004"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-044",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001004001'; claim claimed_org_raw='Dien lux Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001004001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien lux Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-045",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001004001'; claim claimed_org_raw='Dien luc Evall', claimed_role='org_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001004001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Evall",
+          "claimed_role": "org_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-046",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Điện lực Eval Miền Nam'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Điện lực Eval Miền Nam"
+        }
+      }
+    },
+    {
+      "id": "EV-047",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000102'; claim claimed_org_raw='DL Eval '; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000102"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "DL Eval "
+        }
+      }
+    },
+    {
+      "id": "EV-048",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001001001'; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001001001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-049",
+      "description": "nhập tay; ngân hàng 'MBBank'; STK '9990001001001'; claim claimed_role='teacher', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MBBank",
+          "account_no": "9990001001001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "teacher",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-050",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990 0010 0100 2'; claim claimed_role='admin', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990 0010 0100 2"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "admin",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-051",
+      "description": "nhập tay; ngân hàng 'Vietcombank'; STK '9990001005006'; claim claimed_role='teacher', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "Vietcombank",
+          "account_no": "9990001005006"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "teacher",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-052",
+      "description": "nhập tay; ngân hàng 'MB'; STK '999.000.100.4002'; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "999.000.100.4002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-053",
+      "description": "nhập tay; ngân hàng 'TCB'; STK '9990001005007'; claim guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "TCB",
+          "account_no": "9990001005007"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-054",
+      "description": "nhập tay; ngân hàng 'TCB'; STK '9990001004004'; claim claimed_role='org_staff', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "TCB",
+          "account_no": "9990001004004"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "org_staff",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-055",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001001001'; claim claimed_role='other', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001001001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "other",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-056",
+      "description": "nhập tay; ngân hàng 'bidv'; STK '9990001001101'; claim claimed_role='admin', guild_hash='g_eval_clb'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "bidv",
+          "account_no": "9990001001101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "admin",
+          "guild_hash": "g_eval_clb"
+        }
+      }
+    },
+    {
+      "id": "EV-057",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK ' 9990001005008'; claim claimed_role='admin', guild_hash='g_eval_clb'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": " 9990001005008"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "admin",
+          "guild_hash": "g_eval_clb"
+        }
+      }
+    },
+    {
+      "id": "EV-058",
+      "description": "nhập tay; ngân hàng 'acb'; STK '9990001004005'; claim claimed_role='treasurer', guild_hash='g_eval_clb'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "acb",
+          "account_no": "9990001004005"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_clb"
+        }
+      }
+    },
+    {
+      "id": "EV-059",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001001201'; claim claimed_role='admin', guild_hash='g_eval_doi'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001001201"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "admin",
+          "guild_hash": "g_eval_doi"
+        }
+      }
+    },
+    {
+      "id": "EV-060",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001005009'; claim claimed_role='treasurer', guild_hash='g_eval_doi'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001005009"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_doi"
+        }
+      }
+    },
+    {
+      "id": "EV-061",
+      "description": "nhập tay; ngân hàng 'MBBank'; STK '9990 0010 0100 1'; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MBBank",
+          "account_no": "9990 0010 0100 1"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-062",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001001001'; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001001001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-063",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001001201'; claim claimed_role='teacher', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001001201"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "teacher",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-064",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001002002'; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001002002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-065",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001001101'; claim claimed_role='admin', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001001101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "admin",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-066",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001002001'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001002001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-067",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001002002'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001002002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-068",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001002003'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001002003"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-069",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001002004'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001002004"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-070",
+      "description": "nhập tay; ngân hàng 'Techcombank'; STK '9990001002005'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "Techcombank",
+          "account_no": "9990001002005"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-071",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001002006'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001002006"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-072",
+      "description": "nhập tay; ngân hàng 'VietinBank'; STK '9990001002007'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VietinBank",
+          "account_no": "9990001002007"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-073",
+      "description": "nhập tay; ngân hàng 'TCB'; STK '9990-0010-0200-8'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "TCB",
+          "account_no": "9990-0010-0200-8"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-074",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990 0010 0300 1'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990 0010 0300 1"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-075",
+      "description": "nhập tay; ngân hàng 'mb'; STK '9990001003002'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "mb",
+          "account_no": "9990001003002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-076",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001003003'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001003003"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-077",
+      "description": "nhập tay; ngân hàng 'techcombank'; STK '9990001003004'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "techcombank",
+          "account_no": "9990001003004"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-078",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001003005'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001003005"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-079",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '999 0001 0020 01'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "999 0001 0020 01"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-080",
+      "description": "nhập tay; ngân hàng 'VIETCOMBANK'; STK '9990001002001'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VIETCOMBANK",
+          "account_no": "9990001002001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-081",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001002001'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001002001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-082",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990-0010-0200-4'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990-0010-0200-4"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-083",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001002001'; claim claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001002001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-084",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001002004'; claim claimed_role='police'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001002004"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "police"
+        }
+      }
+    },
+    {
+      "id": "EV-085",
+      "description": "nhập tay; ngân hàng 'TCB'; STK '9990001002005'; claim claimed_org_raw='Quy ABC Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "TCB",
+          "account_no": "9990001002005"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy ABC Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-086",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001002001'; claim claimed_org_raw='Quy ABC Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001002001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy ABC Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-087",
+      "description": "nhập tay; ngân hàng 'ICB'; STK '  9990001002007  '; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ICB",
+          "account_no": "  9990001002007  "
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-088",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001003003'; claim claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001003003"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-089",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001003001'; claim claimed_org_raw='Quy ABC Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001003001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy ABC Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-090",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001005010'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001005010"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-091",
+      "description": "nhập tay; ngân hàng 'MB'; STK '999 000 100 5011'; claim claimed_role='treasurer'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "999 000 100 5011"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer"
+        }
+      }
+    },
+    {
+      "id": "EV-092",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001005012'; claim claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001005012"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-093",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001004001'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001004001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-094",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001004001'; claim claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001004001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-095",
+      "description": "nhập tay; ngân hàng ' BIDV'; STK '9990001004003'; claim claimed_role='police'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": " BIDV",
+          "account_no": "9990001004003"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "police"
+        }
+      }
+    },
+    {
+      "id": "EV-096",
+      "description": "nhập tay; ngân hàng 'Techcombank'; STK '9990001004004'; claim claimed_role='org_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "Techcombank",
+          "account_no": "9990001004004"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "org_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-097",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001004005'; claim claimed_role='teacher'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001004005"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "teacher"
+        }
+      }
+    },
+    {
+      "id": "EV-098",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001004101'; claim claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001004101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-099",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001005013'; claim claimed_org_raw='Quy ABC Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001005013"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy ABC Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-100",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001005014'; claim claimed_org_raw='quy abc eval', claimed_role='org_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001005014"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "quy abc eval",
+          "claimed_role": "org_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-101",
+      "description": "nhập tay; ngân hàng 'ICB'; STK '9990001004006'; claim claimed_org_raw='Quy ABC Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ICB",
+          "account_no": "9990001004006"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy ABC Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-102",
+      "description": "nhập tay; ngân hàng 'VietinBank'; STK '9990001004006'; claim claimed_org_raw='Quy ABC Eval', claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VietinBank",
+          "account_no": "9990001004006"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy ABC Eval",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-103",
+      "description": "nhập tay; ngân hàng 'VP Bank'; STK '9990001005016'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VP Bank",
+          "account_no": "9990001005016"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-104",
+      "description": "nhập tay; ngân hàng 'TienPhongBank'; STK '9990001005017'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "TienPhongBank",
+          "account_no": "9990001005017"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-105",
+      "description": "nhập tay; ngân hàng 'sacombank'; STK '9990001005019'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "sacombank",
+          "account_no": "9990001005019"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-106",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001005020'; claim claimed_org_raw='   '; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001005020"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "   "
+        }
+      }
+    },
+    {
+      "id": "EV-107",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001004102'; claim claimed_org_raw='Quy ABC Eval', claimed_role='org_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001004102"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy ABC Eval",
+          "claimed_role": "org_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-108",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '12AB34567'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "12AB34567"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-109",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '99900'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "99900"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-110",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '99900010050220000000'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "99900010050220000000"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-111",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '９９９０００１００５０２３'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "９９９０００１００５０２３"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-112",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '+849990001005024'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "+849990001005024"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-113",
+      "description": "nhập tay; ngân hàng 'HDBank'; STK '9990001005025'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "HDBank",
+          "account_no": "9990001005025"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-114",
+      "description": "nhập tay; ngân hàng '970437'; STK '9990001005026'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "970437",
+          "account_no": "9990001005026"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-115",
+      "description": "nhập tay; ngân hàng 'Vietcombnk'; STK '9990001005027'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "Vietcombnk",
+          "account_no": "9990001005027"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-116",
+      "description": "nhập tay; ngân hàng 'Ngân hàng Ngoại thương'; STK '9990001005028'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "Ngân hàng Ngoại thương",
+          "account_no": "9990001005028"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-117",
+      "description": "VietQR; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970436011399900010001010208QRIBFTTA53037045802VN63044E80"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-118",
+      "description": "VietQR; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021238570010A00000072701270006970422011399900010010010208QRIBFTTA530370454062000005802VN62140810Quy lop 5B6304CFE0"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-119",
+      "description": "VietQR; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970436011399900010020010208QRIBFTTA53037045802VN6304"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-120",
+      "description": "VietQR; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "Chuyen khoan cho toi so 9990001005029"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-121",
+      "description": "VietQR; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970437011399900010050300208QRIBFTTA53037045802VN6304CB89"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-122",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990OO1005031'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990OO1005031"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-123",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '   '; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "   "
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-124",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '12AB34567'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "12AB34567"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live"
+      }
+    },
+    {
+      "id": "EV-125",
+      "description": "VietQR; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970436011399900010001010208QRIBFTTA53037045802VN63044E86"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-126",
+      "description": "VietQR; claim claimed_org_raw='DL Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021238570010A00000072701270006970436011399900010001010208QRIBFTTA530370454065000005802VN6304BE3F"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "DL Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-127",
+      "description": "VietQR; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970436011399900010020010208QRIBFTTA53037045802VN63041C59"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-128",
+      "description": "VietQR; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970422011399900010010010208QRIBFTTA53037045802VN63047716"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-129",
+      "description": "VietQR; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970418011399900010050330208QRIBFTTA53037045802VN63045B71"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-130",
+      "description": "VietQR; claim claimed_org_raw='Ngan hang Eval', claimed_role='bank_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970436011399900010040010208QRIBFTTA53037045802VN630400F2"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Ngan hang Eval",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-131",
+      "description": "VietQR; ngân hàng 'VCB'; STK '9990001005034'; claim claimed_org_raw='Dien luc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970436011399900010001010208QRIBFTTA53037045802VN63044E86",
+          "bank": "VCB",
+          "account_no": "9990001005034"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-132",
+      "description": "VietQR; claim claimed_role='teacher', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970422011399900010010010208QRIBFTTA53037045802VN62140810Quy lop 5B6304624A"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "teacher",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-133",
+      "description": "VietQR; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970436011399900010020040208QRIBFTTA53037045802VN6304313A"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-134",
+      "description": "VietQR; claim claimed_org_raw='Thue Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021238570010A00000072701270006970415011399900010004010208QRIBFTTA5303704540715000005802VN63044344"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Thue Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-135",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-136",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001002001'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001002001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live"
+      }
+    },
+    {
+      "id": "EV-137",
+      "description": "nhập tay; ngân hàng 'Vietcombank'; STK '9990001002004'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "Vietcombank",
+          "account_no": "9990001002004"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live"
+      }
+    },
+    {
+      "id": "EV-138",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001001001'; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001001001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-139",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001005003'; claim claimed_org_raw='Cong an Eval', claimed_role='police'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001005003"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Cong an Eval",
+          "claimed_role": "police"
+        }
+      }
+    },
+    {
+      "id": "EV-140",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001004001'; claim claimed_role='bank_staff'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001004001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-141",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990-0010-0200-6'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990-0010-0200-6"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live"
+      }
+    },
+    {
+      "id": "EV-142",
+      "description": "nhập tay; ngân hàng 'MBBank'; STK '9990001003002'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MBBank",
+          "account_no": "9990001003002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live"
+      }
+    },
+    {
+      "id": "EV-143",
+      "description": "nhập tay; ngân hàng 'ICB'; STK '9990001000401'; claim claimed_org_raw='Cuc Thue Eval'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ICB",
+          "account_no": "9990001000401"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Cuc Thue Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-144",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990 0010 0503 5'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990 0010 0503 5"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live"
+      }
+    },
+    {
+      "id": "EV-145",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000502'; claim claimed_org_raw='DH Eval'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000502"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "DH Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-146",
+      "description": "VietQR; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "vietqr_payload": "00020101021138570010A00000072701270006970436011399900010020010208QRIBFTTA53037045802VN63041C59"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live"
+      }
+    },
+    {
+      "id": "EV-147",
+      "description": "nhập tay; ngân hàng 'ICB'; STK '9990001004006'; claim claimed_org_raw='Quy ABC Eval', claimed_role='bank_staff'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ICB",
+          "account_no": "9990001004006"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy ABC Eval",
+          "claimed_role": "bank_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-148",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001001201'; claim claimed_role='admin', guild_hash='g_eval_doi'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001001201"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "admin",
+          "guild_hash": "g_eval_doi"
+        }
+      }
+    },
+    {
+      "id": "EV-149",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval'; screening_id 'scr_eval_unknown_01'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        },
+        "screening_id": "scr_eval_unknown_01"
+      }
+    },
+    {
+      "id": "EV-150",
+      "description": "nhập tay; ngân hàng 'VIETCOMBANK'; STK '9990001002004'; screening_id 'scr_eval_unknown_02'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VIETCOMBANK",
+          "account_no": "9990001002004"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "screening_id": "scr_eval_unknown_02"
+      }
+    },
+    {
+      "id": "EV-151",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001005036'; screening_id 'scr_eval_unknown_03'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001005036"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "screening_id": "scr_eval_unknown_03"
+      }
+    },
+    {
+      "id": "EV-152",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001005037'; claim claimed_org_raw='Cong an Eval', claimed_role='police'; screening_id 'scr_eval_unknown_04'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001005037"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Cong an Eval",
+          "claimed_role": "police"
+        },
+        "screening_id": "scr_eval_unknown_04"
+      }
+    },
+    {
+      "id": "EV-153",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000101'; claim claimed_org_raw='Dien luc Eval'; screening_id 'scr_eval_unknown_05'; mode live",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        "amount_band": "1m_10m",
+        "mode": "live",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Dien luc Eval"
+        },
+        "screening_id": "scr_eval_unknown_05"
+      }
+    },
+    {
+      "id": "EV-154",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001001001'; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; screening_id 'scr_eval_unknown_06'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001001001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        },
+        "screening_id": "scr_eval_unknown_06"
+      }
+    },
+    {
+      "id": "EV-155",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001002001'; claim claimed_org_raw='DH Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001002001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "DH Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-156",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001002001'; claim claimed_org_raw='Truong Dai hoc Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001002001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Truong Dai hoc Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-157",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001000801'; claim claimed_org_raw='Bảo hiểm Eval', claimed_role='org_staff'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001000801"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Bảo hiểm Eval",
+          "claimed_role": "org_staff"
+        }
+      }
+    },
+    {
+      "id": "EV-158",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001003001'; claim claimed_org_raw='DIEN LUC EVAL'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001003001"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "DIEN LUC EVAL"
+        }
+      }
+    },
+    {
+      "id": "EV-159",
+      "description": "nhập tay; ngân hàng 'MB'; STK '9990001003002'; claim claimed_org_raw='Bao hiem Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "MB",
+          "account_no": "9990001003002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Bao hiem Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-160",
+      "description": "nhập tay; ngân hàng 'BIDV'; STK '9990001003003'; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "BIDV",
+          "account_no": "9990001003003"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-161",
+      "description": "nhập tay; ngân hàng 'ACB'; STK '9990001003005'; claim claimed_org_raw='Quy ABC Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ACB",
+          "account_no": "9990001003005"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Quy ABC Eval"
+        }
+      }
+    },
+    {
+      "id": "EV-162",
+      "description": "nhập tay; ngân hàng 'mbbank'; STK '9990001000602'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "mbbank",
+          "account_no": "9990001000602"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo"
+      }
+    },
+    {
+      "id": "EV-163",
+      "description": "nhập tay; ngân hàng 'ICB'; STK '9990001002007'; claim claimed_org_raw='Cục thuế eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "ICB",
+          "account_no": "9990001002007"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Cục thuế eval"
+        }
+      }
+    },
+    {
+      "id": "EV-164",
+      "description": "nhập tay; ngân hàng 'VCB'; STK '9990001001002'; claim claimed_role='treasurer', guild_hash='g_eval_lop5b'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "VCB",
+          "account_no": "9990001001002"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_role": "treasurer",
+          "guild_hash": "g_eval_lop5b"
+        }
+      }
+    },
+    {
+      "id": "EV-165",
+      "description": "nhập tay; ngân hàng '  BIDV '; STK '9990001000102'; claim claimed_org_raw='Điện lực Eval'; mode demo",
+      "synthetic": true,
+      "request": {
+        "recipient": {
+          "bank": "  BIDV ",
+          "account_no": "9990001000102"
+        },
+        "amount_band": "1m_10m",
+        "mode": "demo",
+        "claim_context": {
+          "source": "user_declared",
+          "claimed_org_raw": "Điện lực Eval"
+        }
+      }
+    }
+  ]
+}

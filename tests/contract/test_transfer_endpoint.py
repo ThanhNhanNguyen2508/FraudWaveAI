@@ -201,9 +201,7 @@ def test_the_request_body_reaches_the_service_typed() -> None:
 # --- missing configuration fails closed ----------------------------------------------------
 
 
-def test_an_app_without_configuration_answers_500_not_a_verdict(monkeypatch) -> None:
-    for name in ("API_KEYS", "DATABASE_URL", "FW_HMAC_KEY"):
-        monkeypatch.delenv(name, raising=False)
+def test_an_app_without_configuration_answers_500_not_a_verdict(no_config_env: None) -> None:
     client = TestClient(create_app())
 
     response = client.post("/v1/transfer-risk", json=BODY, headers={"X-API-Key": KEY})

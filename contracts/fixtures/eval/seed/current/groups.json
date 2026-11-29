@@ -1,0 +1,75 @@
+{
+  "groups": [
+    {
+      "guild_hash": "g_eval_lop5b",
+      "payment_policy": "declared_accounts_only",
+      "set_by_hash": "m_eval_setter",
+      "synthetic": true,
+      "anchors": [
+        {
+          "role": "teacher",
+          "member_hash": "m_eval_g_eval_lop5b_teacher",
+          "display_name": "teacher (eval)"
+        },
+        {
+          "role": "treasurer",
+          "member_hash": "m_eval_g_eval_lop5b_treasurer",
+          "display_name": "treasurer (eval)"
+        }
+      ],
+      "fund_accounts": [
+        {
+          "bank": "MB",
+          "account_no": "9990001001001"
+        },
+        {
+          "bank": "VCB",
+          "account_no": "9990001001002"
+        }
+      ]
+    },
+    {
+      "guild_hash": "g_eval_clb",
+      "payment_policy": "none",
+      "set_by_hash": "m_eval_setter",
+      "synthetic": true,
+      "anchors": [
+        {
+          "role": "admin",
+          "member_hash": "m_eval_g_eval_clb_admin",
+          "display_name": "admin (eval)"
+        }
+      ],
+      "fund_accounts": [
+        {
+          "bank": "BIDV",
+          "account_no": "9990001001101"
+        }
+      ]
+    },
+    {
+      "guild_hash": "g_eval_doi",
+      "payment_policy": "declared_accounts_only",
+      "set_by_hash": "m_eval_setter",
+      "synthetic": true,
+      "anchors": [
+        {
+          "role": "admin",
+          "member_hash": "m_eval_g_eval_doi_admin",
+          "display_name": "admin (eval)"
+        },
+        {
+          "role": "treasurer",
+          "member_hash": "m_eval_g_eval_doi_treasurer",
+          "display_name": "treasurer (eval)"
+        }
+      ],
+      "fund_accounts": [
+        {
+          "bank": "ACB",
+          "account_no": "9990001001201"
+        }
+      ]
+    }
+  ]
+}

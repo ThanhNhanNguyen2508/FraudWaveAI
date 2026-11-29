@@ -69,7 +69,8 @@ class RecipientInput(RequestModel):
 
     @model_validator(mode="after")
     def _payload_or_bank_and_account(self) -> Self:
-        # If both forms are sent the payload is expected to win (resolved in normalisation, K01).
+        # The two forms are mutually exclusive (D-070): sending both is refused in normalisation
+        # with 422 invalid_recipient, so a check can never validate one account and pay another.
         if not (self.vietqr_payload or (self.bank and self.account_no)):
             raise ValueError("provide vietqr_payload, or both bank and account_no")
         return self

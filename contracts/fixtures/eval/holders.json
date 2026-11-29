@@ -1,0 +1,155 @@
+{
+  "synthetic": true,
+  "holders": [
+    {
+      "bank": "VCB",
+      "account_no": "9990001000101",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    },
+    {
+      "bank": "BIDV",
+      "account_no": "9990001000102",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "ICB",
+      "account_no": "9990001000401",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    },
+    {
+      "bank": "ACB",
+      "account_no": "9990001000501",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001000502",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001000601",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001000602",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    },
+    {
+      "bank": "TCB",
+      "account_no": "9990001000701",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001000801",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001001001",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001001002",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "BIDV",
+      "account_no": "9990001001101",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "ACB",
+      "account_no": "9990001001201",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001002001",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001002002",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001002004",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "TCB",
+      "account_no": "9990001002008",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001004001",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001004002",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "BIDV",
+      "account_no": "9990001004003",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "TCB",
+      "account_no": "9990001004004",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "ACB",
+      "account_no": "9990001004005",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "ICB",
+      "account_no": "9990001004006",
+      "holder_type": "personal",
+      "holder_name_masked": "NGUYEN V*** (eval)"
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001004101",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001004102",
+      "holder_type": "organization",
+      "holder_name_masked": "TO CHUC E*** (eval)"
+    }
+  ]
+}

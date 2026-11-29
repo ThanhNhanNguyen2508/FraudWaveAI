@@ -51,11 +51,25 @@ logger = logging.getLogger(__name__)
 Clock = Callable[[], datetime]
 
 
-def normalize_recipient(recipient: RecipientInput, hmac_key: bytes) -> NormalizedRecipient:
-    """Build the response-side recipient; the QR payload wins if both forms are sent (K01).
+def require_one_recipient_form(recipient: RecipientInput) -> None:
+    """D-070: refuse a VietQR payload sent together with `bank` or `account_no` (422)."""
+    if recipient.vietqr_payload is not None and (
+        recipient.bank is not None or recipient.account_no is not None
+    ):
+        raise ApiError(
+            422, ErrorCode.INVALID_RECIPIENT, "Send either a VietQR payload or a bank and account"
+        )
 
-    Error messages are fixed text: they never echo the account number or the payload.
+
+def normalize_recipient(recipient: RecipientInput, hmac_key: bytes) -> NormalizedRecipient:
+    """Build the response-side recipient from exactly one form: a VietQR payload, or bank + account.
+
+    D-070: a payload sent together with `bank` or `account_no` (any value, even an empty string)
+    is refused with 422 invalid_recipient before either is read; the old "payload wins" rule let a
+    check validate the QR account while the manual fields named another one. JSON null counts as
+    not sent. Error messages are fixed text: they never echo the account number or the payload.
     """
+    require_one_recipient_form(recipient)
     try:
         if recipient.vietqr_payload:
             return parse_vietqr(recipient.vietqr_payload, hmac_key)

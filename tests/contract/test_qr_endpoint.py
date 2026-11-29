@@ -534,8 +534,11 @@ def test_nothing_about_the_upload_reaches_the_logs(
     assert "secret-name-123" not in caplog.text
 
 
-def test_a_missing_configuration_fails_closed_not_open(qr_image: QrImage) -> None:
+def test_a_missing_configuration_fails_closed_not_open(
+    qr_image: QrImage, no_config_env: None
+) -> None:
     # No settings and no environment: the request is a 500, never a decoded result.
+    # `no_config_env` clears the developer's terminal (API_KEYS there gave a 401 instead).
     app = create_app()
     response = TestClient(app, raise_server_exceptions=False).post(
         "/v1/qr/decode",

@@ -40,7 +40,11 @@ from fraudweave.common.contracts import (
 )
 from fraudweave.common.normalize import InvalidRecipientError, normalize_account_number
 from fraudweave.evidence.lifecycle import expires_at
-from fraudweave.safetransfer.service import Clock, normalize_recipient
+from fraudweave.safetransfer.service import (
+    Clock,
+    normalize_recipient,
+    require_one_recipient_form,
+)
 from fraudweave.storage.models import Evidence, EvidenceReporter
 from fraudweave.storage.seed import SYNTHETIC_ACCOUNT_PREFIX
 
@@ -144,6 +148,7 @@ class EvidenceIngestionService:
         ):
             raise ApiError(400, ErrorCode.BAD_REQUEST, "reporter_hash must look like r_...")
         _check_source_url(request.source, request.source_url)
+        require_one_recipient_form(recipient_input)  # D-070: before any form is read
         if request.source == "simulation":
             _check_synthetic_account(recipient_input)
         recipient = normalize_recipient(recipient_input, self._hmac_key)

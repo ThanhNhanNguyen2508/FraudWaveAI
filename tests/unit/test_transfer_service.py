@@ -436,16 +436,31 @@ def _valid_qr_payload() -> str:
     raise AssertionError("fixture Q01 not found")
 
 
-def test_a_valid_qr_payload_is_resolved_and_wins_over_the_manual_fields(service) -> None:
-    # Q01 is account 9990000000001 (no evidence); the manual fields name account C (verified
-    # evidence, red in demo). If the manual fields won, the verdict would be red.
+def test_a_qr_payload_sent_with_the_manual_fields_is_refused(service) -> None:
+    # D-070 (replaces "payload wins"): Q01 is account 9990000000001 (no evidence) and the manual
+    # fields name account C (verified evidence). Choosing either would check one account while the
+    # client may pay the other, so the request is refused before any lookup.
     request = TransferRiskRequest(
         recipient=RecipientInput(vietqr_payload=_valid_qr_payload(), bank="VCB", account_no=C),
         amount_band="lt_1m",
         mode="demo",
     )
 
-    response = service.assess(request, "r18")
+    with pytest.raises(ApiError) as caught:
+        service.assess(request, "r18")
+
+    assert (caught.value.status_code, caught.value.code.value) == (422, "invalid_recipient")
+    assert C not in caught.value.message
+
+
+def test_a_valid_qr_payload_alone_is_resolved(service) -> None:
+    request = TransferRiskRequest(
+        recipient=RecipientInput(vietqr_payload=_valid_qr_payload()),
+        amount_band="lt_1m",
+        mode="demo",
+    )
+
+    response = service.assess(request, "r18b")
 
     assert response.recipient.source == "vietqr"
     assert response.recipient.account_masked == "*********0001"

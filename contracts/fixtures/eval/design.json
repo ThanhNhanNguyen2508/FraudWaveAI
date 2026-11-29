@@ -1,0 +1,1295 @@
+{
+  "note": "Authoring intent only (input noise and coverage topics). Not labels; never shown to labelers.",
+  "cases": {
+    "EV-001": {
+      "noise": [],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-002": {
+      "noise": [],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-003": {
+      "noise": [
+        "case",
+        "whitespace"
+      ],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-004": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-005": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-006": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-007": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "org_claim"
+      ]
+    },
+    "EV-008": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "org_claim"
+      ]
+    },
+    "EV-009": {
+      "noise": [],
+      "topics": [
+        "org_claim",
+        "org_id"
+      ]
+    },
+    "EV-010": {
+      "noise": [],
+      "topics": [
+        "org_claim",
+        "org_id"
+      ]
+    },
+    "EV-011": {
+      "noise": [],
+      "topics": [
+        "never_asks",
+        "org_claim",
+        "precedence"
+      ]
+    },
+    "EV-012": {
+      "noise": [],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-013": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "org_claim",
+        "precedence"
+      ]
+    },
+    "EV-014": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "org_claim"
+      ]
+    },
+    "EV-015": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "org_claim",
+        "simulation"
+      ]
+    },
+    "EV-016": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-017": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "lifecycle",
+        "org_claim"
+      ]
+    },
+    "EV-018": {
+      "noise": [
+        "no_diacritics",
+        "separators"
+      ],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-019": {
+      "noise": [
+        "case",
+        "no_diacritics"
+      ],
+      "topics": [
+        "org_claim"
+      ]
+    },
+    "EV-020": {
+      "noise": [],
+      "topics": [
+        "org_claim",
+        "role"
+      ]
+    },
+    "EV-021": {
+      "noise": [],
+      "topics": [
+        "amount",
+        "org_claim"
+      ]
+    },
+    "EV-022": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "memo",
+        "org_claim"
+      ]
+    },
+    "EV-023": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "org_claim",
+        "role"
+      ]
+    },
+    "EV-024": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "org_claim",
+        "role"
+      ]
+    },
+    "EV-025": {
+      "noise": [
+        "bank_alias",
+        "case"
+      ],
+      "topics": [
+        "evidence",
+        "org_claim"
+      ]
+    },
+    "EV-026": {
+      "noise": [
+        "wrong_bank"
+      ],
+      "topics": [
+        "binding",
+        "near_match"
+      ]
+    },
+    "EV-027": {
+      "noise": [
+        "wrong_bank"
+      ],
+      "topics": [
+        "binding",
+        "near_match"
+      ]
+    },
+    "EV-028": {
+      "noise": [],
+      "topics": [
+        "near_match",
+        "unseen"
+      ]
+    },
+    "EV-029": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "holder"
+      ]
+    },
+    "EV-030": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "holder"
+      ]
+    },
+    "EV-031": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "unseen"
+      ]
+    },
+    "EV-032": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "binding",
+        "holder",
+        "role"
+      ]
+    },
+    "EV-033": {
+      "noise": [
+        "whitespace"
+      ],
+      "topics": [
+        "binding",
+        "role",
+        "unseen"
+      ]
+    },
+    "EV-034": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "evidence",
+        "precedence"
+      ]
+    },
+    "EV-035": {
+      "noise": [
+        "case",
+        "no_diacritics"
+      ],
+      "topics": [
+        "never_asks",
+        "role",
+        "unseen"
+      ]
+    },
+    "EV-036": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "never_asks",
+        "role"
+      ]
+    },
+    "EV-037": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "never_asks",
+        "unseen"
+      ]
+    },
+    "EV-038": {
+      "noise": [],
+      "topics": [
+        "binding"
+      ]
+    },
+    "EV-039": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "group"
+      ]
+    },
+    "EV-040": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "group"
+      ]
+    },
+    "EV-041": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "group"
+      ]
+    },
+    "EV-042": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "evidence",
+        "precedence"
+      ]
+    },
+    "EV-043": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "binding",
+        "evidence",
+        "holder"
+      ]
+    },
+    "EV-044": {
+      "noise": [
+        "typo_org"
+      ],
+      "topics": [
+        "holder",
+        "typo_org"
+      ]
+    },
+    "EV-045": {
+      "noise": [
+        "typo_org"
+      ],
+      "topics": [
+        "holder",
+        "role",
+        "typo_org"
+      ]
+    },
+    "EV-046": {
+      "noise": [
+        "typo_org"
+      ],
+      "topics": [
+        "near_match",
+        "typo_org"
+      ]
+    },
+    "EV-047": {
+      "noise": [
+        "whitespace",
+        "wrong_bank"
+      ],
+      "topics": [
+        "near_match"
+      ]
+    },
+    "EV-048": {
+      "noise": [],
+      "topics": [
+        "group"
+      ]
+    },
+    "EV-049": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "group"
+      ]
+    },
+    "EV-050": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "evidence",
+        "group"
+      ]
+    },
+    "EV-051": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "group",
+        "unseen"
+      ]
+    },
+    "EV-052": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "group",
+        "holder"
+      ]
+    },
+    "EV-053": {
+      "noise": [],
+      "topics": [
+        "group",
+        "unseen"
+      ]
+    },
+    "EV-054": {
+      "noise": [],
+      "topics": [
+        "group",
+        "holder",
+        "role"
+      ]
+    },
+    "EV-055": {
+      "noise": [],
+      "topics": [
+        "group",
+        "role"
+      ]
+    },
+    "EV-056": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "group"
+      ]
+    },
+    "EV-057": {
+      "noise": [
+        "whitespace"
+      ],
+      "topics": [
+        "group",
+        "unseen"
+      ]
+    },
+    "EV-058": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "group",
+        "holder"
+      ]
+    },
+    "EV-059": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "group",
+        "precedence"
+      ]
+    },
+    "EV-060": {
+      "noise": [],
+      "topics": [
+        "group",
+        "unseen"
+      ]
+    },
+    "EV-061": {
+      "noise": [
+        "bank_alias",
+        "separators"
+      ],
+      "topics": [
+        "group"
+      ]
+    },
+    "EV-062": {
+      "noise": [
+        "wrong_bank"
+      ],
+      "topics": [
+        "group",
+        "near_match"
+      ]
+    },
+    "EV-063": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "evidence",
+        "group"
+      ]
+    },
+    "EV-064": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "group",
+        "precedence"
+      ]
+    },
+    "EV-065": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "group"
+      ]
+    },
+    "EV-066": {
+      "noise": [],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-067": {
+      "noise": [],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-068": {
+      "noise": [],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-069": {
+      "noise": [],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-070": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-071": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "simulation"
+      ]
+    },
+    "EV-072": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-073": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-074": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "lifecycle"
+      ]
+    },
+    "EV-075": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "lifecycle"
+      ]
+    },
+    "EV-076": {
+      "noise": [],
+      "topics": [
+        "lifecycle"
+      ]
+    },
+    "EV-077": {
+      "noise": [
+        "bank_alias",
+        "case"
+      ],
+      "topics": [
+        "lifecycle"
+      ]
+    },
+    "EV-078": {
+      "noise": [],
+      "topics": [
+        "lifecycle",
+        "simulation"
+      ]
+    },
+    "EV-079": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-080": {
+      "noise": [
+        "bank_alias",
+        "case"
+      ],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-081": {
+      "noise": [
+        "wrong_bank"
+      ],
+      "topics": [
+        "evidence",
+        "near_match"
+      ]
+    },
+    "EV-082": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-083": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "holder",
+        "precedence",
+        "role"
+      ]
+    },
+    "EV-084": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "holder",
+        "role"
+      ]
+    },
+    "EV-085": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "unresolved_org"
+      ]
+    },
+    "EV-086": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "precedence",
+        "unresolved_org"
+      ]
+    },
+    "EV-087": {
+      "noise": [
+        "whitespace"
+      ],
+      "topics": [
+        "evidence"
+      ]
+    },
+    "EV-088": {
+      "noise": [],
+      "topics": [
+        "lifecycle",
+        "role"
+      ]
+    },
+    "EV-089": {
+      "noise": [],
+      "topics": [
+        "lifecycle",
+        "unresolved_org"
+      ]
+    },
+    "EV-090": {
+      "noise": [],
+      "topics": [
+        "unseen"
+      ]
+    },
+    "EV-091": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "role",
+        "unseen"
+      ]
+    },
+    "EV-092": {
+      "noise": [],
+      "topics": [
+        "role",
+        "unseen"
+      ]
+    },
+    "EV-093": {
+      "noise": [],
+      "topics": [
+        "holder"
+      ]
+    },
+    "EV-094": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "role"
+      ]
+    },
+    "EV-095": {
+      "noise": [
+        "whitespace"
+      ],
+      "topics": [
+        "holder",
+        "role"
+      ]
+    },
+    "EV-096": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "holder",
+        "role"
+      ]
+    },
+    "EV-097": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "role"
+      ]
+    },
+    "EV-098": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "role"
+      ]
+    },
+    "EV-099": {
+      "noise": [],
+      "topics": [
+        "unresolved_org",
+        "unseen"
+      ]
+    },
+    "EV-100": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "role",
+        "unresolved_org",
+        "unseen"
+      ]
+    },
+    "EV-101": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "unresolved_org"
+      ]
+    },
+    "EV-102": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "holder",
+        "role",
+        "unresolved_org"
+      ]
+    },
+    "EV-103": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "unseen"
+      ]
+    },
+    "EV-104": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "unseen"
+      ]
+    },
+    "EV-105": {
+      "noise": [
+        "bank_alias",
+        "case"
+      ],
+      "topics": [
+        "unseen"
+      ]
+    },
+    "EV-106": {
+      "noise": [
+        "whitespace"
+      ],
+      "topics": [
+        "empty_claim",
+        "unseen"
+      ]
+    },
+    "EV-107": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "role",
+        "unresolved_org"
+      ]
+    },
+    "EV-108": {
+      "noise": [],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-109": {
+      "noise": [
+        "bad_length"
+      ],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-110": {
+      "noise": [
+        "bad_length"
+      ],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-111": {
+      "noise": [],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-112": {
+      "noise": [],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-113": {
+      "noise": [
+        "wrong_bank"
+      ],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-114": {
+      "noise": [
+        "wrong_bank"
+      ],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-115": {
+      "noise": [
+        "wrong_bank"
+      ],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-116": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-117": {
+      "noise": [
+        "qr_bad_crc"
+      ],
+      "topics": [
+        "invalid",
+        "qr"
+      ]
+    },
+    "EV-118": {
+      "noise": [
+        "qr_bad_crc"
+      ],
+      "topics": [
+        "invalid",
+        "qr"
+      ]
+    },
+    "EV-119": {
+      "noise": [
+        "qr_bad_crc"
+      ],
+      "topics": [
+        "invalid",
+        "qr"
+      ]
+    },
+    "EV-120": {
+      "noise": [],
+      "topics": [
+        "invalid",
+        "qr"
+      ]
+    },
+    "EV-121": {
+      "noise": [],
+      "topics": [
+        "invalid",
+        "qr"
+      ]
+    },
+    "EV-122": {
+      "noise": [],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-123": {
+      "noise": [
+        "whitespace"
+      ],
+      "topics": [
+        "invalid"
+      ]
+    },
+    "EV-124": {
+      "noise": [],
+      "topics": [
+        "invalid",
+        "live"
+      ]
+    },
+    "EV-125": {
+      "noise": [],
+      "topics": [
+        "org_claim",
+        "qr"
+      ]
+    },
+    "EV-126": {
+      "noise": [],
+      "topics": [
+        "org_claim",
+        "qr"
+      ]
+    },
+    "EV-127": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "qr"
+      ]
+    },
+    "EV-128": {
+      "noise": [],
+      "topics": [
+        "group",
+        "qr"
+      ]
+    },
+    "EV-129": {
+      "noise": [],
+      "topics": [
+        "qr",
+        "unseen"
+      ]
+    },
+    "EV-130": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "holder",
+        "qr"
+      ]
+    },
+    "EV-131": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "qr"
+      ]
+    },
+    "EV-132": {
+      "noise": [],
+      "topics": [
+        "group",
+        "qr"
+      ]
+    },
+    "EV-133": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "qr"
+      ]
+    },
+    "EV-134": {
+      "noise": [],
+      "topics": [
+        "never_asks",
+        "qr"
+      ]
+    },
+    "EV-135": {
+      "noise": [],
+      "topics": [
+        "live",
+        "org_claim"
+      ]
+    },
+    "EV-136": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "live"
+      ]
+    },
+    "EV-137": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "evidence",
+        "live"
+      ]
+    },
+    "EV-138": {
+      "noise": [],
+      "topics": [
+        "group",
+        "live"
+      ]
+    },
+    "EV-139": {
+      "noise": [],
+      "topics": [
+        "live",
+        "never_asks"
+      ]
+    },
+    "EV-140": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "live",
+        "role"
+      ]
+    },
+    "EV-141": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "live",
+        "simulation"
+      ]
+    },
+    "EV-142": {
+      "noise": [
+        "bank_alias"
+      ],
+      "topics": [
+        "lifecycle",
+        "live"
+      ]
+    },
+    "EV-143": {
+      "noise": [],
+      "topics": [
+        "live",
+        "never_asks"
+      ]
+    },
+    "EV-144": {
+      "noise": [
+        "separators"
+      ],
+      "topics": [
+        "live",
+        "unseen"
+      ]
+    },
+    "EV-145": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "live"
+      ]
+    },
+    "EV-146": {
+      "noise": [],
+      "topics": [
+        "live",
+        "qr"
+      ]
+    },
+    "EV-147": {
+      "noise": [],
+      "topics": [
+        "holder",
+        "live",
+        "role"
+      ]
+    },
+    "EV-148": {
+      "noise": [],
+      "topics": [
+        "group",
+        "live"
+      ]
+    },
+    "EV-149": {
+      "noise": [],
+      "topics": [
+        "screening"
+      ]
+    },
+    "EV-150": {
+      "noise": [
+        "bank_alias",
+        "case"
+      ],
+      "topics": [
+        "evidence",
+        "screening"
+      ]
+    },
+    "EV-151": {
+      "noise": [],
+      "topics": [
+        "screening",
+        "unseen"
+      ]
+    },
+    "EV-152": {
+      "noise": [],
+      "topics": [
+        "never_asks",
+        "screening"
+      ]
+    },
+    "EV-153": {
+      "noise": [],
+      "topics": [
+        "live",
+        "screening"
+      ]
+    },
+    "EV-154": {
+      "noise": [],
+      "topics": [
+        "group",
+        "screening"
+      ]
+    },
+    "EV-155": {
+      "noise": [],
+      "topics": [
+        "near_match",
+        "precedence"
+      ]
+    },
+    "EV-156": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "evidence",
+        "precedence"
+      ]
+    },
+    "EV-157": {
+      "noise": [],
+      "topics": [
+        "lifecycle",
+        "org_claim",
+        "role"
+      ]
+    },
+    "EV-158": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "binding",
+        "lifecycle"
+      ]
+    },
+    "EV-159": {
+      "noise": [],
+      "topics": [
+        "binding",
+        "lifecycle",
+        "precedence"
+      ]
+    },
+    "EV-160": {
+      "noise": [],
+      "topics": [
+        "group",
+        "lifecycle"
+      ]
+    },
+    "EV-161": {
+      "noise": [],
+      "topics": [
+        "lifecycle",
+        "simulation",
+        "unresolved_org"
+      ]
+    },
+    "EV-162": {
+      "noise": [
+        "bank_alias",
+        "case"
+      ],
+      "topics": [
+        "evidence",
+        "simulation"
+      ]
+    },
+    "EV-163": {
+      "noise": [
+        "case"
+      ],
+      "topics": [
+        "evidence",
+        "never_asks",
+        "precedence"
+      ]
+    },
+    "EV-164": {
+      "noise": [],
+      "topics": [
+        "evidence",
+        "group"
+      ]
+    },
+    "EV-165": {
+      "noise": [
+        "whitespace"
+      ],
+      "topics": [
+        "holder",
+        "org_claim"
+      ]
+    }
+  }
+}

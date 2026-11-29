@@ -352,9 +352,7 @@ def test_a_root_path_prefix_keeps_the_guards_early_too() -> None:
     assert run.status == 404 and run.reads == 0
 
 
-def test_a_missing_setting_is_still_a_json_500_not_plain_text(monkeypatch) -> None:
-    for name in ("API_KEYS", "DATABASE_URL", "FW_HMAC_KEY", "FW_WEB_MODE"):
-        monkeypatch.delenv(name, raising=False)
+def test_a_missing_setting_is_still_a_json_500_not_plain_text(no_config_env: None) -> None:
     app = create_app()  # no settings: they would be read from the (empty) environment
     client = TestClient(
         app,

@@ -1,0 +1,24 @@
+{
+  "evidence": [
+    {
+      "bank": "VCB",
+      "account_no": "9990001003001",
+      "scam_type": "fake_fundraising",
+      "source": "user_report",
+      "status": "unverified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001003002",
+      "scam_type": "investment",
+      "source": "mod_confirmed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    }
+  ]
+}
