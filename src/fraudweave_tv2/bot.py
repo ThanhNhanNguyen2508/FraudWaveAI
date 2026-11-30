@@ -1,0 +1,684 @@
+from __future__ import annotations
+
+import json
+import logging
+import re
+from datetime import UTC, datetime
+from typing import Literal
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+from pydantic import ValidationError
+
+from fraudweave_tv2.api import ApiFailure
+from fraudweave_tv2.contracts import (
+    RecipientInput,
+    ScreeningRequest,
+    ScreeningResponse,
+    TransferRiskRequest,
+)
+from fraudweave_tv2.flows import (
+    SafeTransferHandoff,
+    build_group_trust_request,
+    build_moderator_confirmation,
+    build_user_report,
+)
+from fraudweave_tv2.identity import ContractPendingError, IdentityProvider, MessageIdentity
+from fraudweave_tv2.limits import QrQueueFull
+from fraudweave_tv2.rendering import guardian_embed, transfer_embed, warning_action
+from fraudweave_tv2.services import BotServices
+
+logger = logging.getLogger(__name__)
+_HASH_PATTERNS = {
+    "g": re.compile(r"^g_[A-Za-z0-9_-]{1,62}$"),
+    "c": re.compile(r"^c_[A-Za-z0-9_-]{1,62}$"),
+    "s": re.compile(r"^s_[A-Za-z0-9_-]{1,62}$"),
+    "m": re.compile(r"^m_[A-Za-z0-9_-]{1,62}$"),
+}
+_SCAM_TYPES = (
+    "impersonation_org",
+    "impersonation_role",
+    "fake_fundraising",
+    "investment",
+    "job_task",
+    "phishing_link",
+    "loan",
+    "other",
+)
+_AMOUNT_BANDS = ("lt_1m", "1m_10m", "10m_50m", "gt_50m")
+
+
+class FraudWeaveBot(commands.Bot):
+    def __init__(self, services: BotServices) -> None:
+        intents = discord.Intents.default()
+        intents.guilds = True
+        intents.messages = True
+        intents.message_content = True
+        super().__init__(command_prefix=commands.when_mentioned, intents=intents)
+        self.services = services
+        self._pending_notice_sent = False
+
+    async def setup_hook(self) -> None:
+        await self.add_cog(SafeTransferCommands(self))
+        for guild_id in self.services.settings.guild_ids:
+            guild = discord.Object(id=guild_id)
+            self.tree.copy_global_to(guild=guild)
+            await self.tree.sync(guild=guild)
+
+    async def close(self) -> None:
+        try:
+            await super().close()
+        finally:
+            await self.services.api.close()
+
+    async def on_ready(self) -> None:
+        logger.info("Discord bot connected")
+
+    async def on_message(self, message: discord.Message) -> None:
+        await self._screen_message(message, edited=False)
+
+    async def on_message_edit(self, before: discord.Message, after: discord.Message) -> None:
+        del before
+        await self._screen_message(after, edited=True)
+
+    async def _screen_message(self, message: discord.Message, *, edited: bool) -> None:
+        if (
+            message.guild is None
+            or message.author.bot
+            or message.guild.id not in self.services.settings.guild_ids
+            or message.channel.id not in self.services.settings.channel_ids
+        ):
+            return
+        event_id = message.id
+        if edited:
+            edited_at = message.edited_at.isoformat() if message.edited_at else "unknown"
+            event_id = hash((message.id, edited_at))
+        if not self.services.duplicate_guard.first_seen(event_id):
+            return
+        permitted, _ = self.services.user_limiter.consume(message.author.id)
+        if not permitted:
+            return
+        permitted, retry_after = self.services.global_limiter.consume("api")
+        if not permitted:
+            await _safe_reply(
+                message,
+                f"Bot đang giới hạn yêu cầu. Thử lại sau {retry_after} giây.",
+            )
+            return
+        try:
+            request = _screening_request(message, self.services.identity, edited=edited)
+            result = await self.services.api.screen(request)
+        except ContractPendingError as exc:
+            logger.warning("Guardian adapter unavailable: contract=%s", exc.contract_id)
+            if not self._pending_notice_sent:
+                self._pending_notice_sent = True
+                await _safe_reply(
+                    message,
+                    "Bot chưa được cấu hình đầy đủ để kiểm tra; không có kết quả đánh giá.",
+                )
+            return
+        except ApiFailure as exc:
+            logger.warning(
+                "Guardian request failed: status=%s code=%s request_id=%s",
+                exc.status_code,
+                exc.code,
+                exc.request_id,
+            )
+            await _safe_reply(message, exc.user_message)
+            return
+        except (ValidationError, ValueError):
+            logger.warning("Guardian request or response did not match the draft contract")
+            await _safe_reply(
+                message,
+                "Bot chưa thể kiểm tra theo contract hiện tại; không có kết quả đánh giá.",
+            )
+            return
+        await self._present_screening(message, result)
+
+    async def _present_screening(self, message: discord.Message, result: ScreeningResponse) -> None:
+        action = warning_action(result.tier)
+        if action == "silent":
+            return
+        embed = guardian_embed(result)
+        view = WarningView(self.services)
+        if action == "moderator":
+            channel_id = self.services.settings.mod_channel_id
+            channel = self.get_channel(channel_id) if channel_id is not None else None
+            if not isinstance(channel, discord.TextChannel):
+                logger.warning("Guardian moderation alert not routed: mod channel unavailable")
+                return
+            try:
+                await channel.send(
+                    embed=embed, view=view, allowed_mentions=discord.AllowedMentions.none()
+                )
+            except discord.HTTPException:
+                logger.warning("Guardian moderation alert could not be delivered")
+            return
+        if action == "delete_and_reply" and self.services.settings.delete_tier3_messages:
+            bot_member = message.guild.me
+            permissions = (
+                message.channel.permissions_for(bot_member) if bot_member is not None else None
+            )
+            if permissions is not None and permissions.manage_messages:
+                try:
+                    await message.delete()
+                except discord.HTTPException:
+                    logger.warning("Tier 3 message deletion failed; warning remains visible")
+        await _safe_reply(message, embed=embed, view=view)
+
+
+class SafeTransferCommands(commands.Cog):
+    def __init__(self, bot: FraudWeaveBot) -> None:
+        self.bot = bot
+        self.services = bot.services
+
+    @app_commands.command(name="transfer", description="Mở SafeTransfer Check")
+    async def transfer(self, interaction: discord.Interaction) -> None:
+        if not await _require_allowed_interaction(interaction, self.services):
+            return
+        try:
+            url = SafeTransferHandoff(self.services.settings.safe_transfer_web_url).build_url()
+        except ValueError:
+            await interaction.response.send_message(
+                "SafeTransfer Check chưa được cấu hình.", ephemeral=True
+            )
+            return
+        view = discord.ui.View(timeout=120)
+        view.add_item(discord.ui.Button(label="Mở SafeTransfer Check", url=url))
+        await interaction.response.send_message(
+            "Tiếp tục kiểm tra người nhận trong SafeTransfer Check.", view=view, ephemeral=True
+        )
+
+    @app_commands.command(name="report", description="Gửi báo cáo tài khoản đáng ngờ")
+    @app_commands.choices(
+        scam_type=[app_commands.Choice(name=value, value=value) for value in _SCAM_TYPES]
+    )
+    async def report(
+        self,
+        interaction: discord.Interaction,
+        bank: str,
+        account_no: str,
+        scam_type: app_commands.Choice[str],
+    ) -> None:
+        if not await _require_allowed_interaction(interaction, self.services):
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        if not await self._user_api_budget(interaction):
+            return
+        try:
+            request = build_user_report(bank, account_no, scam_type.value)
+            response = await self.services.api.submit_evidence(request)
+        except (ApiFailure, ValidationError, ValueError) as exc:
+            await _send_failure(interaction, exc)
+            return
+        merged = response.merged
+        await interaction.followup.send(
+            "Báo cáo đã được ghi nhận." if not merged else "Báo cáo đã được gộp với hồ sơ hiện có.",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="confirm", description="Moderator xác nhận báo cáo")
+    @app_commands.choices(
+        scam_type=[app_commands.Choice(name=value, value=value) for value in _SCAM_TYPES]
+    )
+    async def confirm(
+        self,
+        interaction: discord.Interaction,
+        bank: str,
+        account_no: str,
+        scam_type: app_commands.Choice[str],
+    ) -> None:
+        if not await _require_allowed_interaction(interaction, self.services):
+            return
+        if not _is_moderator(interaction.user):
+            await interaction.response.send_message(
+                "Chỉ moderator được phép xác nhận.", ephemeral=True
+            )
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        if not await self._user_api_budget(interaction):
+            return
+        if interaction.guild_id is None:
+            await interaction.followup.send("Lệnh này chỉ dùng trong server.", ephemeral=True)
+            return
+        try:
+            reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
+            request = build_moderator_confirmation(
+                bank,
+                account_no,
+                scam_type.value,
+                reporter_hash,
+            )
+            response = await self.services.api.submit_evidence(request)
+        except (ApiFailure, ContractPendingError, ValidationError, ValueError) as exc:
+            await _send_failure(interaction, exc)
+            return
+        merged = response.merged
+        await interaction.followup.send(
+            "Xác nhận moderator đã được ghi nhận."
+            if not merged
+            else "Xác nhận đã được gộp với hồ sơ hiện có.",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="setup", description="Cấu hình Group Trust cho server")
+    @app_commands.choices(
+        payment_policy=[
+            app_commands.Choice(name="Chỉ tài khoản đã khai báo", value="declared_accounts_only"),
+            app_commands.Choice(name="Không giới hạn theo tài khoản", value="none"),
+        ]
+    )
+    async def setup(
+        self,
+        interaction: discord.Interaction,
+        payment_policy: app_commands.Choice[str],
+        anchors_json: str,
+        fund_accounts_json: str,
+    ) -> None:
+        if not await _require_allowed_interaction(interaction, self.services):
+            return
+        if not _is_server_admin(interaction.user):
+            await interaction.response.send_message(
+                "Chỉ administrator của server được phép cấu hình.", ephemeral=True
+            )
+            return
+        if interaction.guild_id is None:
+            await interaction.response.send_message(
+                "Lệnh này chỉ dùng trong server.", ephemeral=True
+            )
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        if not await self._user_api_budget(interaction):
+            return
+        try:
+            anchors = _parse_anchors(anchors_json)
+            accounts = _parse_fund_accounts(fund_accounts_json)
+            guild_hash, request = build_group_trust_request(
+                guild_id=interaction.guild_id,
+                actor_id=interaction.user.id,
+                anchors=anchors,
+                declared_fund_accounts=accounts,
+                payment_policy=payment_policy.value,
+                identity=self.services.identity,
+            )
+            response = await self.services.api.put_group_trust(guild_hash, request)
+        except (ApiFailure, ContractPendingError, ValidationError, ValueError) as exc:
+            await _send_failure(interaction, exc)
+            return
+        count = len(response.anchors)
+        await interaction.followup.send(
+            f"Cấu hình được cập nhật theo thao tác thay thế toàn bộ ({count} anchor).",
+            ephemeral=True,
+        )
+
+    @app_commands.command(name="check-qr", description="Kiểm tra VietQR trước khi chuyển")
+    @app_commands.choices(
+        amount_band=[app_commands.Choice(name=value, value=value) for value in _AMOUNT_BANDS]
+    )
+    async def check_qr(
+        self,
+        interaction: discord.Interaction,
+        image: discord.Attachment,
+        amount_band: app_commands.Choice[str],
+    ) -> None:
+        if not await _require_allowed_interaction(interaction, self.services):
+            return
+        if image.size > 5 * 1024 * 1024:
+            await interaction.response.send_message(
+                "Ảnh vượt giới hạn 5 MiB. Hãy chọn ảnh nhỏ hơn.", ephemeral=True
+            )
+            return
+        allowed, retry_after = self.services.qr_limiter.consume(interaction.user.id)
+        if not allowed:
+            await interaction.response.send_message(
+                f"Bạn đã dùng hết lượt QR. Thử lại sau {retry_after} giây.", ephemeral=True
+            )
+            return
+        if not await self._user_api_budget(interaction, use_followup=False):
+            return
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            image_bytes = await image.read()
+        except discord.HTTPException:
+            await interaction.followup.send(
+                "Không tải được ảnh từ Discord. Hãy thử lại hoặc nhập thông tin thủ công.",
+                ephemeral=True,
+            )
+            return
+        decoded: dict[str, object] | None = None
+        decoded_payload: str | None = None
+        request: TransferRiskRequest | None = None
+        try:
+            if len(image_bytes) > 5 * 1024 * 1024:
+                await interaction.followup.send(
+                    "Ảnh vượt giới hạn 5 MiB. Hãy chọn ảnh nhỏ hơn.", ephemeral=True
+                )
+                return
+            content_type = _image_content_type(image_bytes)
+            if content_type is None:
+                await interaction.followup.send("Ảnh QR phải là PNG hoặc JPEG.", ephemeral=True)
+                return
+            async with self.services.qr_gate.slot():
+                decoded = await self.services.api.decode_qr(image_bytes, content_type)
+            decoded_payload = decoded.get("vietqr_payload")
+            if not isinstance(decoded_payload, str) or not decoded_payload:
+                raise ApiFailure(502, "invalid_response", "req_qr_response")
+            allowed, retry_after = self.services.global_limiter.consume("api")
+            if not allowed:
+                await interaction.followup.send(
+                    f"Bot đang giới hạn yêu cầu. Thử lại sau {retry_after} giây.",
+                    ephemeral=True,
+                )
+                return
+            request = TransferRiskRequest(
+                recipient=RecipientInput(vietqr_payload=decoded_payload),
+                amount_band=amount_band.value,
+            )
+            result = await self.services.api.transfer_risk(request)
+        except QrQueueFull:
+            await interaction.followup.send(
+                "Hàng đợi đọc QR đang đầy. Thử lại sau vài giây.", ephemeral=True
+            )
+            return
+        except (ApiFailure, ValidationError, ValueError) as exc:
+            await _send_failure(interaction, exc)
+            return
+        finally:
+            del image_bytes
+            decoded_payload = None
+            if decoded is not None:
+                del decoded
+            if request is not None:
+                del request
+        await interaction.followup.send(
+            embed=transfer_embed(result),
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+    async def _user_api_budget(
+        self, interaction: discord.Interaction, *, use_followup: bool = True
+    ) -> bool:
+        allowed, retry_after = self.services.user_limiter.consume(interaction.user.id)
+        if not allowed:
+            message = f"Bạn đã dùng hết lượt. Thử lại sau {retry_after} giây."
+            await _send_interaction_message(interaction, message, followup=use_followup)
+            return False
+        allowed, retry_after = self.services.global_limiter.consume("api")
+        if not allowed:
+            message = f"Bot đang giới hạn yêu cầu. Thử lại sau {retry_after} giây."
+            await _send_interaction_message(interaction, message, followup=use_followup)
+            return False
+        return True
+
+
+class WarningView(discord.ui.View):
+    def __init__(self, services: BotServices) -> None:
+        super().__init__(timeout=300)
+        self.services = services
+        if services.settings.safe_transfer_web_url:
+            try:
+                url = SafeTransferHandoff(services.settings.safe_transfer_web_url).build_url()
+            except ValueError:
+                url = None
+            if url:
+                self.add_item(discord.ui.Button(label="Mở SafeTransfer Check", url=url))
+
+    @discord.ui.button(label="Báo cáo", style=discord.ButtonStyle.secondary)
+    async def report_button(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        del button
+        if not await _require_allowed_interaction(interaction, self.services):
+            return
+        await interaction.response.send_modal(EvidenceModal(self.services, "user_report"))
+
+    @discord.ui.button(label="Moderator xác nhận", style=discord.ButtonStyle.danger)
+    async def confirm_button(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        del button
+        if not await _require_allowed_interaction(interaction, self.services):
+            return
+        if not _is_moderator(interaction.user):
+            await interaction.response.send_message(
+                "Chỉ moderator được phép xác nhận.", ephemeral=True
+            )
+            return
+        await interaction.response.send_modal(EvidenceModal(self.services, "mod_confirmed"))
+
+
+class EvidenceModal(discord.ui.Modal):
+    def __init__(self, services: BotServices, source: Literal["user_report", "mod_confirmed"]):
+        super().__init__(title="Báo cáo tài khoản")
+        self.services = services
+        self.source = source
+        self.bank = discord.ui.TextInput(label="Ngân hàng", max_length=40)
+        self.account_no = discord.ui.TextInput(label="Số tài khoản", max_length=19)
+        self.scam_type = discord.ui.TextInput(label="Loại lừa đảo", max_length=40)
+        self.add_item(self.bank)
+        self.add_item(self.account_no)
+        self.add_item(self.scam_type)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        if self.source == "mod_confirmed" and not _is_moderator(interaction.user):
+            await interaction.response.send_message(
+                "Quyền moderator không còn hiệu lực.", ephemeral=True
+            )
+            return
+        if interaction.guild_id is None:
+            await interaction.response.send_message(
+                "Báo cáo chỉ dùng trong server.", ephemeral=True
+            )
+            return
+        if not await _require_allowed_interaction(interaction, self.services):
+            return
+        allowed, retry_after = self.services.user_limiter.consume(interaction.user.id)
+        if not allowed:
+            await interaction.response.send_message(
+                f"Bạn đã dùng hết lượt. Thử lại sau {retry_after} giây.", ephemeral=True
+            )
+            return
+        allowed, retry_after = self.services.global_limiter.consume("api")
+        if not allowed:
+            await interaction.response.send_message(
+                f"Bot đang giới hạn yêu cầu. Thử lại sau {retry_after} giây.", ephemeral=True
+            )
+            return
+        try:
+            if self.source == "user_report":
+                request = build_user_report(
+                    self.bank.value,
+                    self.account_no.value,
+                    self.scam_type.value,
+                )
+            else:
+                reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
+                request = build_moderator_confirmation(
+                    self.bank.value,
+                    self.account_no.value,
+                    self.scam_type.value,
+                    reporter_hash,
+                )
+            response = await self.services.api.submit_evidence(request)
+        except (ApiFailure, ContractPendingError, ValidationError, ValueError) as exc:
+            await _send_failure(interaction, exc)
+            return
+        status = "đã được gộp" if response.merged else "đã được ghi nhận"
+        await interaction.response.send_message(f"Báo cáo {status}.", ephemeral=True)
+
+
+async def _safe_reply(
+    message: discord.Message,
+    content: str | None = None,
+    *,
+    embed: discord.Embed | None = None,
+    view: discord.ui.View | None = None,
+) -> None:
+    try:
+        await message.reply(
+            content,
+            embed=embed,
+            view=view,
+            mention_author=False,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+    except discord.HTTPException:
+        logger.warning("Discord reply could not be delivered")
+
+
+async def _send_failure(interaction: discord.Interaction, exc: Exception) -> None:
+    if isinstance(exc, ApiFailure):
+        logger.warning(
+            "API action failed: status=%s code=%s request_id=%s",
+            exc.status_code,
+            exc.code,
+            exc.request_id,
+        )
+        message = exc.user_message
+    elif isinstance(exc, ContractPendingError):
+        logger.warning("Action disabled: contract=%s", exc.contract_id)
+        message = "Tính năng đang chờ chốt contract; chưa gửi yêu cầu."
+    elif isinstance(exc, ValidationError):
+        message = "Dữ liệu không hợp lệ. Không có yêu cầu nào được gửi."
+    elif isinstance(exc, ValueError):
+        message = "Dữ liệu không hợp lệ. Không có yêu cầu nào được gửi."
+    else:
+        raise TypeError("Unsupported failure type")
+    if interaction.response.is_done():
+        await interaction.followup.send(message, ephemeral=True)
+    else:
+        await interaction.response.send_message(message, ephemeral=True)
+
+
+async def _send_interaction_message(
+    interaction: discord.Interaction, message: str, *, followup: bool
+) -> None:
+    if followup and interaction.response.is_done():
+        await interaction.followup.send(message, ephemeral=True)
+    else:
+        await interaction.response.send_message(message, ephemeral=True)
+
+
+def _is_server_admin(user: discord.abc.User) -> bool:
+    return isinstance(user, discord.Member) and user.guild_permissions.administrator
+
+
+def _is_moderator(user: discord.abc.User) -> bool:
+    if not isinstance(user, discord.Member):
+        return False
+    permissions = user.guild_permissions
+    return permissions.administrator or permissions.manage_messages
+
+
+def _screening_request(
+    message: discord.Message,
+    identity_provider: IdentityProvider,
+    *,
+    edited: bool,
+) -> ScreeningRequest:
+    if message.guild is None or not isinstance(message.author, discord.Member):
+        raise ValueError("A guild member message is required")
+    identity = identity_provider.for_message(
+        message.guild.id, message.channel.id, message.author.id
+    )
+    _validate_identity(identity)
+    now = datetime.now(UTC)
+    joined_at = message.author.joined_at
+    if joined_at is None:
+        raise ContractPendingError("K08 missing member join metadata")
+    return ScreeningRequest(
+        guild_hash=identity.guild_hash,
+        channel_hash=identity.channel_hash,
+        message={
+            "text": message.content,
+            "edited": edited,
+            "qr_payloads": [],
+            "has_attachments": bool(message.attachments),
+        },
+        sender={
+            "sender_hash": identity.sender_hash,
+            "display_name": message.author.display_name,
+            "is_anchor": identity.is_anchor,
+            "account_age_days": max(0, (now - message.author.created_at).days),
+            "joined_age_days": max(0, (now - joined_at).days),
+        },
+    )
+
+
+def _validate_identity(identity: MessageIdentity) -> None:
+    for prefix, value in (
+        ("g", identity.guild_hash),
+        ("c", identity.channel_hash),
+        ("s", identity.sender_hash),
+    ):
+        if not _HASH_PATTERNS[prefix].fullmatch(value):
+            raise ContractPendingError(f"K01 invalid {prefix}_ hash")
+
+
+def _parse_anchors(value: str) -> list[tuple[int, str]]:
+    try:
+        payload = json.loads(value)
+    except json.JSONDecodeError:
+        raise ValueError("Invalid anchors JSON") from None
+    if not isinstance(payload, list) or len(payload) > 20:
+        raise ValueError("Anchors must be a list with at most 20 entries")
+    parsed: list[tuple[int, str]] = []
+    for item in payload:
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"user_id", "role"}
+            or not isinstance(item["user_id"], (str, int))
+            or not str(item["user_id"]).isdigit()
+            or not isinstance(item["role"], str)
+        ):
+            raise ValueError("Each anchor needs a numeric user_id and role")
+        user_id = int(item["user_id"])
+        if user_id <= 0:
+            raise ValueError("Anchor user IDs must be positive")
+        parsed.append((user_id, item["role"]))
+    return parsed
+
+
+def _parse_fund_accounts(value: str) -> list[tuple[str, str]]:
+    try:
+        payload = json.loads(value)
+    except json.JSONDecodeError:
+        raise ValueError("Invalid fund accounts JSON") from None
+    if not isinstance(payload, list) or len(payload) > 10:
+        raise ValueError("Fund accounts must be a list with at most 10 entries")
+    parsed: list[tuple[str, str]] = []
+    for item in payload:
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"bank", "account_no"}
+            or not isinstance(item["bank"], str)
+            or not isinstance(item["account_no"], str)
+        ):
+            raise ValueError("Each fund account needs bank and account_no")
+        parsed.append((item["bank"], item["account_no"]))
+    return parsed
+
+
+def _image_content_type(image: bytes) -> str | None:
+    if image.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if image.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    return None
+
+
+async def _require_allowed_interaction(
+    interaction: discord.Interaction, services: BotServices
+) -> bool:
+    if (
+        interaction.guild_id in services.settings.guild_ids
+        and interaction.channel_id in services.settings.channel_ids
+    ):
+        return True
+    if interaction.response.is_done():
+        await interaction.followup.send("Lệnh này không được bật ở đây.", ephemeral=True)
+    else:
+        await interaction.response.send_message("Lệnh này không được bật ở đây.", ephemeral=True)
+    return False

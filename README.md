@@ -1,0 +1,77 @@
+# FraudWeave TV2 Discord Integration
+
+This repository contains the TV2 Discord bot and its server-side clients for Guardian and
+SafeTransfer. The bot does not implement scam classification or compute SafeTransfer verdicts.
+The current implementation follows draft contract examples and keeps unresolved integrations
+behind fail-closed adapters.
+
+## Requirements
+
+- Python 3.11 or newer.
+- A Discord test application and bot token. The current bot enables the Message Content Intent
+  for Guardian message screening; enable it in the application portal.
+- A TV3 API base URL and API key, supplied out-of-band. The bot never prints them.
+- An allowlist of Discord guild and channel IDs.
+
+## Local setup
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+Copy-Item .env.example .env
+```
+
+Set real values in `.env` or process environment variables without committing them:
+
+```text
+DISCORD_BOT_TOKEN=
+API_BASE_URL=http://127.0.0.1:8000
+API_KEY=
+DISCORD_GUILD_IDS=123456789012345678
+DISCORD_CHANNEL_IDS=234567890123456789
+DISCORD_MOD_CHANNEL_ID=
+SAFE_TRANSFER_WEB_URL=
+DELETE_TIER3_MESSAGES=false
+```
+
+Start with `.\.venv\Scripts\python.exe -m fraudweave_tv2.main`. Run tests with
+`.\.venv\Scripts\python.exe -m pytest`; lint with
+`.\.venv\Scripts\ruff.exe check .` and
+`.\.venv\Scripts\ruff.exe format --check .`.
+
+The starter `.venv` in this checkout was created with Python 3.14 because Python 3.11 is not
+installed on the development machine. CI and production should use Python 3.11; the project
+declares `requires-python >=3.11`.
+
+## Implemented behavior
+
+- Guild/channel allowlists, bot/self-message filtering, in-memory duplicate suppression, and
+  per-user/global sliding-window limits.
+- Authenticated asynchronous API client, request IDs, no automatic retries, `Retry-After`
+  handling, and fail-closed timeout/5xx behavior.
+- Guardian message request/response path based on the draft K08 shape. It is disabled until a
+  TV3-compatible identity-hash adapter is supplied.
+- `/report` submits only `user_report`; `/confirm` checks moderator permission again when invoked
+  and uses `mod_confirmed`; `/setup` checks administrator permission and replaces the full trust
+  configuration; `/transfer` opens the configured Web Check without adding an unconfirmed ID.
+- `/check-qr` keeps image and QR payload in memory, enforces the draft image limit, sends only the
+  `image` multipart field, and submits a QR-only recipient request.
+- Guardian tier rendering is separate from SafeTransfer verdict rendering. Tier-3 deletion is
+  disabled by default and requires an explicit local setting.
+
+## Privacy and operational limits
+
+- Message content, QR payloads, account numbers, API keys, and Discord IDs are never written by
+  application code to persistent storage or log messages.
+- User reports omit `reporter_hash` until the agreed K01/K06 hash helper is available; moderator
+  confirmation and group setup fail closed without that helper.
+- Transfer-risk requests default to `mode=live`. The embed displays `demo_data_used` only when
+  the server returns true.
+- Rate limits are process-local. Run one bot process unless K11/K12 are agreed and the limits
+  are redesigned for shared state.
+- No bot token, API key, public deployment, or live end-to-end run is included in this repository.
+
+See [docs/contract-blockers.md](docs/contract-blockers.md) for items needing TV1/TV3 confirmation
+and [docs/demo-runbook.md](docs/demo-runbook.md) for the local preflight. Use
+[docs/contract-confirmation-request.md](docs/contract-confirmation-request.md) to collect owner
+decisions. Do not treat this implementation as a contract freeze or a completed E2E acceptance.
