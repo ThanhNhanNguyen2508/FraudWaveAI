@@ -1,0 +1,35 @@
+{
+  "id": "s01_normal_chat_silent",
+  "description": "Chat thường: im lặng (tier 0, không có screening_id)",
+  "request": {
+    "guild_hash": "g_demo_lop5a",
+    "channel_hash": "c_demo_general",
+    "message": {
+      "text": "tối nay 7h họp phụ huynh ở phòng 12 nhé mọi người",
+      "edited": false,
+      "qr_payloads": [],
+      "has_attachments": false
+    },
+    "sender": {
+      "sender_hash": "s_demo_member",
+      "display_name": "Thanh vien (demo)",
+      "is_anchor": false,
+      "account_age_days": 400,
+      "joined_age_days": 120
+    }
+  },
+  "response": {
+    "screening_id": null,
+    "tier": 0,
+    "risk_score": 0.0001,
+    "contradictions": [],
+    "indicators": [],
+    "claim_context": null,
+    "evidence_candidate": null,
+    "scam_type": null,
+    "summary_vi": null,
+    "model_version": "visobert-claimframe-visobert-v2",
+    "policy_version": "guardian-policy-0.1",
+    "latency_ms": 0
+  }
+}

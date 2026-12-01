@@ -1,0 +1,352 @@
+{
+  "ner_exact_f1": 0.8115942028985508,
+  "voice_macro_f1": 0.8966397849462366,
+  "lure_macro_f1_on_positives": 0.9166666666666666,
+  "action_micro_f1": 0.8387096774193549,
+  "pressure_micro_f1": 0.8095238095238095,
+  "mean_f1": 0.8546268282909237,
+  "rows": 40,
+  "ner_counts": {
+    "tp": 28,
+    "fp": 6,
+    "fn": 7
+  },
+  "lure_positive_rows": 24,
+  "lure_benign_rows": 16,
+  "lure_false_positives": 0,
+  "lure_false_positive_rate": 0.0,
+  "per_label": {
+    "voice": {
+      "speaks_as": {
+        "f1": 0.9032258064516129,
+        "support": 15
+      },
+      "mentions": {
+        "f1": 0.75,
+        "support": 4
+      },
+      "forwards_or_asks_verify": {
+        "f1": 0.9333333333333333,
+        "support": 8
+      },
+      "none": {
+        "f1": 1.0,
+        "support": 13
+      }
+    },
+    "action": {
+      "click_link": {
+        "f1": 0.8571428571428571,
+        "support": 6
+      },
+      "call_number": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "add_contact": {
+        "f1": 1.0,
+        "support": 3
+      },
+      "transfer_money": {
+        "f1": 0.5882352941176471,
+        "support": 12
+      },
+      "give_otp_or_credentials": {
+        "f1": 1.0,
+        "support": 1
+      },
+      "install_app": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "send_personal_docs": {
+        "f1": 1.0,
+        "support": 3
+      },
+      "reply_or_confirm": {
+        "f1": 0.8888888888888888,
+        "support": 4
+      }
+    },
+    "pressure": {
+      "urgency": {
+        "f1": 0.7142857142857143,
+        "support": 6
+      },
+      "threat": {
+        "f1": 0.6666666666666666,
+        "support": 3
+      },
+      "secrecy": {
+        "f1": 1.0,
+        "support": 3
+      },
+      "authority": {
+        "f1": 0.6666666666666666,
+        "support": 2
+      },
+      "reward": {
+        "f1": 0.9230769230769231,
+        "support": 7
+      }
+    },
+    "lure": {
+      "fake_reward": {
+        "f1": 0.6666666666666666,
+        "support": 2
+      },
+      "account_locked_verify": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "authority_impersonation": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "delivery_or_order": {
+        "f1": 0.6666666666666666,
+        "support": 2
+      },
+      "tech_support_app": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "fake_fund_or_payee_change": {
+        "f1": 0.6666666666666666,
+        "support": 2
+      },
+      "relative_or_acquaintance": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "trade_deposit_or_fake_bill": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "fake_job": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "investment": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "loan": {
+        "f1": 1.0,
+        "support": 2
+      },
+      "other_scam": {
+        "f1": 1.0,
+        "support": 2
+      }
+    }
+  },
+  "lure_confusion": {
+    "none": {
+      "none": 16,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "fake_reward": {
+      "none": 1,
+      "fake_reward": 1,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "account_locked_verify": {
+      "none": 0,
+      "fake_reward": 0,
+      "account_locked_verify": 2,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "authority_impersonation": {
+      "none": 0,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 2,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "delivery_or_order": {
+      "none": 1,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 1,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "tech_support_app": {
+      "none": 0,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 2,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "fake_fund_or_payee_change": {
+      "none": 1,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 1,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "relative_or_acquaintance": {
+      "none": 0,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 2,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "trade_deposit_or_fake_bill": {
+      "none": 0,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 2,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "fake_job": {
+      "none": 0,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 2,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "investment": {
+      "none": 0,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 2,
+      "loan": 0,
+      "other_scam": 0
+    },
+    "loan": {
+      "none": 0,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 2,
+      "other_scam": 0
+    },
+    "other_scam": {
+      "none": 0,
+      "fake_reward": 0,
+      "account_locked_verify": 0,
+      "authority_impersonation": 0,
+      "delivery_or_order": 0,
+      "tech_support_app": 0,
+      "fake_fund_or_payee_change": 0,
+      "relative_or_acquaintance": 0,
+      "trade_deposit_or_fake_bill": 0,
+      "fake_job": 0,
+      "investment": 0,
+      "loan": 0,
+      "other_scam": 2
+    }
+  },
+  "tokenization": {
+    "rows": 40,
+    "gold_spans": 35,
+    "unaligned_spans": 0,
+    "truncated_texts": 0
+  },
+  "data": "/workspace/hf_cache/test/my-project/claim_frame_v2/data/ver1/test-v1-demo-40.jsonl",
+  "splits": {
+    "demo_test": 40
+  },
+  "synthetic_flagged_rows": 40
+}

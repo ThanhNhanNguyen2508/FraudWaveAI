@@ -1,0 +1,78 @@
+{
+  "id": "s04_teacher_fund_account_mismatch",
+  "description": "GVCN đòi chuyển quỹ vào STK không khớp quỹ nhóm đã khai báo (g_demo_lop5a): screening_id dùng cho nút Chuyển khoản",
+  "request": {
+    "guild_hash": "g_demo_lop5a",
+    "channel_hash": "c_demo_general",
+    "message": {
+      "text": "Mình là cô Hạnh GVCN lớp 5A, phụ huynh chuyển quỹ lớp 500k vào MB 9990001234567 trước tối nay nhé, cô đổi số tài khoản rồi.",
+      "edited": false,
+      "qr_payloads": [],
+      "has_attachments": false
+    },
+    "sender": {
+      "sender_hash": "s_demo_newcomer",
+      "display_name": "Thanh vien (demo)",
+      "is_anchor": false,
+      "account_age_days": 2,
+      "joined_age_days": 0
+    }
+  },
+  "response": {
+    "screening_id": "scr_s04-teacher-fund-accou",
+    "tier": 3,
+    "risk_score": 0.8807,
+    "contradictions": [
+      {
+        "code": "C1",
+        "severity": "hard",
+        "reason_code": "off_channel_for_claim",
+        "message_vi": "Tin nhắn đưa số tài khoản không khớp tài khoản quỹ mà nhóm đã khai báo.",
+        "evidence_ids": []
+      },
+      {
+        "code": "C7",
+        "severity": "soft",
+        "reason_code": "pressure_tactics",
+        "message_vi": "Tin nhắn có dấu hiệu gây áp lực (hối thúc).",
+        "evidence_ids": []
+      },
+      {
+        "code": "C9",
+        "severity": "soft",
+        "reason_code": "new_sender",
+        "message_vi": "Tài khoản người gửi mới tạo hoặc mới vào nhóm.",
+        "evidence_ids": []
+      }
+    ],
+    "indicators": [
+      {
+        "type": "account",
+        "key": "rk_3e3ce254867395b25cecf72b11b7c87e",
+        "display": "MB *********4567"
+      }
+    ],
+    "claim_context": {
+      "claimed_org_id": null,
+      "claimed_org_raw": null,
+      "claimed_role": "teacher",
+      "guild_hash": "g_demo_lop5a",
+      "source": "discord_message",
+      "soft_signals": [
+        "C7",
+        "C9"
+      ]
+    },
+    "evidence_candidate": {
+      "indicators": [
+        "rk_3e3ce254867395b25cecf72b11b7c87e"
+      ],
+      "scam_type": "fake_fundraising"
+    },
+    "scam_type": "fake_fundraising",
+    "summary_vi": "Tin nhắn này có dấu hiệu mạo danh rõ ràng. Đừng bấm link, đừng chuyển tiền.",
+    "model_version": "visobert-claimframe-visobert-v2",
+    "policy_version": "guardian-policy-0.1",
+    "latency_ms": 0
+  }
+}

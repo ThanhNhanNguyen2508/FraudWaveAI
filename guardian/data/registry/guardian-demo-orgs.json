@@ -1,0 +1,60 @@
+{
+  "note": "[CHUA KIEM CHUNG] Registry demo cho Guardian khi chay khong co DB (FW_GUARDIAN_REGISTRY). Chi ghi ten mien trang chu chinh thuc; hotline va STK de trong vi chua kiem chung. Tat ca co synthetic=true nen chi dung o FW_GUARDIAN_MODE=demo. Ban that: registry Postgres cua TV3 (FW_GUARDIAN_REGISTRY=db).",
+  "orgs": [
+    {
+      "org_id": "gd_vietcombank",
+      "name": "Vietcombank",
+      "aliases": ["VCB", "Ngân hàng Vietcombank", "Ngân hàng Ngoại thương Việt Nam"],
+      "domains": ["vietcombank.com.vn"],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://www.vietcombank.com.vn",
+      "synthetic": true,
+      "official_accounts": []
+    },
+    {
+      "org_id": "gd_momo",
+      "name": "MoMo",
+      "aliases": ["Ví MoMo", "Ví điện tử MoMo"],
+      "domains": ["momo.vn"],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://www.momo.vn",
+      "synthetic": true,
+      "official_accounts": []
+    },
+    {
+      "org_id": "gd_evn",
+      "name": "EVN",
+      "aliases": ["Điện lực", "Tập đoàn Điện lực Việt Nam", "EVN HCMC"],
+      "domains": ["evn.com.vn", "evnhcmc.vn"],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://www.evn.com.vn",
+      "synthetic": true,
+      "official_accounts": []
+    },
+    {
+      "org_id": "gd_cong_an",
+      "name": "Bộ Công an",
+      "aliases": ["Công an", "Công an phường", "Công an quận", "Cảnh sát"],
+      "domains": ["bocongan.gov.vn"],
+      "hotlines": [],
+      "never_asks": ["transfer"],
+      "source_url": "https://bocongan.gov.vn",
+      "synthetic": true,
+      "official_accounts": []
+    },
+    {
+      "org_id": "gd_thue",
+      "name": "Cục Thuế",
+      "aliases": ["Tổng cục Thuế", "Chi cục Thuế", "Cơ quan thuế"],
+      "domains": ["gdt.gov.vn"],
+      "hotlines": [],
+      "never_asks": ["transfer"],
+      "source_url": "https://www.gdt.gov.vn",
+      "synthetic": true,
+      "official_accounts": []
+    }
+  ]
+}

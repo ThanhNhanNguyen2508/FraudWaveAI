@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # Without the model extra: tests use a fake predictor; real-model tests are skipped.
+      - name: Install
+        run: uv sync --python 3.11
+      - name: Test
+        run: uv run pytest -q
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .

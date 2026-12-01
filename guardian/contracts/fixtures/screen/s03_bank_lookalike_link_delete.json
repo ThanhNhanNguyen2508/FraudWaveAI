@@ -1,0 +1,80 @@
+{
+  "id": "s03_bank_lookalike_link_delete",
+  "description": "Nói thay Vietcombank + link giả tên miền: xoá + cảnh báo (C1, C4)",
+  "request": {
+    "guild_hash": "g_demo_lop5a",
+    "channel_hash": "c_demo_general",
+    "message": {
+      "text": "VIETCOMBANK: Diem tin dung cua ban (11.324 diem) se het han hom nay. Hay quy doi ngay de nhan phan thuong doc quyen. Chi tiet: diem-vn-vcbank[.]com",
+      "edited": false,
+      "qr_payloads": [],
+      "has_attachments": false
+    },
+    "sender": {
+      "sender_hash": "s_demo_newcomer",
+      "display_name": "Thanh vien (demo)",
+      "is_anchor": false,
+      "account_age_days": 2,
+      "joined_age_days": 0
+    }
+  },
+  "response": {
+    "screening_id": "scr_s03-bank-lookalike-lin",
+    "tier": 3,
+    "risk_score": 0.9172,
+    "contradictions": [
+      {
+        "code": "C1",
+        "severity": "hard",
+        "reason_code": "off_channel_for_claim",
+        "message_vi": "Tin nhắn nhân danh Vietcombank nhưng đưa đường link không thuộc kênh chính thức của Vietcombank.",
+        "evidence_ids": []
+      },
+      {
+        "code": "C4",
+        "severity": "hard",
+        "reason_code": "lookalike_domain",
+        "message_vi": "Đường link diem-vn-vcbank[.]com có chữ giống tên Vietcombank nhưng không phải tên miền chính thức.",
+        "evidence_ids": []
+      },
+      {
+        "code": "C7",
+        "severity": "soft",
+        "reason_code": "pressure_tactics",
+        "message_vi": "Tin nhắn có dấu hiệu gây áp lực (hối thúc).",
+        "evidence_ids": []
+      },
+      {
+        "code": "C9",
+        "severity": "soft",
+        "reason_code": "new_sender",
+        "message_vi": "Tài khoản người gửi mới tạo hoặc mới vào nhóm.",
+        "evidence_ids": []
+      }
+    ],
+    "indicators": [
+      {
+        "type": "domain",
+        "key": "diem-vn-vcbank.com",
+        "display": "diem-vn-vcbank[.]com"
+      }
+    ],
+    "claim_context": {
+      "claimed_org_id": "gd_vietcombank",
+      "claimed_org_raw": "Vietcombank",
+      "claimed_role": null,
+      "guild_hash": "g_demo_lop5a",
+      "source": "discord_message",
+      "soft_signals": [
+        "C7",
+        "C9"
+      ]
+    },
+    "evidence_candidate": null,
+    "scam_type": "impersonation_org",
+    "summary_vi": "Tin nhắn này có dấu hiệu mạo danh rõ ràng. Đừng bấm link, đừng chuyển tiền.",
+    "model_version": "visobert-claimframe-visobert-v2",
+    "policy_version": "guardian-policy-0.1",
+    "latency_ms": 0
+  }
+}
