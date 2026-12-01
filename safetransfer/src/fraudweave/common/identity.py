@@ -1,4 +1,5 @@
-"""Discord identity hashes: guild_hash, member_hash, reporter_hash (T-37, D-078, D-084, K01).
+"""Discord identity hashes: guild_hash, member_hash, reporter_hash, channel_hash (T-37, T-37b,
+D-078, D-084, D-095, K01).
 
 This file is standalone on purpose: standard library only, no import from `fraudweave`, so the
 Discord bot can vendor this single file (plus fixture IH01) without installing the backend.
@@ -11,10 +12,13 @@ Formula (ASCII bytes, canonical decimal IDs, see below):
     guild_hash(guild_id, key)            = "g_" + digest("guild",    guild_id)
     member_hash(guild_id, user_id, key)  = "m_" + digest("member",   guild_id, user_id)
     reporter_hash(user_id, key)          = "r_" + digest("reporter", user_id)
+    channel_hash(guild_id, channel_id, key) = "c_" + digest("channel", guild_id, channel_id)
 
 Scopes:
 - `member_hash` is per guild: the same user in two guilds gets two different hashes. It is used
   for group anchors and for `set_by_hash`.
+- `channel_hash` is per guild: it takes the guild ID as well, so the same channel ID in two
+  guilds gives two different hashes.
 - `reporter_hash` is global (it takes no guild): it exists only to count distinct reporters of
   evidence, and must not be used for anything else.
 
@@ -30,13 +34,8 @@ not hex-decoded). Never rotate the key while demo data exists: every stored hash
 These hashes are identifiers, not authentication or authorization credentials. The bot must still
 check Discord permissions itself.
 
-Not implemented here (specification only, for TV1/TV2):
-
-    channel_hash(guild_id, channel_id) = "c_" + digest("channel", guild_id, channel_id)
-
-    sender_hash must stay compatible with member identity: reuse the exact value of
-    member_hash(guild_id, user_id); TV1/TV2 decide whether its prefix is "s_" or "m_". Do not give
-    it its own domain and then assume it equals member_hash.
+sender_hash is not a separate function: callers use the exact value of
+member_hash(guild_id, user_id) (prefix `m_`, per-guild scope). Do not create a "sender" domain.
 
 Nothing here logs, caches or performs I/O beyond reading the environment mapping it is given.
 Error messages are fixed strings: they never contain an ID or the key.
@@ -110,6 +109,11 @@ def guild_hash(guild_id: int | str, key: bytes) -> str:
 def member_hash(guild_id: int | str, user_id: int | str, key: bytes) -> str:
     """Return the per-guild `m_` hash of a member (anchors and `set_by_hash`)."""
     return "m_" + _digest("member", (guild_id, user_id), key)
+
+
+def channel_hash(guild_id: int | str, channel_id: int | str, key: bytes) -> str:
+    """Return the per-guild `c_` hash of a Discord channel."""
+    return "c_" + _digest("channel", (guild_id, channel_id), key)
 
 
 def reporter_hash(user_id: int | str, key: bytes) -> str:

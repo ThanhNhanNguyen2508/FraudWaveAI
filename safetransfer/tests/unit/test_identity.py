@@ -38,8 +38,9 @@ N01 = json.loads(
 KEY = IH01["hmac_key"].encode("utf-8")
 OTHER_KEY = IH01["other_hmac_key"].encode("utf-8")
 A, B = "111111111111111111", "222222222222222222"
+CH = "444444444444444444"
 MAX_ID = "18446744073709551615"
-FORMAT_RE = re.compile(r"[gmr]_[0-9a-f]{32}")
+FORMAT_RE = re.compile(r"[gmrc]_[0-9a-f]{32}")
 ENV = {identity.IDENTITY_KEY_ENV: IH01["hmac_key"]}
 
 
@@ -50,6 +51,7 @@ def test_the_same_input_gives_the_same_hash() -> None:
     assert identity.member_hash(A, B, KEY) == identity.member_hash(A, B, KEY)
     assert identity.guild_hash(A, KEY) == identity.guild_hash(A, KEY)
     assert identity.reporter_hash(B, KEY) == identity.reporter_hash(B, KEY)
+    assert identity.channel_hash(A, CH, KEY) == identity.channel_hash(A, CH, KEY)
 
 
 # 2. stable across restarts
@@ -78,6 +80,11 @@ def test_member_hash_is_isolated_per_guild() -> None:
     assert identity.member_hash(A, B, KEY) != identity.member_hash(B, B, KEY)
 
 
+def test_channel_hash_is_isolated_per_guild_and_order_matters() -> None:
+    assert identity.channel_hash(A, CH, KEY) != identity.channel_hash(B, CH, KEY)
+    assert identity.channel_hash(A, B, KEY) != identity.channel_hash(B, A, KEY)
+
+
 # 4. reporter_hash is shared across guilds
 
 
@@ -97,6 +104,16 @@ def test_domains_and_argument_order_are_separated() -> None:
     assert identity.member_hash(A, B, KEY) != identity.member_hash(A, B, OTHER_KEY)
 
 
+def test_channel_hash_is_domain_separated_from_the_other_hashes() -> None:
+    channel = identity.channel_hash(A, B, KEY)[2:]
+
+    assert channel != identity.member_hash(A, B, KEY)[2:]
+    assert channel != identity.guild_hash(A, KEY)[2:]
+    assert channel != identity.reporter_hash(B, KEY)[2:]
+    assert identity.channel_hash(A, A, KEY)[2:] != identity.guild_hash(A, KEY)[2:]
+    assert identity.channel_hash(A, B, KEY) != identity.channel_hash(A, B, OTHER_KEY)
+
+
 # 6. canonical IDs
 
 
@@ -104,6 +121,24 @@ def test_int_and_str_give_the_same_result() -> None:
     assert identity.guild_hash(123, KEY) == identity.guild_hash("123", KEY)
     assert identity.member_hash(1, int(MAX_ID), KEY) == identity.member_hash("1", MAX_ID, KEY)
     assert identity.reporter_hash(int(A), KEY) == identity.reporter_hash(A, KEY)
+    assert identity.channel_hash(int(A), int(CH), KEY) == identity.channel_hash(A, CH, KEY)
+    assert identity.channel_hash(1, int(MAX_ID), KEY) == identity.channel_hash("1", MAX_ID, KEY)
+
+
+@pytest.mark.parametrize("bad", IH01["invalid_ids"])
+def test_invalid_channel_id_strings_raise_in_both_positions(bad: str) -> None:
+    with pytest.raises(identity.InvalidDiscordIdError):
+        identity.channel_hash(bad, A, KEY)
+    with pytest.raises(identity.InvalidDiscordIdError):
+        identity.channel_hash(A, bad, KEY)
+
+
+@pytest.mark.parametrize("bad", [True, False, 1.0, None, 0, -5, 2**64, b"12"])
+def test_invalid_channel_id_types_raise_in_both_positions(bad: object) -> None:
+    with pytest.raises(identity.InvalidDiscordIdError):
+        identity.channel_hash(bad, A, KEY)  # type: ignore[arg-type]
+    with pytest.raises(identity.InvalidDiscordIdError):
+        identity.channel_hash(A, bad, KEY)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("bad", IH01["invalid_ids"])
@@ -180,6 +215,8 @@ def test_an_empty_key_passed_to_a_function_raises() -> None:
         identity.member_hash("1", "2", b"")
     with pytest.raises(identity.InvalidIdentityKeyError):
         identity.reporter_hash("1", b"")
+    with pytest.raises(identity.InvalidIdentityKeyError):
+        identity.channel_hash("1", "2", b"")
 
 
 def test_the_minimum_key_length_matches_the_recipient_key_rule() -> None:
@@ -195,10 +232,12 @@ def test_nothing_is_logged_on_success_or_failure(caplog: pytest.LogCaptureFixtur
     identity.guild_hash(A, KEY)
     identity.member_hash(A, B, KEY)
     identity.reporter_hash(B, KEY)
+    identity.channel_hash(A, CH, KEY)
     identity.identity_key_from_env(ENV)
     for failing in (
         lambda: identity.guild_hash("0", KEY),
         lambda: identity.reporter_hash(A, b""),
+        lambda: identity.channel_hash(A, "0", KEY),
         lambda: identity.identity_key_from_env({}),
     ):
         with pytest.raises(ValueError):
@@ -216,6 +255,18 @@ def test_exceptions_never_contain_the_raw_id(bad: str) -> None:
         assert bad.strip() not in text
 
 
+@pytest.mark.parametrize("bad", ["0", "012", "123456789012345678901", " 12", "-777777"])
+def test_channel_hash_exceptions_never_contain_the_raw_id(bad: str) -> None:
+    for call in (
+        lambda: identity.channel_hash(bad, A, KEY),
+        lambda: identity.channel_hash(A, bad, KEY),
+    ):
+        with pytest.raises(identity.InvalidDiscordIdError) as caught:
+            call()
+        for text in (str(caught.value), repr(caught.value), str(caught.value.args)):
+            assert bad.strip() not in text
+
+
 def test_an_exception_for_an_int_id_does_not_contain_it_either() -> None:
     with pytest.raises(identity.InvalidDiscordIdError) as caught:
         identity.guild_hash(-987654321, KEY)
@@ -231,6 +282,7 @@ def test_every_output_is_34_characters_with_its_prefix() -> None:
         (identity.guild_hash(A, KEY), "g_"),
         (identity.member_hash(A, B, KEY), "m_"),
         (identity.reporter_hash(B, KEY), "r_"),
+        (identity.channel_hash(A, CH, KEY), "c_"),
     ):
         assert FORMAT_RE.fullmatch(value)
         assert len(value) == 34
@@ -365,3 +417,29 @@ def test_a_lone_copy_of_identity_py_reproduces_the_ih01_vectors(tmp_path: Path) 
         assert module.member_hash(v["guild_id"], v["user_id"], KEY) == v["expected"]
     for v in IH01["vectors"]["reporter_hash"]:
         assert module.reporter_hash(v["user_id"], KEY) == v["expected"]
+    for v in IH01["vectors"]["channel_hash"]:
+        assert module.channel_hash(v["guild_id"], v["channel_id"], KEY) == v["expected"]
+
+
+# 14. channel_hash and sender_hash (T-37b, D-095)
+
+
+def test_channel_hash_signature_and_vectors() -> None:
+    assert list(inspect.signature(identity.channel_hash).parameters) == [
+        "guild_id",
+        "channel_id",
+        "key",
+    ]
+    for v in IH01["vectors"]["channel_hash"]:
+        assert identity.channel_hash(v["guild_id"], v["channel_id"], KEY) == v["expected"]
+
+
+def test_sender_hash_is_not_a_function_it_is_the_member_hash_value() -> None:
+    assert not hasattr(identity, "sender_hash")
+    assert identity.member_hash(A, B, KEY).startswith("m_")
+
+
+def test_existing_outputs_are_unchanged_by_channel_hash() -> None:
+    assert identity.guild_hash("1", KEY) == "g_7f1f3c1c524d6196e692d3692bc039c8"
+    assert identity.member_hash("1", "1", KEY) == "m_0bc98830760bcd949037d3da835e3bf1"
+    assert identity.reporter_hash("1", KEY) == "r_065a22a9062f06ab86c0cba245e97408"

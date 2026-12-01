@@ -42,16 +42,42 @@ REFERENCE_FORMS = {
     "guild_hash": lambda v: "g_" + reference("guild", [v["guild_id"]]),
     "member_hash": lambda v: "m_" + reference("member", [v["guild_id"], v["user_id"]]),
     "reporter_hash": lambda v: "r_" + reference("reporter", [v["user_id"]]),
+    "channel_hash": lambda v: "c_" + reference("channel", [v["guild_id"], v["channel_id"]]),
+}
+
+# Original IH01 vectors, pinned so an accidental edit of an old vector fails (T-37b, D-095).
+PINNED_ORIGINAL = {
+    ("guild_hash", ("1",)): "g_7f1f3c1c524d6196e692d3692bc039c8",
+    ("guild_hash", ("111111111111111111",)): "g_4deaad26bf9a8039fa40fc48d7a4fd7c",
+    ("guild_hash", ("18446744073709551615",)): "g_0f1d77cd00caa1b35d3c3fc3d95e4595",
+    ("member_hash", ("1", "1")): "m_0bc98830760bcd949037d3da835e3bf1",
+    ("member_hash", ("111111111111111111", "222222222222222222")): (
+        "m_6928c815ed1d4f1168c692fe438ab66e"
+    ),
+    ("member_hash", ("18446744073709551615", "18446744073709551615")): (
+        "m_efd3148ec61af18890ad6abdeb5859be"
+    ),
+    ("member_hash", ("333333333333333333", "111111111111111111")): (
+        "m_c05544392cfc1c0857821f0636e89586"
+    ),
+    ("reporter_hash", ("1",)): "r_065a22a9062f06ab86c0cba245e97408",
+    ("reporter_hash", ("222222222222222222",)): "r_5a2d20c5b76a87268698a006e056506e",
+    ("reporter_hash", ("18446744073709551615",)): "r_b2000047e634b6625d992eed68d60321",
 }
 
 
 def run(call: dict) -> str:
     key = KEYS[call.get("key", "hmac_key")]
-    if call["fn"] == "guild_hash":
+    fn = call["fn"]
+    if fn == "guild_hash":
         return identity.guild_hash(call["guild_id"], key)
-    if call["fn"] == "member_hash":
+    if fn == "member_hash":
         return identity.member_hash(call["guild_id"], call["user_id"], key)
-    return identity.reporter_hash(call["user_id"], key)
+    if fn == "reporter_hash":
+        return identity.reporter_hash(call["user_id"], key)
+    if fn == "channel_hash":
+        return identity.channel_hash(call["guild_id"], call["channel_id"], key)
+    raise AssertionError(f"unknown fixture function: {fn}")
 
 
 ALL_VECTORS = [(fn, v) for fn, vs in CASE["vectors"].items() for v in vs]
@@ -67,7 +93,7 @@ def test_fixture_is_synthetic_and_named_ih01() -> None:
 
 
 def test_every_function_has_at_least_three_vectors_with_the_boundary_ids() -> None:
-    for fn in ("guild_hash", "member_hash", "reporter_hash"):
+    for fn in ("guild_hash", "member_hash", "reporter_hash", "channel_hash"):
         vectors = CASE["vectors"][fn]
         assert len(vectors) >= 3
         ids = {i for v in vectors for k, i in v.items() if k.endswith("_id")}
@@ -123,3 +149,33 @@ def test_invalid_ids_are_rejected_by_every_function(bad: str) -> None:
         identity.member_hash(bad, "1", KEY)
     with pytest.raises(identity.InvalidDiscordIdError):
         identity.reporter_hash(bad, KEY)
+    with pytest.raises(identity.InvalidDiscordIdError):
+        identity.channel_hash(bad, "1", KEY)
+    with pytest.raises(identity.InvalidDiscordIdError):
+        identity.channel_hash("1", bad, KEY)
+
+
+def test_original_vectors_are_pinned_to_their_exact_values() -> None:
+    found = {}
+    for fn in ("guild_hash", "member_hash", "reporter_hash"):
+        for v in CASE["vectors"][fn]:
+            ids = tuple(v[k] for k in ("guild_id", "user_id") if k in v)
+            found[(fn, ids)] = v["expected"]
+
+    assert found == PINNED_ORIGINAL
+    for (fn, ids), expected in PINNED_ORIGINAL.items():
+        assert getattr(identity, fn)(*ids, KEY) == expected
+
+
+def test_function_set_is_exact_and_sender_hash_does_not_exist() -> None:
+    expected = {"guild_hash", "member_hash", "reporter_hash", "channel_hash"}
+    used = {
+        call["fn"]
+        for group in ("must_equal", "must_differ")
+        for item in CASE[group]
+        for call in item["calls"]
+    }
+
+    assert set(CASE["vectors"]) == expected
+    assert used <= expected
+    assert not hasattr(identity, "sender_hash")

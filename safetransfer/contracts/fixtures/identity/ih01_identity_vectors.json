@@ -1,10 +1,10 @@
 {
   "id": "IH01",
-  "description": "Synthetic Discord identity hash vectors (guild_hash, member_hash, reporter_hash) with a public fake key. TV1/TV2: run this file in your CI against your copy of common/identity.py (K01). The IDs are fake, never real Discord IDs.",
+  "description": "Synthetic Discord identity hash vectors (guild_hash, member_hash, reporter_hash, channel_hash) with a public fake key. TV1/TV2: run this file in your CI against your copy of common/identity.py (K01). The IDs are fake, never real Discord IDs.",
   "synthetic": true,
   "hmac_key": "fixture-identity-key-public-not-a-secret-01",
   "other_hmac_key": "fixture-identity-key-other-public-0002",
-  "formula": "msg(domain, ids...) = 'fw-id:v1:' + domain + ':' + ':'.join(canonical ids) (ASCII bytes); digest = hex(HMAC_SHA256(utf8(hmac_key), msg))[:32] (lowercase); guild_hash = 'g_' + digest('guild', guild_id); member_hash = 'm_' + digest('member', guild_id, user_id); reporter_hash = 'r_' + digest('reporter', user_id). Canonical ID: decimal ASCII matching ^[1-9][0-9]{0,19}$ and <= 18446744073709551615; hmac_key is used as-is (UTF-8 bytes), never hex-decoded.",
+  "formula": "msg(domain, ids...) = 'fw-id:v1:' + domain + ':' + ':'.join(canonical ids) (ASCII bytes); digest = hex(HMAC_SHA256(utf8(hmac_key), msg))[:32] (lowercase); guild_hash = 'g_' + digest('guild', guild_id); member_hash = 'm_' + digest('member', guild_id, user_id); reporter_hash = 'r_' + digest('reporter', user_id); channel_hash = 'c_' + digest('channel', guild_id, channel_id) (per guild). sender_hash is not a separate function: it is the exact value of member_hash(guild_id, user_id) (prefix 'm_'). Canonical ID: decimal ASCII matching ^[1-9][0-9]{0,19}$ and <= 18446744073709551615; hmac_key is used as-is (UTF-8 bytes), never hex-decoded.",
   "vectors": {
     "guild_hash": [
       {
@@ -40,6 +40,23 @@
         "guild_id": "333333333333333333",
         "user_id": "111111111111111111",
         "expected": "m_c05544392cfc1c0857821f0636e89586"
+      }
+    ],
+    "channel_hash": [
+      {
+        "guild_id": "1",
+        "channel_id": "1",
+        "expected": "c_30f60589058e0b7eca7d87678f34d488"
+      },
+      {
+        "guild_id": "111111111111111111",
+        "channel_id": "444444444444444444",
+        "expected": "c_e36dd41b07a936996bc9e8b51e2e80e3"
+      },
+      {
+        "guild_id": "18446744073709551615",
+        "channel_id": "18446744073709551615",
+        "expected": "c_b415aa4f2d4441c96ee32d9ce0b5f140"
       }
     ],
     "reporter_hash": [
@@ -85,6 +102,22 @@
         {
           "fn": "reporter_hash",
           "user_id": "222222222222222222"
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "description": "Same channel in the same guild, called twice, gives the same channel_hash.",
+      "calls": [
+        {
+          "fn": "channel_hash",
+          "guild_id": "111111111111111111",
+          "channel_id": "444444444444444444"
+        },
+        {
+          "fn": "channel_hash",
+          "guild_id": "111111111111111111",
+          "channel_id": "444444444444444444"
         }
       ]
     }
@@ -151,6 +184,71 @@
           "guild_id": "111111111111111111",
           "user_id": "222222222222222222",
           "key": "other_hmac_key"
+        }
+      ]
+    },
+    {
+      "id": "e",
+      "description": "channel_hash(G, N) and member_hash(G, N) have different digests (domain separation).",
+      "calls": [
+        {
+          "fn": "channel_hash",
+          "guild_id": "111111111111111111",
+          "channel_id": "222222222222222222"
+        },
+        {
+          "fn": "member_hash",
+          "guild_id": "111111111111111111",
+          "user_id": "222222222222222222"
+        }
+      ],
+      "compare": "digest"
+    },
+    {
+      "id": "f",
+      "description": "guild_hash(N) and channel_hash(N, N) have different digests (domain separation).",
+      "calls": [
+        {
+          "fn": "guild_hash",
+          "guild_id": "111111111111111111"
+        },
+        {
+          "fn": "channel_hash",
+          "guild_id": "111111111111111111",
+          "channel_id": "111111111111111111"
+        }
+      ],
+      "compare": "digest"
+    },
+    {
+      "id": "g",
+      "description": "channel_hash(A, B) differs from channel_hash(B, A).",
+      "calls": [
+        {
+          "fn": "channel_hash",
+          "guild_id": "111111111111111111",
+          "channel_id": "222222222222222222"
+        },
+        {
+          "fn": "channel_hash",
+          "guild_id": "222222222222222222",
+          "channel_id": "111111111111111111"
+        }
+      ]
+    },
+    {
+      "id": "h",
+      "description": "Same channel ID in two guilds gives different channel_hash.",
+      "calls": [
+        {
+          "fn": "channel_hash",
+          "guild_id": "111111111111111111",
+          "channel_id": "444444444444444444"
+        },
+        {
+          "fn": "channel_hash",
+          "guild_id": "222222222222222222",
+          "channel_id": "444444444444444444"
         }
       ]
     }
