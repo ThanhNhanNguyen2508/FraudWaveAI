@@ -1,0 +1,34 @@
+{
+  "evidence": [
+    {
+      "bank": "VCB",
+      "account_no": "9990000000003",
+      "scam_type": "impersonation_role",
+      "source": "mod_confirmed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990000000010",
+      "scam_type": "impersonation_org",
+      "source": "mod_confirmed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990000000006",
+      "scam_type": "fake_fundraising",
+      "source": "user_report",
+      "status": "unverified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    }
+  ]
+}

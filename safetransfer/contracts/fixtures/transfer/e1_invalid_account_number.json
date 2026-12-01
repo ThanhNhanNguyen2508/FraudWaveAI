@@ -1,0 +1,18 @@
+{
+  "id": "E1",
+  "description": "Account number contains letters, so it cannot be normalised.",
+  "setup": "None.",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "VCB",
+      "account_no": "12AB"
+    },
+    "amount_band": "1m_10m",
+    "mode": "demo"
+  },
+  "expected": {
+    "http_status": 422,
+    "error_code": "invalid_recipient"
+  }
+}

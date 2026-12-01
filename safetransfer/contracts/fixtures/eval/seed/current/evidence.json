@@ -1,0 +1,144 @@
+{
+  "evidence": [
+    {
+      "bank": "VCB",
+      "account_no": "9990001002001",
+      "scam_type": "impersonation_role",
+      "source": "mod_confirmed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001002002",
+      "scam_type": "investment",
+      "source": "curated_feed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "BIDV",
+      "account_no": "9990001002003",
+      "scam_type": "phishing_link",
+      "source": "public_warning",
+      "status": "verified",
+      "source_url": "https://example.invalid/synthetic/eval/warning-2003",
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001002004",
+      "scam_type": "fake_fundraising",
+      "source": "user_report",
+      "status": "unverified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "TCB",
+      "account_no": "9990001002005",
+      "scam_type": "job_task",
+      "source": "user_report",
+      "status": "unverified",
+      "source_url": null,
+      "distinct_reporters": 3,
+      "synthetic": true
+    },
+    {
+      "bank": "ACB",
+      "account_no": "9990001002006",
+      "scam_type": "impersonation_org",
+      "source": "simulation",
+      "status": "simulation",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001000502",
+      "scam_type": "impersonation_org",
+      "source": "mod_confirmed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001000601",
+      "scam_type": "fake_fundraising",
+      "source": "user_report",
+      "status": "unverified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "MB",
+      "account_no": "9990001000602",
+      "scam_type": "impersonation_org",
+      "source": "simulation",
+      "status": "simulation",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990001001002",
+      "scam_type": "fake_fundraising",
+      "source": "user_report",
+      "status": "unverified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "ACB",
+      "account_no": "9990001001201",
+      "scam_type": "impersonation_role",
+      "source": "mod_confirmed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "ICB",
+      "account_no": "9990001002007",
+      "scam_type": "loan",
+      "source": "mod_confirmed",
+      "status": "verified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "ICB",
+      "account_no": "9990001002007",
+      "scam_type": "other",
+      "source": "user_report",
+      "status": "unverified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    },
+    {
+      "bank": "TCB",
+      "account_no": "9990001002008",
+      "scam_type": "loan",
+      "source": "user_report",
+      "status": "unverified",
+      "source_url": null,
+      "distinct_reporters": 1,
+      "synthetic": true
+    }
+  ]
+}

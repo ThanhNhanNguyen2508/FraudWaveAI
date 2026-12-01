@@ -1,0 +1,36 @@
+{
+  "id": "G1",
+  "description": "Payee is the official account of the claimed org.",
+  "setup": "Org evn_demo (alias 'EVN-demo', no never_asks) lists accounts A and A' as official. Name inquiry mock: A -> holder_type organization. No evidence on A.",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "VCB",
+      "account_no": "9990000000001"
+    },
+    "amount_band": "1m_10m",
+    "claim_context": {
+      "claimed_org_raw": "EVN-demo",
+      "source": "user_declared"
+    },
+    "mode": "demo"
+  },
+  "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "contradiction_codes_include": [],
+    "contradiction_codes_forbidden": [
+      "C2",
+      "C3",
+      "C5",
+      "C6"
+    ],
+    "reason_codes_include": [
+      "matches_official_account"
+    ],
+    "reason_codes_forbidden": [
+      "registry_conflict"
+    ]
+  }
+}

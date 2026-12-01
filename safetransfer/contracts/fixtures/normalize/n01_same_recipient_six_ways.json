@@ -1,0 +1,78 @@
+{
+  "id": "N01",
+  "description": "One recipient (VCB, synthetic account 9990000000777) entered six ways must give one recipient_key. TV1: run this in your CI against fraudweave.common (K01).",
+  "synthetic": true,
+  "hmac_key": "fixture-key-public-not-a-secret-0001",
+  "key_formula": "rk_ + hex(HMAC_SHA256(utf8(hmac_key), 'acct:{bank_bin}:{normalized_account_no}'))[:32]; hmac_key is used as-is (UTF-8 bytes), never hex-decoded (D-044)",
+  "normalized_account_no": "9990000000777",
+  "expected": {
+    "bank_bin": "970436",
+    "bank_short": "VCB",
+    "account_masked": "*********0777",
+    "recipient_key": "rk_5a9e029d8ef5453bec6d600ad5faacdd"
+  },
+  "inputs": [
+    {
+      "id": "N01-a",
+      "description": "Plain digits, bank short name.",
+      "kind": "manual",
+      "bank": "VCB",
+      "account_no": "9990000000777"
+    },
+    {
+      "id": "N01-b",
+      "description": "Spaces between digit groups, surrounding spaces, lowercase bank alias.",
+      "kind": "manual",
+      "bank": "  vcb ",
+      "account_no": " 999 0000 000 777 "
+    },
+    {
+      "id": "N01-c",
+      "description": "Dots and hyphens as separators, bank by full name.",
+      "kind": "manual",
+      "bank": "Vietcombank",
+      "account_no": "999.0000-000.777"
+    },
+    {
+      "id": "N01-d",
+      "description": "Bank given as its 6-digit BIN, tab and non-breaking space inside the number.",
+      "kind": "manual",
+      "bank": "970436",
+      "account_no": "9990000\t000\u00a0777"
+    },
+    {
+      "id": "N01-e",
+      "description": "Static VietQR (CRC valid, no amount).",
+      "kind": "vietqr",
+      "payload": "00020101021138570010A00000072701270006970436011399900000007770208QRIBFTTA53037045802VN63040C8C",
+      "qr_amount": null
+    },
+    {
+      "id": "N01-f",
+      "description": "Static VietQR that carries an amount (tag 54 = 250000); the amount is reported but never part of the key.",
+      "kind": "vietqr",
+      "payload": "00020101021138570010A00000072701270006970436011399900000007770208QRIBFTTA530370454062500005802VN63049E3F",
+      "qr_amount": 250000
+    }
+  ],
+  "must_differ": [
+    {
+      "id": "N01-x1",
+      "description": "Same account number at another bank (ACB) is a different recipient.",
+      "bank": "970416",
+      "account_no": "9990000000777"
+    },
+    {
+      "id": "N01-x2",
+      "description": "Same bank, last digit changed.",
+      "bank": "VCB",
+      "account_no": "9990000000778"
+    },
+    {
+      "id": "N01-x3",
+      "description": "Leading zero added: normalisation keeps leading zeros, so this is not the same account.",
+      "bank": "VCB",
+      "account_no": "09990000000777"
+    }
+  ]
+}

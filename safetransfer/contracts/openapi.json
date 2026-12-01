@@ -1,0 +1,1916 @@
+{
+  "components": {
+    "schemas": {
+      "ClaimContext": {
+        "additionalProperties": false,
+        "properties": {
+          "claimed_org_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Org Id"
+          },
+          "claimed_org_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Org Raw"
+          },
+          "claimed_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "org_staff",
+                  "bank_staff",
+                  "police",
+                  "teacher",
+                  "admin",
+                  "treasurer",
+                  "org_support",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Role"
+          },
+          "guild_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guild Hash"
+          },
+          "soft_signals": {
+            "items": {
+              "enum": [
+                "C7",
+                "C8",
+                "C9"
+              ],
+              "type": "string"
+            },
+            "title": "Soft Signals",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "discord_message",
+              "user_declared",
+              "transfer_memo"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "ClaimContext",
+        "type": "object"
+      },
+      "ClaimUsed": {
+        "properties": {
+          "claimed_org_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Org Id"
+          },
+          "source": {
+            "enum": [
+              "discord_message",
+              "user_declared",
+              "transfer_memo"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "ClaimUsed",
+        "type": "object"
+      },
+      "Contradiction": {
+        "properties": {
+          "code": {
+            "enum": [
+              "C1",
+              "C2",
+              "C3",
+              "C4",
+              "C5",
+              "C6",
+              "C7",
+              "C8",
+              "C9"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "message_vi": {
+            "title": "Message Vi",
+            "type": "string"
+          },
+          "reason_code": {
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "hard",
+              "soft"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "reason_code",
+          "message_vi"
+        ],
+        "title": "Contradiction",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorCode": {
+        "enum": [
+          "bad_request",
+          "invalid_api_key",
+          "invalid_recipient",
+          "unknown_bank",
+          "invalid_qr",
+          "rate_limited",
+          "internal_error",
+          "engine_unavailable"
+        ],
+        "title": "ErrorCode",
+        "type": "string"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EvidenceCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "indicator_input": {
+            "$ref": "#/components/schemas/IndicatorInput"
+          },
+          "reporter_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporter Hash"
+          },
+          "scam_type": {
+            "enum": [
+              "impersonation_org",
+              "impersonation_role",
+              "fake_fundraising",
+              "investment",
+              "job_task",
+              "phishing_link",
+              "loan",
+              "other"
+            ],
+            "title": "Scam Type",
+            "type": "string"
+          },
+          "screening_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screening Id"
+          },
+          "source": {
+            "enum": [
+              "mod_confirmed",
+              "user_report",
+              "public_warning",
+              "curated_feed",
+              "simulation"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "required": [
+          "indicator_input",
+          "scam_type",
+          "source"
+        ],
+        "title": "EvidenceCreateRequest",
+        "type": "object"
+      },
+      "EvidenceCreateResponse": {
+        "properties": {
+          "distinct_reporters": {
+            "minimum": 0.0,
+            "title": "Distinct Reporters",
+            "type": "integer"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "merged": {
+            "title": "Merged",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "verified",
+              "unverified",
+              "simulation",
+              "retracted"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "status",
+          "merged",
+          "distinct_reporters"
+        ],
+        "title": "EvidenceCreateResponse",
+        "type": "object"
+      },
+      "EvidenceRecord": {
+        "properties": {
+          "distinct_reporters": {
+            "default": 1,
+            "minimum": 0.0,
+            "title": "Distinct Reporters",
+            "type": "integer"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "first_seen": {
+            "format": "date-time",
+            "title": "First Seen",
+            "type": "string"
+          },
+          "indicator": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "last_seen": {
+            "format": "date-time",
+            "title": "Last Seen",
+            "type": "string"
+          },
+          "scam_type": {
+            "enum": [
+              "impersonation_org",
+              "impersonation_role",
+              "fake_fundraising",
+              "investment",
+              "job_task",
+              "phishing_link",
+              "loan",
+              "other"
+            ],
+            "title": "Scam Type",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "mod_confirmed",
+              "user_report",
+              "public_warning",
+              "curated_feed",
+              "simulation"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "status": {
+            "enum": [
+              "verified",
+              "unverified",
+              "simulation",
+              "retracted"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "indicator",
+          "scam_type",
+          "source",
+          "status",
+          "first_seen",
+          "last_seen",
+          "expires_at"
+        ],
+        "title": "EvidenceRecord",
+        "type": "object"
+      },
+      "EvidenceSummary": {
+        "properties": {
+          "distinct_reporters": {
+            "minimum": 0.0,
+            "title": "Distinct Reporters",
+            "type": "integer"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "scam_types": {
+            "items": {
+              "enum": [
+                "impersonation_org",
+                "impersonation_role",
+                "fake_fundraising",
+                "investment",
+                "job_task",
+                "phishing_link",
+                "loan",
+                "other"
+              ],
+              "type": "string"
+            },
+            "title": "Scam Types",
+            "type": "array"
+          },
+          "unverified": {
+            "minimum": 0.0,
+            "title": "Unverified",
+            "type": "integer"
+          },
+          "verified": {
+            "minimum": 0.0,
+            "title": "Verified",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "verified",
+          "unverified",
+          "distinct_reporters"
+        ],
+        "title": "EvidenceSummary",
+        "type": "object"
+      },
+      "FundAccountInput": {
+        "additionalProperties": false,
+        "description": "A declared fund account; the raw number only computes the key and is hidden from repr.",
+        "properties": {
+          "account_no": {
+            "minLength": 1,
+            "title": "Account No",
+            "type": "string"
+          },
+          "bank": {
+            "minLength": 1,
+            "title": "Bank",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bank",
+          "account_no"
+        ],
+        "title": "FundAccountInput",
+        "type": "object"
+      },
+      "FundAccountOut": {
+        "properties": {
+          "account_masked": {
+            "title": "Account Masked",
+            "type": "string"
+          },
+          "recipient_key": {
+            "title": "Recipient Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_masked",
+          "recipient_key"
+        ],
+        "title": "FundAccountOut",
+        "type": "object"
+      },
+      "GroupAnchorInput": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "member_hash": {
+            "pattern": "^m_[A-Za-z0-9_-]{1,62}$",
+            "title": "Member Hash",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "org_staff",
+              "bank_staff",
+              "police",
+              "teacher",
+              "admin",
+              "treasurer",
+              "org_support",
+              "other"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "member_hash"
+        ],
+        "title": "GroupAnchorInput",
+        "type": "object"
+      },
+      "GroupAnchorOut": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "member_hash": {
+            "title": "Member Hash",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "org_staff",
+              "bank_staff",
+              "police",
+              "teacher",
+              "admin",
+              "treasurer",
+              "org_support",
+              "other"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "member_hash"
+        ],
+        "title": "GroupAnchorOut",
+        "type": "object"
+      },
+      "GroupTrustRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/GroupAnchorInput"
+            },
+            "maxItems": 20,
+            "title": "Anchors",
+            "type": "array"
+          },
+          "declared_fund_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/FundAccountInput"
+            },
+            "maxItems": 10,
+            "title": "Declared Fund Accounts",
+            "type": "array"
+          },
+          "payment_policy": {
+            "enum": [
+              "declared_accounts_only",
+              "none"
+            ],
+            "title": "Payment Policy",
+            "type": "string"
+          },
+          "set_by_hash": {
+            "pattern": "^m_[A-Za-z0-9_-]{1,62}$",
+            "title": "Set By Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_policy",
+          "set_by_hash"
+        ],
+        "title": "GroupTrustRequest",
+        "type": "object"
+      },
+      "GroupTrustResponse": {
+        "properties": {
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/GroupAnchorOut"
+            },
+            "title": "Anchors",
+            "type": "array"
+          },
+          "declared_fund_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/FundAccountOut"
+            },
+            "title": "Declared Fund Accounts",
+            "type": "array"
+          },
+          "guild_hash": {
+            "title": "Guild Hash",
+            "type": "string"
+          },
+          "payment_policy": {
+            "enum": [
+              "declared_accounts_only",
+              "none"
+            ],
+            "title": "Payment Policy",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guild_hash",
+          "payment_policy",
+          "anchors",
+          "declared_fund_accounts",
+          "updated_at"
+        ],
+        "title": "GroupTrustResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "app_version": {
+            "title": "App Version",
+            "type": "string"
+          },
+          "contract_version": {
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "app_version",
+          "policy_version",
+          "contract_version"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "Indicator": {
+        "properties": {
+          "display": {
+            "title": "Display",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "account",
+              "phone",
+              "domain",
+              "url"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "key",
+          "display"
+        ],
+        "title": "Indicator",
+        "type": "object"
+      },
+      "IndicatorInput": {
+        "additionalProperties": false,
+        "description": "Exactly one of recipient / phone / url, as in contract s5.3.",
+        "properties": {
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "recipient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecipientInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "title": "IndicatorInput",
+        "type": "object"
+      },
+      "NameInquiry": {
+        "properties": {
+          "holder_name_masked": {
+            "title": "Holder Name Masked",
+            "type": "string"
+          },
+          "holder_type": {
+            "enum": [
+              "personal",
+              "organization",
+              "unknown"
+            ],
+            "title": "Holder Type",
+            "type": "string"
+          },
+          "source": {
+            "const": "mock",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holder_name_masked",
+          "holder_type",
+          "source"
+        ],
+        "title": "NameInquiry",
+        "type": "object"
+      },
+      "NormalizedRecipient": {
+        "description": "What the server returns. Never carries the raw account number.",
+        "properties": {
+          "account_masked": {
+            "title": "Account Masked",
+            "type": "string"
+          },
+          "bank_bin": {
+            "title": "Bank Bin",
+            "type": "string"
+          },
+          "bank_short": {
+            "title": "Bank Short",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "account",
+              "card"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "qr_amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr Amount"
+          },
+          "qr_memo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr Memo"
+          },
+          "recipient_key": {
+            "title": "Recipient Key",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "manual",
+              "vietqr"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bank_bin",
+          "bank_short",
+          "account_masked",
+          "recipient_key",
+          "kind",
+          "source"
+        ],
+        "title": "NormalizedRecipient",
+        "type": "object"
+      },
+      "OfficialAlternative": {
+        "properties": {
+          "hotline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hotline"
+          },
+          "org_name": {
+            "title": "Org Name",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "org_name",
+          "source_url"
+        ],
+        "title": "OfficialAlternative",
+        "type": "object"
+      },
+      "QrDecodeResponse": {
+        "description": "POST /v1/qr/decode (K02, D-054): the QR text and the recipient it describes.\n\n`vietqr_payload` holds the raw account number, so it is hidden from repr and is meant to be\nsent straight back in `TransferRiskRequest.recipient.vietqr_payload`. It is never stored.",
+        "properties": {
+          "recipient": {
+            "$ref": "#/components/schemas/NormalizedRecipient"
+          },
+          "vietqr_payload": {
+            "title": "Vietqr Payload",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vietqr_payload",
+          "recipient"
+        ],
+        "title": "QrDecodeResponse",
+        "type": "object"
+      },
+      "RecipientInput": {
+        "additionalProperties": false,
+        "description": "What clients send. Raw values are hidden from repr so they cannot reach logs.",
+        "properties": {
+          "account_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account No"
+          },
+          "bank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank"
+          },
+          "vietqr_payload": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vietqr Payload"
+          }
+        },
+        "title": "RecipientInput",
+        "type": "object"
+      },
+      "RegistryOrg": {
+        "description": "One Org Registry record (contract s5.5); `is_synthetic` marks demo data (privacy rule).",
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "hotlines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hotlines",
+            "type": "array"
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "never_asks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Never Asks",
+            "type": "array"
+          },
+          "official_account_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Official Account Keys",
+            "type": "array"
+          },
+          "org_id": {
+            "title": "Org Id",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "verified_at": {
+            "format": "date",
+            "title": "Verified At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "org_id",
+          "name",
+          "aliases",
+          "domains",
+          "hotlines",
+          "official_account_keys",
+          "never_asks",
+          "source_url",
+          "verified_at",
+          "is_synthetic"
+        ],
+        "title": "RegistryOrg",
+        "type": "object"
+      },
+      "RegistryOrgsResponse": {
+        "properties": {
+          "orgs": {
+            "items": {
+              "$ref": "#/components/schemas/RegistryOrg"
+            },
+            "title": "Orgs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "orgs"
+        ],
+        "title": "RegistryOrgsResponse",
+        "type": "object"
+      },
+      "TransferRiskRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_band": {
+            "enum": [
+              "lt_1m",
+              "1m_10m",
+              "10m_50m",
+              "gt_50m"
+            ],
+            "title": "Amount Band",
+            "type": "string"
+          },
+          "claim_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "default": "live",
+            "enum": [
+              "live",
+              "demo"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/RecipientInput"
+          },
+          "screening_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screening Id"
+          },
+          "transfer_memo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Memo"
+          }
+        },
+        "required": [
+          "recipient",
+          "amount_band"
+        ],
+        "title": "TransferRiskRequest",
+        "type": "object"
+      },
+      "TransferRiskResponse": {
+        "properties": {
+          "claim_used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimUsed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contradictions": {
+            "items": {
+              "$ref": "#/components/schemas/Contradiction"
+            },
+            "title": "Contradictions",
+            "type": "array"
+          },
+          "demo_data_used": {
+            "default": false,
+            "title": "Demo Data Used",
+            "type": "boolean"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRecord"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latency_ms": {
+            "minimum": 0.0,
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "name_inquiry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NameInquiry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "official_alternative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfficialAlternative"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/NormalizedRecipient"
+          },
+          "recommended_action": {
+            "enum": [
+              "cancel",
+              "verify_by_call",
+              "proceed"
+            ],
+            "title": "Recommended Action",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "red",
+              "amber",
+              "grey",
+              "green"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "recommended_action",
+          "recipient",
+          "policy_version",
+          "latency_ms"
+        ],
+        "title": "TransferRiskResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "title": "FraudWeave SafeTransfer API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/evidence": {
+      "post": {
+        "operationId": "post_evidence_v1_evidence_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceCreateResponse"
+                }
+              }
+            },
+            "description": "Merged into existing evidence"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceCreateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Post Evidence",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/v1/groups/{guild_hash}/trust": {
+      "put": {
+        "operationId": "put_group_trust_v1_groups__guild_hash__trust_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guild_hash",
+            "required": true,
+            "schema": {
+              "pattern": "^g_[A-Za-z0-9_-]{1,62}$",
+              "title": "Guild Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupTrustRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupTrustResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Put Group Trust",
+        "tags": [
+          "group-trust"
+        ]
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "get_health_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/qr/decode": {
+      "post": {
+        "operationId": "post_qr_decode_v1_qr_decode_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "image": {
+                    "description": "PNG or JPEG image containing one VietQR code",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "image"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QrDecodeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Over 60 requests/minute, or this client already has a QR decode in progress (one at a time). Retry after `Retry-After` seconds; not a verdict on the image.",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Could not check in time: decoder busy (Retry-After), read timeout or worker failure. Never show it as an invalid QR or a dangerous account.",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Post Qr Decode",
+        "tags": [
+          "qr"
+        ]
+      }
+    },
+    "/v1/registry/orgs": {
+      "get": {
+        "operationId": "get_registry_orgs_v1_registry_orgs_get",
+        "parameters": [
+          {
+            "description": "Matches id, name or alias",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Matches id, name or alias",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryOrgsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Get Registry Orgs",
+        "tags": [
+          "registry"
+        ]
+      }
+    },
+    "/v1/transfer-risk": {
+      "post": {
+        "operationId": "post_transfer_risk_v1_transfer_risk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferRiskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRiskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Whole seconds to wait before retrying (contract s7)",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Post Transfer Risk",
+        "tags": [
+          "transfer-risk"
+        ]
+      }
+    }
+  }
+}

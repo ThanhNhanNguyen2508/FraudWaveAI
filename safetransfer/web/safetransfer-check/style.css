@@ -1,0 +1,88 @@
+/* SafeTransfer Check: mobile-first, system fonts only (nothing is loaded from another origin). */
+:root {
+  --bg: #f6f7f9; --fg: #14181f; --muted: #4b5563; --card: #ffffff; --line: #c9ced6;
+  --accent: #0b5cad; --accent-fg: #ffffff; --focus: #0b5cad;
+  --red-bg: #fde8e8; --red-line: #b42318; --amber-bg: #fff4d6; --amber-line: #a15c00;
+  --grey-bg: #eceef2; --grey-line: #5b6472; --green-bg: #e3f4e8; --green-line: #1b6b3a;
+  --warn-bg: #ffffff; --warn-line: #6b4e00; --demo-bg: #e8eefc; --demo-line: #2a46a0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11151b; --fg: #eef1f6; --muted: #aab3c0; --card: #1b212b; --line: #3b4452;
+    --accent: #6cb0ff; --accent-fg: #0a1220; --focus: #9ccaff;
+    --red-bg: #3b1a1a; --red-line: #ff8a80; --amber-bg: #3a2d10; --amber-line: #ffc266;
+    --grey-bg: #262c36; --grey-line: #aab3c0; --green-bg: #12301c; --green-line: #7ddc9a;
+    --warn-bg: #1b212b; --warn-line: #ffd27a; --demo-bg: #1a2447; --demo-line: #9db4ff;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.page-header, main, .page-footer { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+.page-header { padding-top: 20px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+.lead { margin: 0 0 12px; color: var(--muted); }
+.banner, .notice {
+  border: 2px solid var(--demo-line); background: var(--demo-bg); border-radius: 10px;
+  padding: 10px 12px; margin: 8px 0; font-weight: 600;
+}
+fieldset { border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin: 14px 0; padding: 12px 14px 16px; }
+legend { font-weight: 700; padding: 0 6px; }
+label { display: block; margin: 12px 0 4px; font-weight: 600; }
+input[type="text"], select, input[type="file"] {
+  width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+}
+input:focus-visible, select:focus-visible, button:focus-visible, #result:focus-visible, a:focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px;
+}
+.hint { color: var(--muted); font-size: 0.9rem; margin: 6px 0 0; }
+.tabs { display: flex; gap: 8px; margin-bottom: 4px; }
+.tabs button {
+  flex: 1; min-height: 48px; font: inherit; font-weight: 600; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px;
+}
+.tabs button[aria-selected="true"] { border: 2px solid var(--accent); background: var(--card); color: var(--accent); }
+button.primary {
+  width: 100%; min-height: 52px; margin: 8px 0 18px; font: inherit; font-size: 1.05rem; font-weight: 700;
+  color: var(--accent-fg); background: var(--accent); border: 0; border-radius: 12px;
+}
+button.primary[disabled] { opacity: 0.6; }
+.presets { margin: 0 0 12px; }
+.presets button {
+  min-height: 44px; margin: 4px 6px 4px 0; padding: 8px 12px; font: inherit; color: var(--fg);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+
+/* Result cards. A verdict is a SOLID border with an icon and a label; "could not check" is a DASHED
+   border with a warning sign, so a system failure can never be mistaken for the grey verdict. */
+#result { margin: 0 0 28px; }
+.card { border: 3px solid var(--line); border-radius: 14px; padding: 14px; background: var(--card); }
+.card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 1.25rem; }
+.icon {
+  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+  border-radius: 50%; border: 2px solid currentColor; font-weight: 800; flex: none;
+}
+.verdict-red { background: var(--red-bg); border-color: var(--red-line); }
+.verdict-amber { background: var(--amber-bg); border-color: var(--amber-line); }
+.verdict-grey { background: var(--grey-bg); border-color: var(--grey-line); }
+.verdict-green { background: var(--green-bg); border-color: var(--green-line); }
+.unavailable { background: var(--warn-bg); border: 3px dashed var(--warn-line); }
+.action { font-weight: 700; margin: 6px 0 10px; }
+.card ul { margin: 6px 0; padding-left: 20px; }
+.card section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.card h3 { margin: 0 0 4px; font-size: 1rem; }
+.demo-note {
+  border: 2px solid var(--demo-line); background: var(--demo-bg); border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-weight: 600;
+}
+.badge {
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 0.8rem;
+  border: 1px solid currentColor; font-weight: 700;
+}
+.badge.demo { color: var(--demo-line); }
+.muted { color: var(--muted); }
+.page-footer { padding-bottom: 28px; color: var(--muted); font-size: 0.85rem; }
+@media (min-width: 700px) { body { font-size: 17px; } }

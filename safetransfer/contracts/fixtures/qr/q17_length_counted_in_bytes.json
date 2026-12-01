@@ -1,0 +1,10 @@
+{
+  "id": "Q17",
+  "description": "Memo sub-object 08 declares its length as the UTF-8 byte count; the outer tag 62 counts characters. No byte-counting fallback (D-043), so the payload is invalid_qr.",
+  "synthetic": true,
+  "payload": "00020101021138570010A00000072701270006970436011399900000000010208QRIBFTTA53037045802VN62230825Chuyển tiền ăn trưa6304EA75",
+  "expected": {
+    "outcome": "error",
+    "error_code": "invalid_qr"
+  }
+}

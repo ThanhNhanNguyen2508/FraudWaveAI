@@ -1,0 +1,51 @@
+[project]
+name = "fraudweave"
+dynamic = ["version"]
+description = "FraudWeave SafeTransfer backend: pre-transfer payee risk verdicts with evidence."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "alembic>=1.13",
+    "fastapi>=0.115",
+    "opencv-python-headless>=5.1.0.95",  # QR image decoding (T-12); headless: no GUI libs on servers
+    "pillow>=13.0.0",  # reads image size before decoding (T-12) and backs qrcode in scripts/tests
+    "psycopg[binary]>=3.2",
+    "python-multipart>=0.0.34",  # Starlette needs it to parse multipart uploads (T-12)
+    "sqlalchemy>=2.0",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.16",  # starlette.testclient deprecates httpx in favour of httpx2
+    "psutil>=7.2.2",  # tests: prove a timed-out decode worker process was really killed (T-12)
+    "pytest>=8.0",
+    "qrcode>=8.2",  # renders the demo VietQR payloads to images (T-11); not used by the API
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/fraudweave/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fraudweave"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/**" = ["E501"]  # Alembic writes long constraint strings
+"tests/unit/test_migrations.py" = ["E501"]  # inline SQL statements

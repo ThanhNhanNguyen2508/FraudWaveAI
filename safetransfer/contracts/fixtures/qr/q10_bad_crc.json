@@ -1,0 +1,10 @@
+{
+  "id": "Q10",
+  "description": "Last CRC digit changed.",
+  "synthetic": true,
+  "payload": "00020101021138570010A00000072701270006970436011399900000000010208QRIBFTTA53037045802VN63043E80",
+  "expected": {
+    "outcome": "error",
+    "error_code": "invalid_qr"
+  }
+}

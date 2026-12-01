@@ -1,0 +1,10 @@
+{
+  "id": "Q11",
+  "description": "No merchant account template.",
+  "synthetic": true,
+  "payload": "00020101021153037045802VN630483CC",
+  "expected": {
+    "outcome": "error",
+    "error_code": "invalid_qr"
+  }
+}

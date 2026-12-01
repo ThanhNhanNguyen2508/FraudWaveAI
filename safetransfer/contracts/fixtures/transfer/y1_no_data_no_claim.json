@@ -1,0 +1,34 @@
+{
+  "id": "Y1",
+  "description": "Unknown payee, no claim, no evidence.",
+  "setup": "No data for account H. Name inquiry mock: unseeded accounts -> holder_type unknown.",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "VCB",
+      "account_no": "9990000000008"
+    },
+    "amount_band": "1m_10m",
+    "mode": "demo"
+  },
+  "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "contradiction_codes_include": [],
+    "contradiction_codes_forbidden": [
+      "C2",
+      "C3",
+      "C5",
+      "C6"
+    ],
+    "reason_codes_include": [
+      "no_data"
+    ],
+    "reason_codes_forbidden": [
+      "unverified_reports",
+      "org_not_in_registry",
+      "registry_conflict"
+    ]
+  }
+}

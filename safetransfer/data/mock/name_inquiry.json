@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "holders": [
+    {"bank": "VCB", "account_no": "9990000000001", "holder_type": "organization", "holder_name_masked": "EVN-D*** (demo)"},
+    {"bank": "VCB", "account_no": "9990000000010", "holder_type": "organization", "holder_name_masked": "EVN-D*** (demo)"},
+    {"bank": "MB", "account_no": "9990000000002", "holder_type": "personal", "holder_name_masked": "NGUYEN V*** A (demo)"},
+    {"bank": "VCB", "account_no": "9990000000004", "holder_type": "personal", "holder_name_masked": "TRAN T*** B (demo)"},
+    {"bank": "VCB", "account_no": "9990000000011", "holder_type": "personal", "holder_name_masked": "LE V*** C (demo)"}
+  ]
+}

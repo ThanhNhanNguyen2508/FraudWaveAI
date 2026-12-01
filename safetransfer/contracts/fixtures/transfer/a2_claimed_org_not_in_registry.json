@@ -1,0 +1,34 @@
+{
+  "id": "A2",
+  "description": "Sender claims an org that is not in the registry; holder type is unknown.",
+  "setup": "No data for account G; no registry org matches 'Quy ABC' after normalisation. Name inquiry mock: G -> holder_type unknown.",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "VCB",
+      "account_no": "9990000000007"
+    },
+    "amount_band": "1m_10m",
+    "claim_context": {
+      "claimed_org_raw": "Quy ABC",
+      "source": "user_declared"
+    },
+    "mode": "demo"
+  },
+  "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "contradiction_codes_include": [],
+    "contradiction_codes_forbidden": [
+      "C2",
+      "C3",
+      "C5",
+      "C6"
+    ],
+    "reason_codes_include": [
+      "org_not_in_registry"
+    ],
+    "reason_codes_forbidden": []
+  }
+}

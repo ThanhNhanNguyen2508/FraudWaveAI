@@ -1,0 +1,159 @@
+"""Claim providers (T-18): turn what the payee claims into facts the policy can use.
+
+A claim comes from `claim_context` (typed by the user, `user_declared`) or, once TV1's screening
+cache exists, from a `screening_id`. Resolving an org is exact match after `normalize_text`
+(SPEC 4.1, D-020): a claim that matches nothing is `unresolved` (amber, `org_not_in_registry`),
+never guessed. Nothing here reads message text or logs a claim.
+
+Live/demo isolation (T-22a, D-061): in `mode=live` a synthetic org or group does not exist for
+the claim, so demo data can never back a live verdict; `mode=demo` sees both. `mode` has no
+default here on purpose: a caller that forgets it fails instead of silently mixing the two.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Protocol
+
+from sqlalchemy.orm import Session
+
+from fraudweave.common.contracts import ClaimContext, ClaimedRole, ClaimSource, Mode
+from fraudweave.registry.repository import (
+    GroupTrust,
+    OrgRecord,
+    find_org_by_claim,
+    get_group_trust,
+    get_org,
+)
+from fraudweave.safetransfer.policy import GroupClaim, OrgClaim
+
+SCREENING_TTL = timedelta(minutes=30)  # contract s7: screening cache lives 30 minutes
+SCREENING_EXPIRED = "screening_expired"
+
+
+@dataclass(frozen=True, slots=True)
+class ResolvedClaim:
+    org: OrgRecord | None  # set only when org_claim == "resolved"
+    org_claim: OrgClaim
+    group: GroupTrust | None  # set only when the guild ran /setup
+    group_claim: GroupClaim
+    claimed_role: ClaimedRole | None
+    source: ClaimSource | None  # None when there is no claim at all
+    screening_expired: bool = False
+
+
+NO_CLAIM = ResolvedClaim(
+    org=None, org_claim="none", group=None, group_claim="none", claimed_role=None, source=None
+)
+
+
+class ScreeningLookup(Protocol):
+    """Reads the claim context Guardian cached under a `screening_id`."""
+
+    def get(self, screening_id: str, now: datetime) -> ClaimContext | None: ...
+
+
+# Nothing writes to this cache outside tests yet: TV1 owns how screening_id is created.
+# PENDING-NEED-CONFIRM-CONTRACT(K07): in-memory screening cache stub until TV1 confirms writes
+class InMemoryScreeningCache:
+    """A 30-minute in-memory cache (contract s7); the stand-in for TV1's screening cache."""
+
+    def __init__(self, ttl: timedelta = SCREENING_TTL) -> None:
+        self._ttl = ttl
+        self._items: dict[str, tuple[datetime, ClaimContext]] = {}
+
+    def put(self, screening_id: str, context: ClaimContext, now: datetime) -> None:
+        self._items[screening_id] = (now + self._ttl, context)
+
+    def get(self, screening_id: str, now: datetime) -> ClaimContext | None:
+        item = self._items.get(screening_id)
+        if item is None:
+            return None
+        expires_at, context = item
+        if now >= expires_at:
+            del self._items[screening_id]
+            return None
+        return context
+
+
+def _has_text(value: str | None) -> bool:
+    return bool(value and value.strip())
+
+
+def _resolve_org(
+    session: Session, context: ClaimContext, *, include_synthetic: bool
+) -> tuple[OrgClaim, OrgRecord | None]:
+    # SPEC 4.1: a known claimed_org_id wins; otherwise the raw text is matched exactly.
+    if _has_text(context.claimed_org_id):
+        org = get_org(
+            session,
+            context.claimed_org_id.strip(),  # type: ignore[union-attr]
+            include_synthetic=include_synthetic,
+        )
+        if org is not None:
+            return "resolved", org
+    if _has_text(context.claimed_org_raw):
+        org = find_org_by_claim(
+            session, context.claimed_org_raw, include_synthetic=include_synthetic
+        )
+        return ("resolved", org) if org is not None else ("unresolved", None)
+    if _has_text(context.claimed_org_id):
+        return "unresolved", None  # an id that is not in the registry, and no text to fall back on
+    return "none", None
+
+
+def resolve_declared_claim(session: Session, context: ClaimContext, *, mode: Mode) -> ResolvedClaim:
+    """Resolve one ClaimContext (user declared, or read from the screening cache)."""
+    include_synthetic = mode == "demo"
+    org_claim, org = _resolve_org(session, context, include_synthetic=include_synthetic)
+    group = get_group_trust(session, context.guild_hash, include_synthetic=include_synthetic)
+    group_claim: GroupClaim = "none"
+    if group is not None:
+        group_claim = (
+            "declared_accounts_only" if group.payment_policy == "declared_accounts_only" else "open"
+        )
+    if org_claim == "none" and group is None and context.claimed_role is None:
+        return NO_CLAIM  # a context that claims nothing is the same as no context
+    return ResolvedClaim(
+        org=org,
+        org_claim=org_claim,
+        group=group,
+        group_claim=group_claim,
+        claimed_role=context.claimed_role,
+        source=context.source,
+    )
+
+
+def resolve_claim(
+    session: Session,
+    *,
+    claim_context: ClaimContext | None,
+    screening_id: str | None,
+    screening: ScreeningLookup,
+    now: datetime,
+    mode: Mode,
+) -> ResolvedClaim:
+    """`screening_id` wins over `claim_context`; an unknown or expired id is ignored.
+
+    Ignoring means: no error, the reason `screening_expired` is added to the response, and the
+    claim_context (if the caller also sent one) is used as if the id were absent.
+    """
+    expired = False
+    if _has_text(screening_id):
+        cached = screening.get(screening_id.strip(), now)  # type: ignore[union-attr]
+        if cached is not None:
+            return resolve_declared_claim(session, cached, mode=mode)
+        expired = True
+    resolved = (
+        resolve_declared_claim(session, claim_context, mode=mode) if claim_context else NO_CLAIM
+    )
+    if expired:
+        return ResolvedClaim(
+            org=resolved.org,
+            org_claim=resolved.org_claim,
+            group=resolved.group,
+            group_claim=resolved.group_claim,
+            claimed_role=resolved.claimed_role,
+            source=resolved.source,
+            screening_expired=True,
+        )
+    return resolved

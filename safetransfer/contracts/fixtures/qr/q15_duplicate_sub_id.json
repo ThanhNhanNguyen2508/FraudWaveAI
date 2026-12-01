@@ -1,0 +1,10 @@
+{
+  "id": "Q15",
+  "description": "Sub-ID 02 appears twice inside tag 38 (VQ-15).",
+  "synthetic": true,
+  "payload": "00020101021138690010A00000072701270006970436011399900000000010208QRIBFTTA0208QRIBFTTA53037045802VN6304FA4D",
+  "expected": {
+    "outcome": "error",
+    "error_code": "invalid_qr"
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "orgs": [
+    {
+      "org_id": "ev_dien_luc",
+      "name": "Dien luc Eval",
+      "aliases": [
+        "Điện lực Eval",
+        "DL Eval"
+      ],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://example.invalid/synthetic/eval/ev_dien_luc",
+      "verified_at": "2026-11-29",
+      "synthetic": true,
+      "official_accounts": [
+        {
+          "bank": "VCB",
+          "account_no": "9990001000101"
+        },
+        {
+          "bank": "BIDV",
+          "account_no": "9990001000102"
+        }
+      ]
+    },
+    {
+      "org_id": "ev_ngan_hang",
+      "name": "Ngan hang Eval",
+      "aliases": [
+        "Ngân hàng Eval",
+        "NH Eval"
+      ],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://example.invalid/synthetic/eval/ev_ngan_hang",
+      "verified_at": "2026-11-29",
+      "synthetic": true,
+      "official_accounts": []
+    },
+    {
+      "org_id": "ev_cong_an",
+      "name": "Cong an Eval",
+      "aliases": [
+        "Công an Eval"
+      ],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [
+        "transfer"
+      ],
+      "source_url": "https://example.invalid/synthetic/eval/ev_cong_an",
+      "verified_at": "2026-11-29",
+      "synthetic": true,
+      "official_accounts": []
+    },
+    {
+      "org_id": "ev_thue",
+      "name": "Cuc Thue Eval",
+      "aliases": [
+        "Cục Thuế Eval",
+        "Thue Eval"
+      ],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [
+        "transfer"
+      ],
+      "source_url": "https://example.invalid/synthetic/eval/ev_thue",
+      "verified_at": "2026-11-29",
+      "synthetic": true,
+      "official_accounts": [
+        {
+          "bank": "ICB",
+          "account_no": "9990001000401"
+        }
+      ]
+    },
+    {
+      "org_id": "ev_truong",
+      "name": "Truong Dai hoc Eval",
+      "aliases": [
+        "Trường Đại học Eval",
+        "DH Eval"
+      ],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://example.invalid/synthetic/eval/ev_truong",
+      "verified_at": "2026-11-29",
+      "synthetic": true,
+      "official_accounts": [
+        {
+          "bank": "ACB",
+          "account_no": "9990001000501"
+        },
+        {
+          "bank": "VCB",
+          "account_no": "9990001000502"
+        }
+      ]
+    },
+    {
+      "org_id": "ev_quy",
+      "name": "Quy Tu thien Eval",
+      "aliases": [
+        "Quỹ Từ thiện Eval"
+      ],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://example.invalid/synthetic/eval/ev_quy",
+      "verified_at": "2026-11-29",
+      "synthetic": true,
+      "official_accounts": [
+        {
+          "bank": "MB",
+          "account_no": "9990001000601"
+        },
+        {
+          "bank": "MB",
+          "account_no": "9990001000602"
+        }
+      ]
+    },
+    {
+      "org_id": "ev_vi",
+      "name": "Vi dien tu Eval",
+      "aliases": [
+        "Ví điện tử Eval"
+      ],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://example.invalid/synthetic/eval/ev_vi",
+      "verified_at": "2026-11-29",
+      "synthetic": true,
+      "official_accounts": [
+        {
+          "bank": "TCB",
+          "account_no": "9990001000701"
+        }
+      ]
+    },
+    {
+      "org_id": "ev_bao_hiem",
+      "name": "Bao hiem Eval",
+      "aliases": [
+        "Bảo hiểm Eval"
+      ],
+      "domains": [],
+      "hotlines": [],
+      "never_asks": [],
+      "source_url": "https://example.invalid/synthetic/eval/ev_bao_hiem",
+      "verified_at": "2026-11-29",
+      "synthetic": true,
+      "official_accounts": [
+        {
+          "bank": "VCB",
+          "account_no": "9990001000801"
+        }
+      ]
+    }
+  ]
+}

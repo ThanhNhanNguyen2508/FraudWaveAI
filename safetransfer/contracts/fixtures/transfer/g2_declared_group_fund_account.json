@@ -1,0 +1,37 @@
+{
+  "id": "G2",
+  "description": "Payee is the fund account declared by the claimed group.",
+  "setup": "Group Lop 5A (guild_hash g_demo_lop5a) declares fund account B, payment_policy declared_accounts_only. Name inquiry mock: B -> holder_type personal (role treasurer and no org claim, so C3 does not apply).",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "MB",
+      "account_no": "9990000000002"
+    },
+    "amount_band": "1m_10m",
+    "claim_context": {
+      "claimed_role": "treasurer",
+      "guild_hash": "g_demo_lop5a",
+      "source": "user_declared"
+    },
+    "mode": "demo"
+  },
+  "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "contradiction_codes_include": [],
+    "contradiction_codes_forbidden": [
+      "C2",
+      "C3",
+      "C5",
+      "C6"
+    ],
+    "reason_codes_include": [
+      "matches_declared_account"
+    ],
+    "reason_codes_forbidden": [
+      "registry_conflict"
+    ]
+  }
+}

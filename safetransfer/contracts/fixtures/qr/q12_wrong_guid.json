@@ -1,0 +1,10 @@
+{
+  "id": "Q12",
+  "description": "Tag 38 GUID is not A000000727.",
+  "synthetic": true,
+  "payload": "00020101021138570010A00000099901270006970436011399900000000010208QRIBFTTA53037045802VN630483CD",
+  "expected": {
+    "outcome": "error",
+    "error_code": "invalid_qr"
+  }
+}

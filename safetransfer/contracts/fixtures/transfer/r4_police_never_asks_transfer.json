@@ -1,0 +1,34 @@
+{
+  "id": "R4",
+  "description": "Sender claims to be police asking for a transfer; the org never asks for transfers.",
+  "setup": "Org cong_an_demo (alias 'Cong an-demo') with never_asks [\"transfer\"]; account I is not one of its official accounts, so C2 fires too. Name inquiry mock: I -> holder_type unknown.",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "VCB",
+      "account_no": "9990000000009"
+    },
+    "amount_band": "1m_10m",
+    "claim_context": {
+      "claimed_org_raw": "Cong an-demo",
+      "claimed_role": "police",
+      "source": "user_declared"
+    },
+    "mode": "demo"
+  },
+  "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "contradiction_codes_include": [
+      "C6",
+      "C2"
+    ],
+    "contradiction_codes_forbidden": [
+      "C3",
+      "C5"
+    ],
+    "reason_codes_include": [],
+    "reason_codes_forbidden": []
+  }
+}

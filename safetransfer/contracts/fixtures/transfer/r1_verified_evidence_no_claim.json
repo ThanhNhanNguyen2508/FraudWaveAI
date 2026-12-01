@@ -1,0 +1,30 @@
+{
+  "id": "R1",
+  "description": "Payee has verified scam evidence; no claim is made.",
+  "setup": "Account C has 1 non-expired verified evidence (mod_confirmed).",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "VCB",
+      "account_no": "9990000000003"
+    },
+    "amount_band": "1m_10m",
+    "mode": "demo"
+  },
+  "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "contradiction_codes_include": [
+      "C5"
+    ],
+    "contradiction_codes_forbidden": [
+      "C2",
+      "C3",
+      "C6"
+    ],
+    "reason_codes_include": [],
+    "reason_codes_forbidden": [],
+    "evidence_verified_min": 1
+  }
+}

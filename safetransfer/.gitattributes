@@ -1,0 +1,2 @@
+contracts/**/*.json text eol=lf
+contracts/fixtures/eval_history/** text eol=lf

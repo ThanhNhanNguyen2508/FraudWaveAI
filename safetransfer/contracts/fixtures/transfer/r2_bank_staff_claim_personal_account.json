@@ -1,0 +1,34 @@
+{
+  "id": "R2",
+  "description": "Sender claims to be bank staff of a registry bank; payee is a personal, non-official account.",
+  "setup": "Org vcb_demo (alias 'VCB-demo') in registry, no never_asks. Name inquiry mock: D -> holder_type personal.",
+  "synthetic": true,
+  "request": {
+    "recipient": {
+      "bank": "VCB",
+      "account_no": "9990000000004"
+    },
+    "amount_band": "1m_10m",
+    "claim_context": {
+      "claimed_org_raw": "VCB-demo",
+      "claimed_role": "bank_staff",
+      "source": "user_declared"
+    },
+    "mode": "demo"
+  },
+  "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "contradiction_codes_include": [
+      "C2",
+      "C3"
+    ],
+    "contradiction_codes_forbidden": [
+      "C5",
+      "C6"
+    ],
+    "reason_codes_include": [],
+    "reason_codes_forbidden": []
+  }
+}
