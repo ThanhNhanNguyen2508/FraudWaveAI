@@ -19,6 +19,10 @@ from fraudweave.common.contracts import (
 )
 
 GUILD_PATTERN = r"^g_[A-Za-z0-9_-]{1,62}$"
+# TV1's Guardian makes ids as "scr_" + secrets.token_urlsafe(16) = "scr_" + 22 base64url characters
+# (D-095 Q2). Keep in step with SID_PATTERN in web/safetransfer-check/app.js (a test compares them).
+# K07 is still pending: this format is TV1's current behaviour, not a frozen contract.
+SCREENING_ID_PATTERN = r"^scr_[A-Za-z0-9_-]{22}$"
 
 
 class WebCheckRequest(RequestModel):
@@ -29,6 +33,9 @@ class WebCheckRequest(RequestModel):
     claimed_org_raw: str | None = Field(default=None, max_length=100)
     claimed_role: ClaimedRole | None = None
     guild_hash: str | None = Field(default=None, pattern=GUILD_PATTERN)  # demo groups only
+    # From the page URL fragment (T-29). Not a credential and no proof the payee is trustworthy.
+    # PENDING-NEED-CONFIRM-CONTRACT(K10): #sid= fragment handoff follows D-095 Q6 until TV2 confirms
+    screening_id: str | None = Field(default=None, pattern=SCREENING_ID_PATTERN)
 
 
 class WebOrgLabel(ResponseModel):

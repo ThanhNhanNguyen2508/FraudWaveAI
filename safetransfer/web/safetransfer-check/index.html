@@ -17,6 +17,11 @@
   <main>
     <noscript><p class="notice">Trang này cần JavaScript để kiểm tra.</p></noscript>
 
+    <div id="sid-notice" class="notice" role="note" hidden>
+      <p id="sid-text"></p>
+      <button id="sid-clear" type="button" hidden>Bỏ ngữ cảnh Discord</button>
+    </div>
+
     <form id="check-form" novalidate autocomplete="off">
       <fieldset>
         <legend>1. Người nhận</legend>
@@ -48,6 +53,7 @@
       <fieldset>
         <legend>3. Người nhận tự xưng là (không bắt buộc)</legend>
         <p class="hint">Nếu họ nhắn rằng họ là một tổ chức hoặc người có vai trò nào đó, hãy nhập để kiểm tra có khớp không.</p>
+        <p id="sid-fields-hint" class="hint" hidden>Đang dùng phần tự xưng từ tin nhắn Discord, nên các ô dưới đây không được dùng. Bấm “Bỏ ngữ cảnh Discord” nếu muốn tự nhập.</p>
         <label for="org">Tổ chức</label>
         <input id="org" type="text" list="org-list" autocomplete="off" maxlength="100" placeholder="Ví dụ: tên một công ty điện lực">
         <datalist id="org-list"></datalist>

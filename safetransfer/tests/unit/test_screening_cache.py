@@ -4,6 +4,7 @@ Only the internal TV3 side is covered. Who generates `screening_id` and writes t
 (K07 stays PENDING), so nothing here assumes a Guardian output shape beyond `ClaimContext`.
 """
 
+import threading
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -185,3 +186,116 @@ def test_an_entry_in_its_own_mode_is_used(session: Session) -> None:
 
     assert claim.screening_expired is False
     assert claim.org is not None and claim.org.org_id == "evn_demo"
+
+
+# --- concurrency, capacity and observability (T-31, D-095, X8) ---------------------------------
+
+
+def test_concurrent_puts_of_distinct_ids_lose_nothing() -> None:
+    threads_n, per_thread = 8, 500
+    cache = InMemoryScreeningCache(max_entries=threads_n * per_thread)
+    barrier = threading.Barrier(threads_n)
+
+    def writer(worker: int) -> None:
+        barrier.wait()
+        for i in range(per_thread):
+            cache.put(
+                f"scr_{worker}_{i}", _ctx(claimed_org_raw=f"org {worker}-{i}"), NOW, mode="demo"
+            )
+
+    workers = [threading.Thread(target=writer, args=(w,)) for w in range(threads_n)]
+    for t in workers:
+        t.start()
+    for t in workers:
+        t.join()
+
+    assert len(cache) == threads_n * per_thread
+    for worker in range(threads_n):
+        for i in range(per_thread):
+            read = cache.get(f"scr_{worker}_{i}", NOW, mode="demo")
+            assert read is not None and read.claimed_org_raw == f"org {worker}-{i}"
+
+
+def test_concurrent_put_and_get_of_the_same_ids_never_raise() -> None:
+    cache = InMemoryScreeningCache(max_entries=50)
+    barrier = threading.Barrier(4)
+    errors: list[BaseException] = []
+
+    def run(write: bool) -> None:
+        barrier.wait()
+        try:
+            for i in range(1000):
+                sid = f"scr_{i % 80}"
+                if write:
+                    cache.put(sid, _ctx(claimed_org_raw="EVN-demo"), NOW, mode="demo")
+                else:
+                    cache.get(sid, NOW, mode="demo")
+        except BaseException as exc:  # noqa: BLE001 - any failure is the finding
+            errors.append(exc)
+
+    workers = [threading.Thread(target=run, args=(w,)) for w in (True, False, True, False)]
+    for t in workers:
+        t.start()
+    for t in workers:
+        t.join()
+
+    assert errors == []
+    assert len(cache) <= 50
+
+
+def test_len_counts_stored_entries() -> None:
+    cache = InMemoryScreeningCache()
+    assert len(cache) == 0
+    cache.put("scr_1", _ctx(claimed_org_raw="EVN-demo"), NOW, mode="demo")
+    cache.put("scr_2", _ctx(claimed_org_raw="EVN-demo"), NOW, mode="live")
+    cache.put("scr_1", _ctx(claimed_org_raw="Quy ABC"), NOW, mode="demo")  # replaces, not adds
+    assert len(cache) == 2
+
+
+def test_default_cap_is_the_module_constant() -> None:
+    assert claim_providers.MAX_SCREENING_ENTRIES == 20_000
+
+
+def test_at_capacity_the_oldest_entry_is_evicted() -> None:
+    cache = InMemoryScreeningCache(max_entries=3)
+    for i in range(4):
+        cache.put(f"scr_{i}", _ctx(claimed_org_raw="EVN-demo"), NOW, mode="demo")
+
+    assert len(cache) == 3
+    assert cache.get("scr_0", NOW, mode="demo") is None  # evicted reads as unknown
+    for i in (1, 2, 3):
+        assert cache.get(f"scr_{i}", NOW, mode="demo") is not None
+
+
+def test_re_putting_an_id_makes_it_the_newest() -> None:
+    cache = InMemoryScreeningCache(max_entries=3)
+    for i in range(3):
+        cache.put(f"scr_{i}", _ctx(claimed_org_raw="EVN-demo"), NOW, mode="demo")
+    cache.put("scr_0", _ctx(claimed_org_raw="Quy ABC"), NOW, mode="demo")  # now newest
+
+    cache.put("scr_3", _ctx(claimed_org_raw="EVN-demo"), NOW, mode="demo")  # evicts scr_1
+
+    assert cache.get("scr_1", NOW, mode="demo") is None
+    kept = cache.get("scr_0", NOW, mode="demo")
+    assert kept is not None and kept.claimed_org_raw == "Quy ABC"
+    assert len(cache) == 3
+
+
+def test_expired_entries_are_purged_before_live_ones_are_evicted() -> None:
+    cache = InMemoryScreeningCache(max_entries=3)
+    for i in range(3):
+        cache.put(f"scr_old{i}", _ctx(claimed_org_raw="EVN-demo"), NOW, mode="demo")
+    later = NOW + SCREENING_TTL
+    cache.put("scr_live", _ctx(claimed_org_raw="EVN-demo"), later, mode="demo")
+
+    assert len(cache) == 1
+    assert cache.get("scr_live", later, mode="demo") is not None
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"max_entries": 0}, {"max_entries": -1}, {"ttl": timedelta(0)}, {"ttl": -SCREENING_TTL}],
+)
+def test_invalid_constructor_arguments_are_rejected(kwargs) -> None:
+    with pytest.raises(ValueError):
+        InMemoryScreeningCache(**kwargs)

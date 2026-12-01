@@ -189,3 +189,76 @@ def test_choosing_a_preset_drops_pending_org_suggestions() -> None:
     body = JS[JS.index("function applyPreset") : JS.index("async function start")]
 
     assert "clearTimeout(state.orgTimer)" in body and "state.orgSeq += 1" in body
+
+
+# --- T-29: a Guardian screening_id arrives in the URL fragment ------------------------------------
+
+
+def test_the_script_reads_the_fragment_and_strips_it_from_the_address_bar() -> None:
+    assert "location.hash" in JS
+    assert "history.replaceState" in JS
+    assert "location.pathname + location.search" in JS
+    assert "URLSearchParams" in JS and "hashchange" in JS
+
+
+def test_the_js_sid_pattern_is_the_server_pattern() -> None:
+    from fraudweave.api.web_models import SCREENING_ID_PATTERN
+
+    match = re.search(r"SID_PATTERN\s*=\s*/(.+?)/;", JS)
+
+    assert match is not None
+    assert match.group(1) == SCREENING_ID_PATTERN
+
+
+def test_the_screening_id_is_kept_in_memory_only_and_never_put_in_a_url() -> None:
+    assert "state.sid" in JS
+    for forbidden in ("?sid", "&sid", "sid=${", '"sid="'):
+        assert forbidden not in JS, forbidden
+    assert "body.screening_id = state.sid" in JS
+
+
+def test_the_discord_context_notice_is_honest_and_says_no_an_toan_nowhere() -> None:
+    assert "Liên kết này không chứng minh người nhận đáng tin" in JS
+    assert "Bỏ ngữ cảnh Discord" in HTML
+    assert "Liên kết từ Discord không hợp lệ" in JS
+    assert "Liên kết từ Discord đã hết hạn" in JS
+    assert "an toàn" not in JS.lower()
+
+
+def test_an_expired_link_is_dropped_not_retried_silently() -> None:
+    assert '"screening_expired"' in JS
+    assert 'source === "discord_message"' in JS
+
+
+def test_the_claim_fields_are_switched_off_while_a_discord_link_is_in_use() -> None:
+    assert 'for (const id of ["org", "role", "group"]) $(id).disabled = locked;' in JS
+    assert 'id="sid-fields-hint"' in HTML and "nên các ô dưới đây không được dùng" in HTML
+    body = JS[JS.index("function buildBody") : JS.index("async function onSubmit")]
+    assert '!$("org").disabled' in body and '!$("role").disabled' in body
+    assert '!$("group").disabled' in body
+
+
+def test_a_preset_drops_the_discord_context_first() -> None:
+    body = JS[JS.index("function applyPreset") : JS.index("async function start")]
+
+    assert body.index("clearSid()") < body.index('setTab("manual")')
+
+
+def test_the_clear_button_is_guarded_by_the_loaded_config() -> None:
+    assert re.search(
+        r'"sid-clear"\)\.addEventListener\("click", \(\) => \{\s*clearSid\(\);\s*if \(state\.config\) invalidate\(\);',
+        JS,
+    )
+
+
+def test_the_discord_section_depends_on_the_request_not_on_the_current_state() -> None:
+    assert "function renderResult(payload, sentWithSid)" in JS
+    assert "renderResult(res.data, sentWithSid)" in JS
+    assert "Tin nhắn Discord không nêu tổ chức hay vai trò nào" in JS
+
+
+def test_an_expired_notice_goes_away_when_the_form_changes() -> None:
+    body = JS[JS.index("function invalidate") : JS.index("function setTab")]
+
+    assert 'state.sidNotice === "expired"' in body
+    assert "Kết quả kiểm tra chỉ dựa trên thông tin bạn nhập." in JS

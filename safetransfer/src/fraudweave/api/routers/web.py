@@ -10,6 +10,12 @@ Rules enforced here, all server-side so the page cannot bend them:
 - the page can check a payee, decode a QR image and look up org names. It has no way to write
   evidence or group trust;
 - answers are `Cache-Control: no-store`; no account number, QR payload or IP is logged.
+
+T-29: a Guardian `screening_id` reaches the page in the URL fragment (never sent to a server by the
+browser); the page strips it and sends it only in the JSON body of `/web/api/check`. This module
+reads it from that body alone, never from the query string or a header, and never logs it. The id
+is not authentication and does not show that the payee is safe: it only supplies the claim, and an
+unknown, expired or other-mode id falls back to the form's own claim (`screening_expired`).
 """
 
 from pathlib import Path
@@ -172,7 +178,8 @@ def post_check(
     transfer = TransferRiskRequest(
         recipient=body.recipient,
         amount_band=body.amount_band,
-        claim_context=_claim_context(body, demo),
+        claim_context=_claim_context(body, demo),  # the fallback when the id is not usable
+        screening_id=body.screening_id,
         mode="demo" if demo else "live",  # the server decides; the form cannot (D-062)
     )
     # The very function behind POST /v1/transfer-risk: same service, same errors, same request id.

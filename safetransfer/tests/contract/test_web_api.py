@@ -977,3 +977,96 @@ def test_the_form_is_validated_like_the_v1_request_and_nothing_is_echoed(
     assert response.status_code == status and response.json()["error"]["code"] == code
     assert service.requests == []
     assert "king" not in response.text and "a_lot" not in response.text
+
+
+# --- T-29: a Guardian screening_id in the JSON body ----------------------------------------------
+
+SID = "scr_" + "A1b2-C3d4_E5f6G7h8I9j0"  # 4 + 22 characters, the shape TV1 produces
+
+
+def test_the_sid_fixture_has_the_shape_tv1_produces() -> None:
+    assert len(SID) == 4 + 22
+
+
+def test_a_valid_screening_id_is_forwarded_unchanged_with_the_server_mode() -> None:
+    service = StubService()
+
+    response = _client("demo", service=service).post(
+        "/web/api/check", json={**CHECK_BODY, "screening_id": SID, "claimed_org_raw": "EVN"}
+    )
+
+    assert response.status_code == 200
+    sent = service.requests[0]
+    assert sent.screening_id == SID and sent.mode == "demo"
+    assert sent.claim_context.claimed_org_raw == "EVN"  # kept as the fallback
+
+
+def test_a_live_page_forwards_the_id_with_mode_live() -> None:
+    service = StubService()
+
+    _client("live", service=service).post(
+        "/web/api/check", json={**CHECK_BODY, "screening_id": SID}
+    )
+
+    assert (service.requests[0].screening_id, service.requests[0].mode) == (SID, "live")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "xcr_" + "A" * 22,
+        "scr_" + "A" * 21,
+        "scr_" + "A" * 23,
+        "scr_" + "A" * 21 + "+",
+        "scr_" + "A" * 21 + "/",
+        "scr_" + "A" * 21 + " ",
+        "scr_" + "A" * 500,
+        "",
+    ],
+    ids=["prefix", "short", "long", "plus", "slash", "space", "very_long", "empty"],
+)
+def test_a_malformed_screening_id_is_refused_and_never_echoed(bad, caplog) -> None:
+    service = StubService()
+
+    with caplog.at_level(logging.DEBUG):
+        response = _client(service=service).post(
+            "/web/api/check", json={**CHECK_BODY, "screening_id": bad}
+        )
+
+    assert response.status_code == 400 and response.json()["error"]["code"] == "bad_request"
+    assert service.requests == []
+    if len(bad) > 8:
+        assert bad not in response.text and bad not in caplog.text
+
+
+def test_a_screening_id_in_the_query_string_or_headers_is_ignored() -> None:
+    service = StubService()
+
+    _client(service=service).post(
+        "/web/api/check",
+        params={"screening_id": SID, "sid": SID},
+        json=CHECK_BODY,
+        headers={**JSON_HEADERS, "X-Screening-Id": SID},
+    )
+
+    assert service.requests[0].screening_id is None
+
+
+def test_a_check_with_an_id_is_never_cached_and_the_id_is_not_logged(caplog) -> None:
+    service = StubService()
+
+    with caplog.at_level(logging.DEBUG):
+        response = _client(service=service).post(
+            "/web/api/check", json={**CHECK_BODY, "screening_id": SID}
+        )
+
+    assert response.headers["cache-control"] == "no-store"
+    assert SID not in caplog.text and SID not in response.text
+
+
+def test_the_form_without_an_id_sends_none() -> None:
+    service = StubService()
+
+    _client(service=service).post("/web/api/check", json=CHECK_BODY)
+
+    assert service.requests[0].screening_id is None

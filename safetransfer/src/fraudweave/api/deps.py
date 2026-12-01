@@ -37,8 +37,14 @@ def init_app_state(
     evidence_service: EvidenceIngestionService | None = None,
     group_trust_service: GroupTrustService | None = None,
     registry_service: OrgRegistryService | None = None,
+    screening_cache: InMemoryScreeningCache | None = None,
 ) -> None:
-    """Prepare the per-app state; `settings`, `service` and the limiters are injected by tests."""
+    """Prepare the per-app state; `settings`, `service` and the limiters are injected by tests.
+
+    `app.state.screening_cache` is the one screening cache of the app: Guardian's `/v1/screen`
+    writes to it and `transfer-risk` reads it (T-31, D-095 Q2, X3). An injected `service` brings
+    its own lookup and is left as is.
+    """
     app.state.lock = Lock()
     app.state.rate_limiter = rate_limiter if rate_limiter is not None else RateLimiter()
     # QR decoding has its own budget (D-054): one check is a decode plus a transfer-risk call, and
@@ -51,6 +57,9 @@ def init_app_state(
     app.state.evidence_service = evidence_service
     app.state.group_trust_service = group_trust_service
     app.state.registry_service = registry_service
+    app.state.screening_cache = (
+        screening_cache if screening_cache is not None else InMemoryScreeningCache()
+    )
     app.state.engine = None
     app.state.web = None  # limiters of the web page, built on first use (T-23)
 
@@ -121,7 +130,7 @@ def get_service(request: Request) -> TransferRiskService:
                 make_session_factory(_engine(state, settings)),
                 settings.hmac_key,
                 name_inquiry,
-                InMemoryScreeningCache(),
+                state.screening_cache,  # read now: an install that replaced it earlier wins
             )
         return state.service
 

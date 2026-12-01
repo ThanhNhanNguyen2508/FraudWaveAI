@@ -1,6 +1,8 @@
 /* SafeTransfer Check (T-23, D-064). Talks only to its own server (/web/api); holds no secret.
  * Everything is built from DOM nodes and text, never from HTML strings. Nothing is stored in the browser.
  * Verdict wording and the reasons come from the server (reasons.py); this file only lays them out.
+ * T-29: a Guardian link may carry a screening id in the URL fragment (#sid=scr_...). It is read once,
+ * removed from the address bar at once, kept in memory only, and sent in the body of /check only.
  */
 (() => {
   "use strict";
@@ -34,6 +36,21 @@
     invalid_qr: "Không đọc được mã QR trong ảnh. Hãy thử ảnh rõ hơn hoặc nhập số tài khoản.",
   };
 
+  // sid-fragment:begin (the Node check in the scratch folder evaluates exactly this block)
+  // Same shape as SCREENING_ID_PATTERN on the server: TV1's "scr_" + 22 base64url characters.
+  const SID_PATTERN = /^scr_[A-Za-z0-9_-]{22}$/;
+
+  // Pure: { present: the fragment names a sid (valid or not), sid: the id, or null when not valid }.
+  function parseSidFragment(hash) {
+    const text = typeof hash === "string" ? hash.replace(/^#/, "") : "";
+    if (!text) return { present: false, sid: null };
+    const params = new URLSearchParams(text);
+    if (!params.has("sid")) return { present: false, sid: null };
+    const value = params.get("sid");
+    return { present: true, sid: SID_PATTERN.test(value) ? value : null };
+  }
+  // sid-fragment:end
+
   const $ = (id) => document.getElementById(id);
   const form = $("check-form");
   const resultBox = $("result");
@@ -49,6 +66,8 @@
     controller: null,
     qrController: null,
     orgTimer: null,
+    sid: null, // Guardian screening id: in memory only, never stored and never put in a URL
+    sidNotice: null, // null | "valid" | "invalid" | "expired"
   };
 
   function el(tag, props, ...children) {
@@ -141,11 +160,67 @@
     return showUnavailable(null, res && res.retryAfter);
   }
 
+  // ---- Guardian link (T-29) --------------------------------------------------------------------
+  const SID_TEXT = {
+    valid:
+      "Đang dùng ngữ cảnh từ tin nhắn Discord (liên kết dùng được trong 30 phút). Liên kết này không chứng minh người nhận đáng tin; hãy nhập số tài khoản bạn định chuyển.",
+    invalid: "Liên kết từ Discord không hợp lệ. Bạn vẫn có thể tự nhập thông tin để kiểm tra.",
+    expired:
+      "Liên kết từ Discord đã hết hạn hoặc không còn dùng được. Kết quả kiểm tra chỉ dựa trên thông tin bạn nhập.",
+  };
+
+  function showSidNotice(kind) {
+    state.sidNotice = kind;
+    $("sid-notice").hidden = !kind;
+    $("sid-text").textContent = kind ? SID_TEXT[kind] : "";
+    $("sid-clear").hidden = kind !== "valid";
+    // With a valid link the server takes the claim from the Discord message alone, so the claim
+    // fields are switched off rather than left to be silently ignored.
+    const locked = kind === "valid";
+    for (const id of ["org", "role", "group"]) $(id).disabled = locked;
+    $("sid-fields-hint").hidden = !locked;
+    if (locked) {
+      clearTimeout(state.orgTimer);
+      state.orgSeq += 1; // suggestions on their way no longer apply
+      $("org-list").replaceChildren();
+    }
+  }
+
+  function clearSid() {
+    state.sid = null;
+    showSidNotice(null);
+  }
+
+  // Reads the fragment, then removes it from the address bar whether or not it was usable, so the id
+  // is not left in the history entry, a bookmark or a copied link. Returns true if a sid was named.
+  function applySidHash() {
+    const hash = location.hash;
+    if (!hash) return false;
+    let parsed;
+    try {
+      parsed = parseSidFragment(hash);
+    } catch (_) {
+      parsed = { present: true, sid: null };
+    }
+    history.replaceState(history.state, "", location.pathname + location.search);
+    if (!parsed.present) return false;
+    state.sid = parsed.sid;
+    showSidNotice(parsed.sid ? "valid" : "invalid");
+    return true;
+  }
+
+  function onHashChange() {
+    // Before the configuration has loaded nothing is shown and the submit button must stay off.
+    if (applySidHash() && state.config) invalidate();
+  }
+
   function section(title, ...children) {
     return el("section", {}, el("h3", {}, title), ...children);
   }
 
-  function renderResult(payload) {
+  // `sentWithSid` is what THIS request carried, not what the page holds now (the id may be dropped
+  // while the answer is on its way).
+  function renderResult(payload, sentWithSid) {
     const result = payload.result;
     const demo = payload.environment === "demo";
     const card = el(
@@ -208,6 +283,22 @@
       card.append(section("Tổ chức được nhắc tới", ...parts));
     }
 
+    if (sentWithSid && !result.reason_codes.includes("screening_expired")) {
+      const named = result.claim_used && result.claim_used.source === "discord_message";
+      card.append(
+        section(
+          "Ngữ cảnh từ tin nhắn Discord",
+          el(
+            "p",
+            {},
+            named
+              ? "Phần người nhận tự xưng (tổ chức, vai trò) được lấy từ tin nhắn Discord, không phải do bạn nhập. Số tài khoản vẫn là số bạn nhập."
+              : "Tin nhắn Discord không nêu tổ chức hay vai trò nào, nên kết quả chỉ dựa trên số tài khoản bạn nhập.",
+          ),
+        ),
+      );
+    }
+
     const summary = result.evidence_summary;
     if (summary && (summary.verified > 0 || summary.unverified > 0)) {
       const lines = [];
@@ -216,6 +307,11 @@
       card.append(section("Báo cáo về tài khoản này", el("p", {}, lines.join(", "))));
     }
     showResult(card);
+    // An unknown or expired link is not retried silently: the answer above rests on the form only.
+    if (result.reason_codes.includes("screening_expired")) {
+      state.sid = null;
+      showSidNotice("expired");
+    }
   }
 
   // ---- state changes ---------------------------------------------------------------------------
@@ -226,6 +322,7 @@
     state.controller = null;
     submitButton.disabled = false;
     clearResult();
+    if (state.sidNotice === "expired") showSidNotice(null); // it belonged to the result just cleared
   }
 
   function setTab(tab) {
@@ -249,10 +346,16 @@
       if (!account) return { error: "Hãy nhập số tài khoản." };
       body.recipient = { bank: $("bank").value, account_no: account };
     }
-    const org = $("org").value.trim();
-    if (org) body.claimed_org_raw = org;
-    if ($("role").value) body.claimed_role = $("role").value;
-    if (!$("group-field").hidden && $("group").value) body.guild_hash = $("group").value;
+    if (state.sid) body.screening_id = state.sid;
+    // Disabled fields (a valid Discord link is in use) are not sent: the id alone supplies the claim.
+    if (!$("org").disabled) {
+      const org = $("org").value.trim();
+      if (org) body.claimed_org_raw = org;
+    }
+    if (!$("role").disabled && $("role").value) body.claimed_role = $("role").value;
+    if (!$("group").disabled && !$("group-field").hidden && $("group").value) {
+      body.guild_hash = $("group").value;
+    }
     return { body };
   }
 
@@ -262,6 +365,7 @@
     if (built.error) return showNote(built.error);
     invalidate();
     const mine = state.checkSeq;
+    const sentWithSid = Boolean(built.body.screening_id);
     const controller = new AbortController();
     state.controller = controller;
     submitButton.disabled = true;
@@ -280,7 +384,7 @@
     }
     if (mine !== state.checkSeq) return;
     submitButton.disabled = false;
-    if (res.ok && res.data && res.data.result) return renderResult(res.data);
+    if (res.ok && res.data && res.data.result) return renderResult(res.data, sentWithSid);
     showFailure(res);
   }
 
@@ -362,6 +466,7 @@
 
   // ---- start-up --------------------------------------------------------------------------------
   function applyPreset(preset) {
+    clearSid(); // a preset fills role and group itself, so the Discord context is dropped first
     clearTimeout(state.orgTimer); // suggestions for text that is about to be cleared
     state.orgSeq += 1;
     $("org-list").replaceChildren();
@@ -427,5 +532,12 @@
     }
   }
 
+  // The fragment is read and stripped before any network call (start() is the first one).
+  applySidHash();
+  window.addEventListener("hashchange", onHashChange);
+  $("sid-clear").addEventListener("click", () => {
+    clearSid();
+    if (state.config) invalidate(); // same guard as onHashChange: the button stays off until config loads
+  });
   start();
 })();

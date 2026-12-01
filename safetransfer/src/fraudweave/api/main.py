@@ -16,6 +16,7 @@ from fraudweave.api.web_body_limit import WebBodyLimitMiddleware
 from fraudweave.config import Settings
 from fraudweave.evidence.ingestion import EvidenceIngestionService
 from fraudweave.registry.service import GroupTrustService, OrgRegistryService
+from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
 from fraudweave.safetransfer.service import TransferRiskService
 
 API_PREFIX = "/v1"
@@ -30,12 +31,14 @@ def create_app(
     evidence_service: EvidenceIngestionService | None = None,
     group_trust_service: GroupTrustService | None = None,
     registry_service: OrgRegistryService | None = None,
+    screening_cache: InMemoryScreeningCache | None = None,
 ) -> FastAPI:
     """Build the app with all routers mounted under the versioned prefix.
 
     Without arguments, settings come from the environment on the first protected request.
     Tests pass `settings` (API keys, database), a ready `service`, the rate limiters or a
-    stand-in QR decoder or evidence service.
+    stand-in QR decoder or evidence service. The app owns one screening cache
+    (`app.state.screening_cache`, T-31); pass `screening_cache` to share or pre-fill it.
     """
 
     @asynccontextmanager
@@ -56,6 +59,7 @@ def create_app(
         evidence_service,
         group_trust_service,
         registry_service,
+        screening_cache,
     )
     # Added first: the error-envelope middleware that register_error_handlers adds then sits outside
     # it, so a failure inside it (a missing setting) is still a JSON 500, never text/plain.

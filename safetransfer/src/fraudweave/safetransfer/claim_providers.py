@@ -10,6 +10,7 @@ the claim, so demo data can never back a live verdict; `mode=demo` sees both. `m
 default here on purpose: a caller that forgets it fails instead of silently mixing the two.
 """
 
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Protocol
@@ -27,6 +28,10 @@ from fraudweave.registry.repository import (
 from fraudweave.safetransfer.policy import GroupClaim, OrgClaim
 
 SCREENING_TTL = timedelta(minutes=30)  # contract s7: screening cache lives 30 minutes
+# 600 screens/min for one client x 30 min TTL is about 18k live entries; a bound keeps memory
+# finite. The bound is shared by every client and both modes: under heavier load the oldest ids are
+# evicted early and read as `screening_expired` (a lost claim, never a better verdict).
+MAX_SCREENING_ENTRIES = 20_000
 SCREENING_EXPIRED = "screening_expired"
 
 
@@ -62,8 +67,8 @@ class _CacheEntry:
     context: ClaimContext
 
 
-# Nothing writes to this cache outside tests yet: TV1 owns how screening_id is created, and the
-# real writer is T-31 (D-086). `put` is the internal TV3 surface, not an agreed Guardian interface.
+# The app exposes one shared instance at `app.state.screening_cache` for TV1's Guardian writer
+# (T-31, D-095); `put` is still the internal TV3 surface, and the writer contract is K07 PENDING.
 # PENDING-NEED-CONFIRM-CONTRACT(K07): in-memory screening cache stub until TV1 confirms writes
 class InMemoryScreeningCache:
     """A 30-minute in-memory cache (contract s7); the stand-in for TV1's screening cache.
@@ -71,31 +76,61 @@ class InMemoryScreeningCache:
     Lifecycle (D-081): the TTL runs from `put` and a read never extends it; an unknown, expired
     or other-mode id returns None, so no stale or cross-mode context is ever used. Contexts are
     copied in and out so a caller cannot change what is stored under an id.
+
+    Thread-safe (T-31, X8): one lock guards `_items`, which is only ever mutated in place. Bounded:
+    at most `max_entries` live entries; the oldest are evicted first.
     """
 
-    def __init__(self, ttl: timedelta = SCREENING_TTL) -> None:
+    def __init__(
+        self, ttl: timedelta = SCREENING_TTL, max_entries: int = MAX_SCREENING_ENTRIES
+    ) -> None:
+        if ttl <= timedelta(0):
+            raise ValueError("ttl must be positive")
+        if max_entries < 1:
+            raise ValueError("max_entries must be at least 1")
         self._ttl = ttl
-        self._items: dict[str, _CacheEntry] = {}
+        self._max_entries = max_entries
+        self._lock = threading.Lock()
+        self._items: dict[str, _CacheEntry] = {}  # insertion order = oldest first
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._items)
 
     def put(self, screening_id: str, context: ClaimContext, now: datetime, *, mode: Mode) -> None:
-        # Drop expired entries on write so memory stays bounded by live entries.
-        self._items = {k: v for k, v in list(self._items.items()) if now < v.expires_at}
-        self._items[screening_id] = _CacheEntry(
+        entry = _CacheEntry(
             expires_at=now + self._ttl, mode=mode, context=context.model_copy(deep=True)
         )
+        with self._lock:
+            # Re-putting replaces the entry and makes it the newest.
+            self._items.pop(screening_id, None)
+            # The TTL is constant, so expiry follows insertion order: drop expired from the front.
+            # Correctness does not depend on this; `get` still checks expiry itself.
+            while self._items:
+                oldest_id = next(iter(self._items))
+                if now < self._items[oldest_id].expires_at:
+                    break
+                del self._items[oldest_id]
+            # Evicting a live entry is safe: its id then reads as unknown (`screening_expired`), so
+            # the verdict rests only on what the caller declared, never on the evicted context.
+            while len(self._items) >= self._max_entries:
+                del self._items[next(iter(self._items))]
+            self._items[screening_id] = entry
 
     def get(self, screening_id: str, now: datetime, *, mode: Mode) -> ClaimContext | None:
-        entry = self._items.get(screening_id)
-        if entry is None:
-            return None
-        if now >= entry.expires_at:
-            self._items.pop(screening_id, None)  # pop: a concurrent reader may have removed it
-            return None
-        if entry.mode != mode:
-            # Treated as unknown, but left in place: a request in the other mode must not be
-            # able to evict an entry that is still valid for its own mode.
-            return None
-        return entry.context.model_copy(deep=True)
+        with self._lock:
+            entry = self._items.get(screening_id)
+            if entry is None:
+                return None
+            if now >= entry.expires_at:
+                del self._items[screening_id]
+                return None
+            if entry.mode != mode:
+                # Treated as unknown, but left in place: a request in the other mode must not be
+                # able to evict an entry that is still valid for its own mode.
+                return None
+            stored = entry.context
+        return stored.model_copy(deep=True)
 
 
 def _has_text(value: str | None) -> bool:
