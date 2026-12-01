@@ -1,7 +1,7 @@
 # Contract status (copy for teammates)
 
 This is a short copy kept in sync by TV3; TV3's own tracker is the source of truth.
-Last synced: 2026-11-27 (K04 v2 proposal).
+Last synced: 2026-12-01 (K09 note).
 
 Labels:
 - **FROZEN**: agreed by the whole team; change only by a PR approved by all three members.
@@ -31,6 +31,10 @@ Labels:
 - Golden fixtures list the C-codes and reason codes a response **must include**; the real response may contain more, except the codes listed as forbidden.
 - **Live/demo isolation (T-22a, approved by TV3, D-062):** the 12 golden fixtures now send `mode: "demo"` because they rely on the synthetic seed. With `mode: "live"` (the request default) synthetic orgs, groups and the name inquiry mock are ignored: a claim such as `EVN-demo` is `unresolved` (amber, `org_not_in_registry`) and `name_inquiry.holder_type` is `unknown`. Use `mode: "demo"` with the seed. Synthetic evidence (`is_synthetic`, including `simulation`) is ignored in live mode too. `demo_data_used` is `true` when synthetic evidence, a synthetic org or group, or a name inquiry mock holder was actually used (widens contract s6, which only named simulation evidence); it is not set just because `mode` is `demo`.
 - Fixture, seed and eval account numbers are synthetic and start with `999000`; never use real account numbers.
+
+## Notes for consumers (K09)
+
+- `payment_policy=declared_accounts_only` requires at least one entry in `declared_fund_accounts`, otherwise 400 `bad_request`; `none` with an empty list stays valid (D-082).
 
 ## K04 decision table v2 (proposed, pending TV1/TV2 approval)
 

@@ -10,12 +10,15 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
+from sqlalchemy.orm import Session
 
 from fraudweave.api.errors import ApiError, ErrorCode
 from fraudweave.api.main import create_app
 from fraudweave.api.rate_limit import RateLimiter
-from fraudweave.common.contracts import GroupTrustResponse
+from fraudweave.common.contracts import GroupTrustRequest, GroupTrustResponse
 from fraudweave.config import Settings
+from fraudweave.registry.repository import get_group_trust
 from fraudweave.registry.service import GroupTrustService
 from fraudweave.storage.db import make_session_factory
 
@@ -209,6 +212,67 @@ def test_an_empty_group_is_valid_so_a_setup_can_clear_everything() -> None:
     assert service.calls[0][1].anchors == [] and service.calls[0][1].declared_fund_accounts == []
 
 
+@pytest.mark.parametrize(
+    ("policy", "accounts", "valid"),
+    [
+        ("declared_accounts_only", [], False),
+        ("declared_accounts_only", None, False),  # field omitted: defaults to empty
+        ("none", [], True),
+        ("declared_accounts_only", [{"bank": "VCB", "account_no": ACCOUNT}], True),
+    ],
+    ids=["only_empty", "only_omitted", "none_empty", "only_one_account"],
+)
+def test_declared_accounts_only_needs_at_least_one_fund_account(
+    policy: str, accounts: list[dict[str, str]] | None, valid: bool
+) -> None:
+    payload: dict[str, object] = {"payment_policy": policy, "set_by_hash": "m_teacher01"}
+    if accounts is not None:
+        payload["declared_fund_accounts"] = accounts
+
+    if valid:
+        GroupTrustRequest.model_validate(payload)
+    else:
+        with pytest.raises(ValidationError, match="at least one declared fund account"):
+            GroupTrustRequest.model_validate(payload)
+
+
+@pytest.mark.parametrize("accounts", [[], None], ids=["empty", "omitted"])
+def test_the_endpoint_rejects_declared_accounts_only_without_accounts(
+    accounts: list[dict[str, str]] | None,
+) -> None:
+    service = StubService()
+    body = {k: v for k, v in BODY.items() if k != "declared_fund_accounts"}
+    if accounts is not None:
+        body["declared_fund_accounts"] = accounts
+
+    response = _client(service).put(URL, json=body)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "bad_request"
+    assert "at least one declared fund account" in response.json()["error"]["message"]
+    assert "input" not in response.json()["error"]
+    assert service.calls == []
+    for value in (GUILD, "m_teacher01"):
+        assert value not in response.text
+
+
+@pytest.mark.parametrize(
+    ("n_anchors", "n_accounts", "status"),
+    [(20, 1, 200), (21, 1, 400), (1, 10, 200), (1, 11, 400)],
+    ids=["20_anchors", "21_anchors", "10_accounts", "11_accounts"],
+)
+def test_the_size_limits_accept_the_maximum_and_reject_one_more(
+    n_anchors: int, n_accounts: int, status: int
+) -> None:
+    body = {
+        **BODY,
+        "anchors": [{"role": "teacher", "member_hash": f"m_{n}"} for n in range(n_anchors)],
+        "declared_fund_accounts": [{"bank": "VCB", "account_no": ACCOUNT}] * n_accounts,
+    }
+
+    assert _client(StubService()).put(URL, json=body).status_code == status
+
+
 # --- account validation (real service, no database) --------------------------------------------
 
 
@@ -290,3 +354,32 @@ def test_the_endpoint_saves_and_returns_masked_data_only(
     assert body["declared_fund_accounts"][0]["account_masked"].endswith("0042")
     assert body["declared_fund_accounts"][0]["recipient_key"].startswith("rk_")
     assert ACCOUNT not in response.text
+
+
+def test_a_rejected_empty_declared_accounts_only_leaves_the_stored_trust_unchanged(
+    test_database_url: str, hmac_key: bytes, clean_db
+) -> None:
+    settings = Settings(
+        database_url=test_database_url,
+        hmac_key=hmac_key,
+        api_keys={"bot": KEY},
+        group_trust_writers=frozenset({"bot"}),
+    )
+    service = GroupTrustService(make_session_factory(clean_db), hmac_key, frozenset({"bot"}))
+    client = TestClient(
+        create_app(settings=settings, group_trust_service=service), headers={"X-API-Key": KEY}
+    )
+    assert client.put(URL, json=BODY).status_code == 200
+    with Session(clean_db) as session:
+        before = get_group_trust(session, GUILD, include_synthetic=True)
+
+    empty = {k: v for k, v in BODY.items() if k != "declared_fund_accounts"}
+    response = client.put(URL, json={**empty, "anchors": []})
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "bad_request"
+    with Session(clean_db) as session:
+        after = get_group_trust(session, GUILD, include_synthetic=True)
+    assert before is not None and after == before
+    assert after.payment_policy == "declared_accounts_only" and len(after.anchors) == 1
+    assert len(after.fund_account_keys) == 1
