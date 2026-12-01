@@ -67,3 +67,9 @@ Hoặc đặt `FW_GUARDIAN_MODEL_DIR` trỏ tới thư mục đó. Checkpoint đ
 ## Quyền riêng tư
 
 Không log và không lưu text tin nhắn, tên hiển thị, STK hay SĐT. Log chỉ có `request_id`, tier, mã mâu thuẫn và độ trễ. Cache chỉ giữ `ClaimContext`. Response chỉ chứa STK đã che, `rk_…` và link đã defang. Kết quả AI **không bao giờ** tự thành evidence (D-080(3)): `evidence_candidate` chỉ là gợi ý để mod xác nhận.
+
+### Ghi chú về F1 theo head (`evals/model/`)
+
+`v2_dev` báo lure macro-F1 0,39 và voice 0,70, trong khi `v2_merged` báo 0,91 và 0,93. Hai con số này **không mâu thuẫn**: trainer lấy trung bình macro trên **mọi nhãn**, kể cả nhãn không có mẫu nào (khi đó F1 = 0). Dev V2 không có mẫu `voice=none` và chỉ có 5/12 loại lure. Tính theo từng nhãn thì model tốt: lure 0,91–0,97 trên 5 loại có mặt; voice: speaks_as 0,96, mentions 0,95, forwards 0,90.
+
+Hệ quả cần lưu ý: **7 loại lure** (`fake_fund_or_payee_change`, `relative_or_acquaintance`, `trade_deposit_or_fake_bill`, `fake_job`, `investment`, `loan`, `other_scam`) **không có trong dev V2**, chỉ được đo trên 84 tin V1. Trong đó có loại quỹ lớp/đổi STK, đúng kịch bản demo nhóm.
