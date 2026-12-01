@@ -1,0 +1,41 @@
+{
+  "id": "s02_mention_official_link_silent",
+  "description": "Người nhắc tới ngân hàng kèm link chính chủ: im lặng (ScamShield bảng 3, dòng 2)",
+  "request": {
+    "guild_hash": "g_demo_lop5a",
+    "channel_hash": "c_demo_general",
+    "message": {
+      "text": "VCB đang có KM nè, vietcombank.com.vn/uu-dai",
+      "edited": false,
+      "qr_payloads": [],
+      "has_attachments": false
+    },
+    "sender": {
+      "sender_hash": "s_demo_member",
+      "display_name": "Thanh vien (demo)",
+      "is_anchor": false,
+      "account_age_days": 400,
+      "joined_age_days": 120
+    }
+  },
+  "response": {
+    "screening_id": null,
+    "tier": 0,
+    "risk_score": 0.0003,
+    "contradictions": [],
+    "indicators": [
+      {
+        "type": "domain",
+        "key": "vietcombank.com.vn",
+        "display": "vietcombank[.]com[.]vn"
+      }
+    ],
+    "claim_context": null,
+    "evidence_candidate": null,
+    "scam_type": null,
+    "summary_vi": null,
+    "model_version": "visobert-claimframe-visobert-v2",
+    "policy_version": "guardian-policy-0.1",
+    "latency_ms": 0
+  }
+}

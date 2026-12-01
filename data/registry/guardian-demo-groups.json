@@ -1,0 +1,10 @@
+{
+  "groups": [
+    {
+      "guild_hash": "g_demo_lop5a",
+      "payment_policy": "declared_accounts_only",
+      "synthetic": true,
+      "fund_accounts": [{"bank": "MB", "account_no": "9990000000002"}]
+    }
+  ]
+}

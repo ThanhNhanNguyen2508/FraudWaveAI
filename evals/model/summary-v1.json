@@ -1,0 +1,46 @@
+{
+  "v1_demo": {
+    "rows": 40,
+    "mean_f1": 0.9058,
+    "ner_exact_f1": 0.9014,
+    "voice_macro_f1": 0.9622,
+    "lure_macro_f1_on_positives": 0.9556,
+    "action_micro_f1": 0.8525,
+    "pressure_micro_f1": 0.8571,
+    "lure_false_positives": 0,
+    "lure_false_positive_rate": 0.0
+  },
+  "v1_hard": {
+    "rows": 44,
+    "mean_f1": 0.8432,
+    "ner_exact_f1": 0.7619,
+    "voice_macro_f1": 0.9525,
+    "lure_macro_f1_on_positives": 0.8889,
+    "action_micro_f1": 0.8571,
+    "pressure_micro_f1": 0.7556,
+    "lure_false_positives": 2,
+    "lure_false_positive_rate": 0.08
+  },
+  "v2_dev": {
+    "rows": 3633,
+    "mean_f1": 0.425,
+    "ner_exact_f1": 0.449,
+    "voice_macro_f1": 0.627,
+    "lure_macro_f1_on_positives": 0.141,
+    "action_micro_f1": 0.5375,
+    "pressure_micro_f1": 0.3705,
+    "lure_false_positives": 100,
+    "lure_false_positive_rate": 0.0979
+  },
+  "v2_merged": {
+    "rows": 3717,
+    "mean_f1": 0.5065,
+    "ner_exact_f1": 0.4558,
+    "voice_macro_f1": 0.7391,
+    "lure_macro_f1_on_positives": 0.4167,
+    "action_micro_f1": 0.5436,
+    "pressure_micro_f1": 0.3771,
+    "lure_false_positives": 102,
+    "lure_false_positive_rate": 0.096
+  }
+}
