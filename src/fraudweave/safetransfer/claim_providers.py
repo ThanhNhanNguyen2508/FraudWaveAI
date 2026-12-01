@@ -1,7 +1,7 @@
 """Claim providers (T-18): turn what the payee claims into facts the policy can use.
 
-A claim comes from `claim_context` (typed by the user, `user_declared`) or, once TV1's screening
-cache exists, from a `screening_id`. Resolving an org is exact match after `normalize_text`
+A claim comes from `claim_context` (typed by the user, `user_declared`) or from a `screening_id`
+(cached Guardian context, K07 stub). Resolving an org is exact match after `normalize_text`
 (SPEC 4.1, D-020): a claim that matches nothing is `unresolved` (amber, `org_not_in_registry`),
 never guessed. Nothing here reads message text or logs a claim.
 
@@ -47,32 +47,55 @@ NO_CLAIM = ResolvedClaim(
 
 
 class ScreeningLookup(Protocol):
-    """Reads the claim context Guardian cached under a `screening_id`."""
+    """Reads the claim context Guardian cached under a `screening_id`.
 
-    def get(self, screening_id: str, now: datetime) -> ClaimContext | None: ...
+    `mode` is required (N2, D-081): an entry cached for one mode does not exist for the other.
+    """
+
+    def get(self, screening_id: str, now: datetime, *, mode: Mode) -> ClaimContext | None: ...
 
 
-# Nothing writes to this cache outside tests yet: TV1 owns how screening_id is created.
+@dataclass(frozen=True, slots=True)
+class _CacheEntry:
+    expires_at: datetime
+    mode: Mode
+    context: ClaimContext
+
+
+# Nothing writes to this cache outside tests yet: TV1 owns how screening_id is created, and the
+# real writer is T-31 (D-086). `put` is the internal TV3 surface, not an agreed Guardian interface.
 # PENDING-NEED-CONFIRM-CONTRACT(K07): in-memory screening cache stub until TV1 confirms writes
 class InMemoryScreeningCache:
-    """A 30-minute in-memory cache (contract s7); the stand-in for TV1's screening cache."""
+    """A 30-minute in-memory cache (contract s7); the stand-in for TV1's screening cache.
+
+    Lifecycle (D-081): the TTL runs from `put` and a read never extends it; an unknown, expired
+    or other-mode id returns None, so no stale or cross-mode context is ever used. Contexts are
+    copied in and out so a caller cannot change what is stored under an id.
+    """
 
     def __init__(self, ttl: timedelta = SCREENING_TTL) -> None:
         self._ttl = ttl
-        self._items: dict[str, tuple[datetime, ClaimContext]] = {}
+        self._items: dict[str, _CacheEntry] = {}
 
-    def put(self, screening_id: str, context: ClaimContext, now: datetime) -> None:
-        self._items[screening_id] = (now + self._ttl, context)
+    def put(self, screening_id: str, context: ClaimContext, now: datetime, *, mode: Mode) -> None:
+        # Drop expired entries on write so memory stays bounded by live entries.
+        self._items = {k: v for k, v in list(self._items.items()) if now < v.expires_at}
+        self._items[screening_id] = _CacheEntry(
+            expires_at=now + self._ttl, mode=mode, context=context.model_copy(deep=True)
+        )
 
-    def get(self, screening_id: str, now: datetime) -> ClaimContext | None:
-        item = self._items.get(screening_id)
-        if item is None:
+    def get(self, screening_id: str, now: datetime, *, mode: Mode) -> ClaimContext | None:
+        entry = self._items.get(screening_id)
+        if entry is None:
             return None
-        expires_at, context = item
-        if now >= expires_at:
-            del self._items[screening_id]
+        if now >= entry.expires_at:
+            self._items.pop(screening_id, None)  # pop: a concurrent reader may have removed it
             return None
-        return context
+        if entry.mode != mode:
+            # Treated as unknown, but left in place: a request in the other mode must not be
+            # able to evict an entry that is still valid for its own mode.
+            return None
+        return entry.context.model_copy(deep=True)
 
 
 def _has_text(value: str | None) -> bool:
@@ -139,7 +162,7 @@ def resolve_claim(
     """
     expired = False
     if _has_text(screening_id):
-        cached = screening.get(screening_id.strip(), now)  # type: ignore[union-attr]
+        cached = screening.get(screening_id.strip(), now, mode=mode)  # type: ignore[union-attr]
         if cached is not None:
             return resolve_declared_claim(session, cached, mode=mode)
         expired = True

@@ -34,3 +34,10 @@ out/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Real dataset staging lives outside Git, read via FW_DATASET_STAGING (D-066, D-073)
+FraudWeave_T34_Dataset*/
+FraudWeave_T34_Dataset*.zip
+*Dataset*_Handoff*/
+*Dataset*_Handoff*.zip
+Data_staging/

@@ -1,0 +1,170 @@
+{
+  "id": "IH01",
+  "description": "Synthetic Discord identity hash vectors (guild_hash, member_hash, reporter_hash) with a public fake key. TV1/TV2: run this file in your CI against your copy of common/identity.py (K01). The IDs are fake, never real Discord IDs.",
+  "synthetic": true,
+  "hmac_key": "fixture-identity-key-public-not-a-secret-01",
+  "other_hmac_key": "fixture-identity-key-other-public-0002",
+  "formula": "msg(domain, ids...) = 'fw-id:v1:' + domain + ':' + ':'.join(canonical ids) (ASCII bytes); digest = hex(HMAC_SHA256(utf8(hmac_key), msg))[:32] (lowercase); guild_hash = 'g_' + digest('guild', guild_id); member_hash = 'm_' + digest('member', guild_id, user_id); reporter_hash = 'r_' + digest('reporter', user_id). Canonical ID: decimal ASCII matching ^[1-9][0-9]{0,19}$ and <= 18446744073709551615; hmac_key is used as-is (UTF-8 bytes), never hex-decoded.",
+  "vectors": {
+    "guild_hash": [
+      {
+        "guild_id": "1",
+        "expected": "g_7f1f3c1c524d6196e692d3692bc039c8"
+      },
+      {
+        "guild_id": "111111111111111111",
+        "expected": "g_4deaad26bf9a8039fa40fc48d7a4fd7c"
+      },
+      {
+        "guild_id": "18446744073709551615",
+        "expected": "g_0f1d77cd00caa1b35d3c3fc3d95e4595"
+      }
+    ],
+    "member_hash": [
+      {
+        "guild_id": "1",
+        "user_id": "1",
+        "expected": "m_0bc98830760bcd949037d3da835e3bf1"
+      },
+      {
+        "guild_id": "111111111111111111",
+        "user_id": "222222222222222222",
+        "expected": "m_6928c815ed1d4f1168c692fe438ab66e"
+      },
+      {
+        "guild_id": "18446744073709551615",
+        "user_id": "18446744073709551615",
+        "expected": "m_efd3148ec61af18890ad6abdeb5859be"
+      },
+      {
+        "guild_id": "333333333333333333",
+        "user_id": "111111111111111111",
+        "expected": "m_c05544392cfc1c0857821f0636e89586"
+      }
+    ],
+    "reporter_hash": [
+      {
+        "user_id": "1",
+        "expected": "r_065a22a9062f06ab86c0cba245e97408"
+      },
+      {
+        "user_id": "222222222222222222",
+        "expected": "r_5a2d20c5b76a87268698a006e056506e"
+      },
+      {
+        "user_id": "18446744073709551615",
+        "expected": "r_b2000047e634b6625d992eed68d60321"
+      }
+    ]
+  },
+  "must_equal": [
+    {
+      "id": "a",
+      "description": "Same user in the same guild, called twice, gives the same member_hash.",
+      "calls": [
+        {
+          "fn": "member_hash",
+          "guild_id": "111111111111111111",
+          "user_id": "222222222222222222"
+        },
+        {
+          "fn": "member_hash",
+          "guild_id": "111111111111111111",
+          "user_id": "222222222222222222"
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "description": "reporter_hash has no guild parameter, so a report from any guild is this same call and gives the same reporter_hash.",
+      "calls": [
+        {
+          "fn": "reporter_hash",
+          "user_id": "222222222222222222"
+        },
+        {
+          "fn": "reporter_hash",
+          "user_id": "222222222222222222"
+        }
+      ]
+    }
+  ],
+  "must_differ": [
+    {
+      "id": "a",
+      "description": "Same user in two guilds gives different member_hash.",
+      "calls": [
+        {
+          "fn": "member_hash",
+          "guild_id": "111111111111111111",
+          "user_id": "333333333333333333"
+        },
+        {
+          "fn": "member_hash",
+          "guild_id": "222222222222222222",
+          "user_id": "333333333333333333"
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "description": "guild_hash(N) and reporter_hash(N) have different digests (domain separation).",
+      "calls": [
+        {
+          "fn": "guild_hash",
+          "guild_id": "111111111111111111"
+        },
+        {
+          "fn": "reporter_hash",
+          "user_id": "111111111111111111"
+        }
+      ],
+      "compare": "digest"
+    },
+    {
+      "id": "c",
+      "description": "member_hash(A, B) differs from member_hash(B, A).",
+      "calls": [
+        {
+          "fn": "member_hash",
+          "guild_id": "111111111111111111",
+          "user_id": "222222222222222222"
+        },
+        {
+          "fn": "member_hash",
+          "guild_id": "222222222222222222",
+          "user_id": "111111111111111111"
+        }
+      ]
+    },
+    {
+      "id": "d",
+      "description": "The same input under a different key gives a different hash.",
+      "calls": [
+        {
+          "fn": "member_hash",
+          "guild_id": "111111111111111111",
+          "user_id": "222222222222222222"
+        },
+        {
+          "fn": "member_hash",
+          "guild_id": "111111111111111111",
+          "user_id": "222222222222222222",
+          "key": "other_hmac_key"
+        }
+      ]
+    }
+  ],
+  "invalid_ids": [
+    "0",
+    "-1",
+    "012",
+    " 12",
+    "12 ",
+    "+12",
+    "\uff11\uff12",
+    "",
+    "18446744073709551616",
+    "123456789012345678901"
+  ]
+}
