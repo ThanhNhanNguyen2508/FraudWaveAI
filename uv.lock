@@ -258,7 +258,7 @@ wheels = [
 [[package]]
 name = "fraudweave"
 version = "0.1.0"
-source = { git = "https://github.com/ThanhNhanNguyen2508/FraudWaveAI-Momo?branch=main#69eaa9e36b3c00b0a4b3f870cbb7898fc26f9f24" }
+source = { git = "https://github.com/ThanhNhanNguyen2508/FraudWaveAI?branch=main#69eaa9e36b3c00b0a4b3f870cbb7898fc26f9f24" }
 dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
@@ -300,7 +300,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
-    { name = "fraudweave", git = "https://github.com/ThanhNhanNguyen2508/FraudWaveAI-Momo?branch=main" },
+    { name = "fraudweave", git = "https://github.com/ThanhNhanNguyen2508/FraudWaveAI?branch=main" },
     { name = "protobuf", marker = "extra == 'model'", specifier = ">=4" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "safetensors", marker = "extra == 'model'", specifier = ">=0.4" },

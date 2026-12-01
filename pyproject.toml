@@ -32,7 +32,7 @@ dev = [
 default-groups = ["dev"]
 
 [tool.uv.sources]
-fraudweave = { git = "https://github.com/ThanhNhanNguyen2508/FraudWaveAI-Momo", branch = "main" }
+fraudweave = { git = "https://github.com/ThanhNhanNguyen2508/FraudWaveAI", branch = "main" }
 torch = { index = "pytorch-cpu" }
 
 [[tool.uv.index]]
