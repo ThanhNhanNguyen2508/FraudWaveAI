@@ -10,7 +10,7 @@ Labels:
 
 | ID | Item | Status | Confirm with | Where in code |
 | --- | --- | --- | --- | --- |
-| K01 | Account/bank normalisation, `recipient_key` formula | DRAFT-TV3 | TV1 (imports `fw_common`) | planned `common/normalize.py`, `hashing.py` |
+| K01 | Account/bank normalisation, `recipient_key` formula | DRAFT-TV3 | TV1 (imports `fw_common`) | `common/normalize.py`, `common/hashing.py`; Discord identity hashes: `common/identity.py`, fixture IH01, key `FW_IDENTITY_HMAC_KEY` |
 | K02 | VietQR parse/encode/decode + `POST /v1/qr/decode` | DRAFT-TV3 | TV2 (image upload format) | `common/vietqr/` (parse, encode, decode_image), `api/routers/qr.py` (multipart upload, one `image` field) |
 | K03 | `POST /v1/transfer-risk` request/response | DRAFT-TV3 | TV2 (fields the UI shows) | `common/contracts.py`; golden cases in `fixtures/transfer/` |
 | K04 | Decision table red/amber/grey/green | DRAFT-TV3 (**v2 proposed**, pending team approval) | Whole team | planned `safetransfer/policy.py`; see K04 notes below |
