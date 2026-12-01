@@ -2,8 +2,12 @@
 
 Rules, all enforced here so no router or caller can skip them:
 - the caller says where evidence came from (`source`); the server sets the status (`status_for`);
+- the server decides the origin (D-088): evidence is synthetic when the source is `simulation` or
+  the recipient account is in the synthetic `999000` range (manual entry or VietQR); the client
+  cannot declare it. `curated_feed` / `public_warning` on a synthetic account are refused;
 - dedup key is `(indicator_key, scam_type)`: a repeat report merges into the existing row, but
-  synthetic (simulation or seed) and real evidence never merge, in either direction (D-062);
+  synthetic (simulation, seed, synthetic range) and real evidence never merge, in either
+  direction (D-062, D-088); a `simulation` report only merges with a `simulation` row;
 - a merge refreshes `last_seen`, counts a new distinct reporter and can only raise the status
   (unverified -> verified). `retracted` is admin-only, so a merge never revives or changes it;
 - `expires_at` follows the status (verified 180 days, unverified 30 days and extended by a new
@@ -39,6 +43,7 @@ from fraudweave.common.contracts import (
     RecipientInput,
 )
 from fraudweave.common.normalize import InvalidRecipientError, normalize_account_number
+from fraudweave.common.vietqr.parse import vietqr_account_number
 from fraudweave.evidence.lifecycle import expires_at
 from fraudweave.safetransfer.service import (
     Clock,
@@ -116,6 +121,21 @@ def _check_synthetic_account(recipient: RecipientInput) -> None:
         )
 
 
+def _recipient_is_synthetic(recipient: RecipientInput) -> bool:
+    """True when the recipient account is in the synthetic range (D-088).
+
+    Call only after `normalize_recipient` succeeded, so the input is known to be valid. The raw
+    account number stays in memory.
+    """
+    # A QR payload is parsed a second time on purpose: NormalizedRecipient never carries the raw
+    # account number (only key and masked form), so the prefix can only be read from the payload.
+    if recipient.vietqr_payload:
+        account = vietqr_account_number(recipient.vietqr_payload)
+    else:
+        account = normalize_account_number(recipient.account_no or "")
+    return account.startswith(SYNTHETIC_ACCOUNT_PREFIX)
+
+
 @dataclass(frozen=True, slots=True)
 class IngestResult:
     response: EvidenceCreateResponse
@@ -152,11 +172,25 @@ class EvidenceIngestionService:
         if request.source == "simulation":
             _check_synthetic_account(recipient_input)
         recipient = normalize_recipient(recipient_input, self._hmac_key)
+        origin_synthetic = request.source == "simulation" or _recipient_is_synthetic(
+            recipient_input
+        )
+        if origin_synthetic and request.source in ("curated_feed", "public_warning"):
+            raise ApiError(
+                400,
+                ErrorCode.BAD_REQUEST,
+                "This evidence source cannot describe a synthetic account",
+            )
         now = self._clock()
         try:
             with self._sessions() as session:
                 result = self._ingest_in_session(
-                    session, request, recipient.recipient_key, recipient.account_masked, now
+                    session,
+                    request,
+                    recipient.recipient_key,
+                    recipient.account_masked,
+                    now,
+                    origin_synthetic,
                 )
                 session.commit()
         except SQLAlchemyError as exc:
@@ -187,18 +221,19 @@ class EvidenceIngestionService:
         key: str,
         masked: str,
         now: datetime,
+        origin_synthetic: bool,
     ) -> IngestResult:
         status = status_for(request.source)
         existing = self._locked_row(session, key, request.scam_type)
         if existing is None:
-            inserted = self._insert(session, request, key, masked, status, now)
+            inserted = self._insert(session, request, key, masked, status, now, origin_synthetic)
             if inserted is not None:
                 return IngestResult(self._respond(session, inserted, merged=False), created=True)
             # lost a race with another writer: the row exists now, so merge into it
             existing = self._locked_row(session, key, request.scam_type)
             if existing is None:  # pragma: no cover - the conflicting row was deleted meanwhile
                 raise ApiError(503, ErrorCode.INTERNAL_ERROR, "Evidence storage is unavailable")
-        self._merge(session, existing, request, status, now)
+        self._merge(session, existing, request, status, now, origin_synthetic=origin_synthetic)
         return IngestResult(self._respond(session, existing, merged=True), created=False)
 
     @staticmethod
@@ -220,6 +255,7 @@ class EvidenceIngestionService:
         masked: str,
         status: EvidenceStatus,
         now: datetime,
+        origin_synthetic: bool,
     ) -> Evidence | None:
         statement = (
             pg_insert(Evidence)
@@ -235,7 +271,7 @@ class EvidenceIngestionService:
                 first_seen=now,
                 last_seen=now,
                 expires_at=expires_at(status, now),
-                is_synthetic=request.source == "simulation",
+                is_synthetic=origin_synthetic,
             )
             .on_conflict_do_nothing(constraint="uq_evidence_dedup")
             .returning(Evidence.evidence_id)
@@ -257,12 +293,15 @@ class EvidenceIngestionService:
         request: EvidenceCreateRequest,
         status: EvidenceStatus,
         now: datetime,
+        *,
+        origin_synthetic: bool,
     ) -> None:
         # Synthetic and real evidence are never merged, in either direction and whatever the row's
         # status (also retracted or expired rows, and the lost-race path, which all come here
-        # first): live lookups ignore synthetic rows (D-062), so a mix would hide a real report
-        # inside a synthetic row, or turn a synthetic row real. The row is left untouched.
-        if row.is_synthetic != (request.source == "simulation"):
+        # first). Origin is the server-decided one (D-088). Live lookups ignore synthetic rows
+        # (D-062), so a mix would hide a real report inside a synthetic row, or turn a synthetic
+        # row real. The row is left untouched.
+        if row.is_synthetic != origin_synthetic:
             raise ApiError(
                 400, ErrorCode.BAD_REQUEST, "Synthetic and real evidence cannot be merged"
             )

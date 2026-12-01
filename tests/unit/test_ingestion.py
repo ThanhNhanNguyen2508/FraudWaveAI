@@ -38,18 +38,22 @@ from fraudweave.storage.db import make_session_factory
 from fraudweave.storage.models import Evidence, EvidenceReporter
 
 NOW = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
-ACCOUNT = "9990000000042"  # synthetic range
-OTHER_ACCOUNT = "9990000000043"
+ACCOUNT = "9991000000042"  # real range (D-088: only 999000... is synthetic; test DB only)
+OTHER_ACCOUNT = "9991000000043"
+SYN_ACCOUNT = "9990000000042"  # synthetic range: the server marks its evidence synthetic
+SYN_OTHER = "9990000000043"
 R1, R2 = "r_aaaaaaaa01", "r_aaaaaaaa02"
 
 
 def _request(
     source: str = "mod_confirmed",
     *,
-    account: str = ACCOUNT,
+    account: str | None = None,
     scam_type: str = "impersonation_role",
     **fields,
 ) -> EvidenceCreateRequest:
+    if account is None:  # simulation evidence may only describe a synthetic account
+        account = SYN_ACCOUNT if source == "simulation" else ACCOUNT
     return EvidenceCreateRequest(
         indicator_input=IndicatorInput(recipient=RecipientInput(bank="VCB", account_no=account)),
         scam_type=scam_type,  # type: ignore[arg-type]
@@ -196,7 +200,7 @@ def test_a_user_report_is_unverified_and_a_simulation_is_flagged(
     service = _service(clean_db, hmac_key)
 
     report = service.ingest(_request("user_report"), "req_1").response
-    simulated = service.ingest(_request("simulation", account=OTHER_ACCOUNT), "req_2").response
+    simulated = service.ingest(_request("simulation", account=SYN_OTHER), "req_2").response
 
     assert (report.status, simulated.status) == ("unverified", "simulation")
     by_status = {r.status: r for r in _rows(clean_db)}
@@ -282,18 +286,26 @@ def test_a_retracted_row_is_not_revived_or_changed_by_a_new_report(
     assert row.status == "retracted"
 
 
-def test_simulation_and_real_reports_are_never_mixed(clean_db: Engine, hmac_key: bytes) -> None:
+def test_simulation_rows_only_take_simulation_reports_and_need_a_synthetic_account(
+    clean_db: Engine, hmac_key: bytes
+) -> None:
+    # D-088: a synthetic account is always synthetic, so real and simulation evidence can no
+    # longer share an account; each 400 below comes from its own guard.
     service = _service(clean_db, hmac_key)
     service.ingest(_request("simulation"), "req_1")
 
     with pytest.raises(ApiError) as real_on_simulation:
-        service.ingest(_request("user_report"), "req_2")
+        service.ingest(_request("user_report", account=SYN_ACCOUNT), "req_2")
     service.ingest(_request("user_report", account=OTHER_ACCOUNT), "req_3")
     with pytest.raises(ApiError) as simulation_on_real:
         service.ingest(_request("simulation", account=OTHER_ACCOUNT), "req_4")
 
     assert real_on_simulation.value.status_code == 400
+    assert real_on_simulation.value.message == "Simulation evidence cannot merge with other rows"
     assert simulation_on_real.value.status_code == 400
+    assert (
+        simulation_on_real.value.message == "Simulation evidence needs a synthetic account number"
+    )
     assert {r.status for r in _rows(clean_db)} == {"simulation", "unverified"}
 
 
@@ -410,7 +422,7 @@ def test_simulation_counts_only_in_demo_mode_and_sets_demo_data_used(
     clean_db: Engine, hmac_key: bytes
 ) -> None:
     _service(clean_db, hmac_key).ingest(_request("simulation"), "req_1")
-    key = recipient_key("970436", ACCOUNT, hmac_key)
+    key = recipient_key("970436", SYN_ACCOUNT, hmac_key)
 
     with Session(clean_db) as session:
         live = lookup_account_evidence(session, key, mode="live", now=NOW)
@@ -544,7 +556,7 @@ def test_user_report_needs_no_grant_and_cannot_create_verified_evidence(hmac_key
     [
         RecipientInput(bank="VCB", account_no="1234567890"),  # looks real
         RecipientInput(bank="VCB", account_no="9990010000001"),  # next to the range, not in it
-        RecipientInput(vietqr_payload=encode_vietqr("970436", ACCOUNT, amount=None, memo=None)),
+        RecipientInput(vietqr_payload=encode_vietqr("970436", SYN_ACCOUNT, amount=None, memo=None)),
     ],
     ids=["real_looking", "outside_range", "qr_payload"],
 )
@@ -770,8 +782,9 @@ def _add_row(
     synthetic: bool,
     status: str = "verified",
     expires: datetime | None = None,
-    account: str = ACCOUNT,
+    account: str | None = None,
 ) -> None:
+    account = account or (SYN_ACCOUNT if status == "simulation" else ACCOUNT)
     source = "simulation" if status == "simulation" else "mod_confirmed"
     with Session(engine) as session, session.begin():
         session.add(
@@ -792,48 +805,96 @@ def _add_row(
         )
 
 
+def _account_for(source: str) -> str:
+    return SYN_ACCOUNT if source == "simulation" else ACCOUNT
+
+
 def _snapshot(engine: Engine) -> list:
     with Session(engine) as session:
         reporters = session.scalar(select(func.count()).select_from(EvidenceReporter))
     return [tuple(getattr(r, c) for c in _COLUMNS) for r in _rows(engine)] + [reporters]
 
 
-# (row is synthetic, row status, report source): the report must be refused
+# (row is synthetic, row status, report source, origin the server decided for the report):
+# the report must be refused
 REFUSED = [
-    (True, "verified", "mod_confirmed"),
-    (True, "unverified", "user_report"),
-    (True, "simulation", "user_report"),
-    (True, "retracted", "mod_confirmed"),
-    (False, "verified", "simulation"),
-    (False, "unverified", "simulation"),
-    (False, "retracted", "simulation"),
-    (True, "verified", "simulation"),  # a seed row is synthetic but not a simulation row
-    (True, "unverified", "simulation"),
+    (True, "verified", "mod_confirmed", False),
+    (True, "unverified", "user_report", False),
+    (True, "simulation", "user_report", False),
+    (True, "retracted", "mod_confirmed", False),
+    (False, "verified", "simulation", True),
+    (False, "unverified", "simulation", True),
+    (False, "retracted", "simulation", True),
+    (True, "verified", "simulation", True),  # a seed row is synthetic but not a simulation row
+    (True, "unverified", "simulation", True),
+    (False, "unverified", "user_report", True),  # D-088: user_report on a synthetic account
 ]
-# (row is synthetic, row status, report source): same kind and retracted, a silent no-op
-NO_OP = [(False, "retracted", "user_report"), (True, "retracted", "simulation")]
+# (row is synthetic, row status, report source, origin): same kind and retracted, a silent no-op
+NO_OP = [
+    (False, "retracted", "user_report", False),
+    (True, "retracted", "simulation", True),
+]
 
 
-@pytest.mark.parametrize(("synthetic_row", "row_status", "source"), REFUSED)
+@pytest.mark.parametrize(("synthetic_row", "row_status", "source", "origin"), REFUSED)
 def test_the_kind_check_refuses_every_mix_and_needs_no_database(
-    synthetic_row: bool, row_status: str, source: str
+    synthetic_row: bool, row_status: str, source: str, origin: bool
 ) -> None:
     row = SimpleNamespace(is_synthetic=synthetic_row, status=row_status)
 
     # no session is needed: the refusal comes before any database use
     with pytest.raises(ApiError) as error:
-        EvidenceIngestionService._merge(None, row, _request(source), status_for(source), NOW)  # type: ignore[arg-type]
+        EvidenceIngestionService._merge(
+            None,  # type: ignore[arg-type]
+            row,
+            _request(source),
+            status_for(source),
+            NOW,
+            origin_synthetic=origin,
+        )
 
     assert error.value.status_code == 400
 
 
-@pytest.mark.parametrize(("synthetic_row", "row_status", "source"), NO_OP)
+def test_a_user_report_on_a_synthetic_unverified_row_is_not_refused_and_needs_no_database() -> None:
+    row = SimpleNamespace(
+        is_synthetic=True,
+        status="unverified",
+        source="user_report",
+        source_url=None,
+        distinct_reporters=0,
+        expires_at=NOW + UNVERIFIED_TTL,
+        first_seen=NOW,
+        last_seen=NOW,
+    )
+    session = SimpleNamespace(flush=lambda: None)
+
+    EvidenceIngestionService._merge(
+        session,  # type: ignore[arg-type]
+        row,  # type: ignore[arg-type]
+        _request("user_report", account=SYN_ACCOUNT),
+        status_for("user_report"),
+        NOW,
+        origin_synthetic=True,
+    )
+
+    assert row.is_synthetic is True and row.status == "unverified"
+
+
+@pytest.mark.parametrize(("synthetic_row", "row_status", "source", "origin"), NO_OP)
 def test_a_retracted_row_of_the_same_kind_stays_a_no_op_and_needs_no_database(
-    synthetic_row: bool, row_status: str, source: str
+    synthetic_row: bool, row_status: str, source: str, origin: bool
 ) -> None:
     row = SimpleNamespace(is_synthetic=synthetic_row, status=row_status)
 
-    result = EvidenceIngestionService._merge(None, row, _request(source), status_for(source), NOW)  # type: ignore[arg-type]
+    result = EvidenceIngestionService._merge(
+        None,  # type: ignore[arg-type]
+        row,
+        _request(source),
+        status_for(source),
+        NOW,
+        origin_synthetic=origin,
+    )
 
     assert result is None
 
@@ -856,7 +917,7 @@ def test_a_real_report_is_rejected_on_a_synthetic_row_and_changes_nothing(
 def test_a_simulation_report_is_rejected_on_a_real_row_and_changes_nothing(
     clean_db: Engine, hmac_key: bytes, row_status: str
 ) -> None:
-    _add_row(clean_db, hmac_key, synthetic=False, status=row_status)
+    _add_row(clean_db, hmac_key, synthetic=False, status=row_status, account=SYN_ACCOUNT)
     before = _snapshot(clean_db)
 
     with pytest.raises(ApiError) as error:
@@ -870,7 +931,9 @@ def test_a_simulation_report_is_rejected_on_a_real_row_and_changes_nothing(
 def test_an_expired_row_cannot_change_kind_through_a_fresh_start(
     clean_db: Engine, hmac_key: bytes, synthetic_row: bool, source: str
 ) -> None:
-    _add_row(clean_db, hmac_key, synthetic=synthetic_row, expires=NOW)  # expired at NOW
+    _add_row(
+        clean_db, hmac_key, synthetic=synthetic_row, expires=NOW, account=_account_for(source)
+    )  # expired at NOW
     before = _snapshot(clean_db)
 
     with pytest.raises(ApiError) as error:
@@ -884,7 +947,13 @@ def test_an_expired_row_cannot_change_kind_through_a_fresh_start(
 def test_a_retracted_row_also_rejects_the_other_kind(
     clean_db: Engine, hmac_key: bytes, synthetic_row: bool, source: str
 ) -> None:
-    _add_row(clean_db, hmac_key, synthetic=synthetic_row, status="retracted")
+    _add_row(
+        clean_db,
+        hmac_key,
+        synthetic=synthetic_row,
+        status="retracted",
+        account=_account_for(source),
+    )
     before = _snapshot(clean_db)
 
     with pytest.raises(ApiError) as error:
@@ -902,7 +971,7 @@ def test_losing_the_insert_race_to_the_other_kind_is_rejected_too(
     synthetic_row: bool,
     source: str,
 ) -> None:
-    _add_row(clean_db, hmac_key, synthetic=synthetic_row)
+    _add_row(clean_db, hmac_key, synthetic=synthetic_row, account=_account_for(source))
     before = _snapshot(clean_db)
     lost_races = _hide_the_row_on_first_lookup(monkeypatch)
 
@@ -932,7 +1001,14 @@ def test_a_synthetic_row_still_merges_with_a_synthetic_report(
 def test_a_simulation_report_on_a_synthetic_seed_row_is_a_400_not_a_crash(
     clean_db: Engine, hmac_key: bytes, row: dict, expired: bool
 ) -> None:
-    _add_row(clean_db, hmac_key, synthetic=True, expires=NOW if expired else None, **row)
+    _add_row(
+        clean_db,
+        hmac_key,
+        synthetic=True,
+        expires=NOW if expired else None,
+        account=SYN_ACCOUNT,
+        **row,
+    )
     before = _snapshot(clean_db)
 
     with pytest.raises(ApiError) as error:
