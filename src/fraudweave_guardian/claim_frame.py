@@ -26,6 +26,12 @@ MULTILABEL_THRESHOLD = 0.5
 MODEL_DIR_ENV = "FW_GUARDIAN_MODEL_DIR"
 THREADS_ENV = "FW_GUARDIAN_TORCH_THREADS"
 DEFAULT_MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "visobert-v2"
+# Public checkpoint on Hugging Face, pinned to one commit so every machine gets the same weights.
+MODEL_REPO_ENV = "FW_GUARDIAN_MODEL_REPO"
+MODEL_REVISION_ENV = "FW_GUARDIAN_MODEL_REVISION"
+AUTO_DOWNLOAD_ENV = "FW_GUARDIAN_MODEL_DOWNLOAD"  # "0" disables the automatic download
+DEFAULT_MODEL_REPO = "danny2507/visobert-claimframe-v2"
+DEFAULT_MODEL_REVISION = "9beb46f82f5ec3bb63503d9c41d4e02b276c97fd"
 _PARTS = re.compile(r"\w+(?:[̀-ͯ]+\w*)*|[^\w\s]")
 
 
@@ -130,14 +136,39 @@ def model_dir_from_env(environ: dict[str, str] | None = None) -> Path:
     return Path(raw) if raw else DEFAULT_MODEL_DIR
 
 
+def download_checkpoint(target: Path, environ: dict[str, str] | None = None) -> Path:
+    """Download the pinned checkpoint from Hugging Face into `target` (about 390 MB)."""
+    env = os.environ if environ is None else environ
+    try:
+        from huggingface_hub import snapshot_download
+    except ImportError as error:
+        raise ModelUnavailableError("huggingface_hub is not installed") from error
+    try:
+        snapshot_download(
+            repo_id=env.get(MODEL_REPO_ENV, "").strip() or DEFAULT_MODEL_REPO,
+            revision=env.get(MODEL_REVISION_ENV, "").strip() or DEFAULT_MODEL_REVISION,
+            local_dir=target,
+            allow_patterns=["*.safetensors", "*.json", "tokenizer/*", "encoder/*"],
+        )
+    except Exception as error:  # network, auth, missing revision: all mean "no model"
+        raise ModelUnavailableError("Claim Frame checkpoint could not be downloaded") from error
+    return target
+
+
 class TorchClaimFramePredictor:
     """Loads the checkpoint once (lazily) and runs CPU/GPU inference under a lock."""
 
-    def __init__(self, checkpoint: Path, device: str = "cpu") -> None:
+    def __init__(
+        self, checkpoint: Path, device: str = "cpu", *, auto_download: bool | None = None
+    ) -> None:
+        if auto_download is None:
+            auto_download = os.environ.get(AUTO_DOWNLOAD_ENV, "1").strip() != "0"
         self._checkpoint = Path(checkpoint)
         self._device_name = device
         self._lock = threading.Lock()
         self._loaded: dict[str, Any] | None = None
+        if not (self._checkpoint / "labels.json").exists() and auto_download:
+            download_checkpoint(self._checkpoint)
         meta = self._read_labels()
         self.model_version = f"visobert-claimframe-{self._checkpoint.name}"
         self._max_length = int(meta["max_length"])

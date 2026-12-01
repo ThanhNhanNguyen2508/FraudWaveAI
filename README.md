@@ -50,13 +50,13 @@ Không có DB thì đặt `FW_GUARDIAN_REGISTRY=data/registry/guardian-demo-orgs
 
 ## Model
 
-Trọng số nặng 388 MB nên **không nằm trong git**. Giải nén `visobert-v2-trained.zip` để có:
+Checkpoint public trên Hugging Face: **[danny2507/visobert-claimframe-v2](https://huggingface.co/danny2507/visobert-claimframe-v2)** (388 MB, không nằm trong git). Code ghim theo commit `9beb46f`. Lần chạy đầu sẽ **tự tải** về `models/visobert-v2` (hoặc thư mục `FW_GUARDIAN_MODEL_DIR`). Muốn tải trước:
 
-```
-models/visobert-v2/{claim-frame.safetensors, labels.json, encoder/, tokenizer/}
+```powershell
+uv run python scripts/download_model.py
 ```
 
-Hoặc đặt `FW_GUARDIAN_MODEL_DIR` trỏ tới thư mục đó. Checkpoint được lưu bằng transformers 4.57, nên dự án ghim `transformers<5` (bản 5.x không đọc được tokenizer này).
+Tắt tự tải bằng `FW_GUARDIAN_MODEL_DOWNLOAD=0`. Đổi repo/bản model bằng `FW_GUARDIAN_MODEL_REPO` và `FW_GUARDIAN_MODEL_REVISION`. Checkpoint được lưu bằng transformers 4.57, nên dự án ghim `transformers<5`.
 
 ## Tài liệu
 

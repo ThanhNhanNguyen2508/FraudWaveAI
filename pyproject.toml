@@ -19,6 +19,7 @@ model = [
     "safetensors>=0.4",
     "sentencepiece>=0.2",
     "protobuf>=4",
+    "huggingface_hub>=0.24",  # downloads the checkpoint (danny2507/visobert-claimframe-v2)
 ]
 
 [dependency-groups]

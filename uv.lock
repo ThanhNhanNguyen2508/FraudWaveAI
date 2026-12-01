@@ -282,6 +282,7 @@ dependencies = [
 
 [package.optional-dependencies]
 model = [
+    { name = "huggingface-hub" },
     { name = "protobuf" },
     { name = "safetensors" },
     { name = "sentencepiece" },
@@ -301,6 +302,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "fraudweave", git = "https://github.com/ThanhNhanNguyen2508/FraudWaveAI?branch=main" },
+    { name = "huggingface-hub", marker = "extra == 'model'", specifier = ">=0.24" },
     { name = "protobuf", marker = "extra == 'model'", specifier = ">=4" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "safetensors", marker = "extra == 'model'", specifier = ">=0.4" },
