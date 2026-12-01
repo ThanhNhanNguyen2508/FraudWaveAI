@@ -4,7 +4,9 @@ Most tests use a stub service so they need no database; the last one takes the `
 fixture (Postgres) and is skipped without FW_TEST_DATABASE_URL.
 """
 
+import json
 import logging
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -20,7 +22,7 @@ from fraudweave.storage.db import make_session_factory
 
 KEY = "test-only-api-key-0123456789"
 LOADER_KEY = "test-only-loader-key-9876543210"
-ACCOUNT = "9990000000042"
+ACCOUNT = "9991000000042"
 BODY = {
     "indicator_input": {"recipient": {"bank": "VCB", "account_no": ACCOUNT}},
     "scam_type": "impersonation_role",
@@ -214,6 +216,54 @@ def test_the_endpoint_creates_then_merges_on_postgres(
     assert (first.status_code, second.status_code) == (201, 200)
     assert second.json()["evidence_id"] == first.json()["evidence_id"]
     assert second.json()["distinct_reporters"] == 2
+
+
+# --- reporter_hash values from the identity fixture (IH01) ------------------------------------
+
+IH01 = Path(__file__).resolve().parents[2] / "contracts" / "fixtures" / "identity"
+IH01_REPORTERS = [
+    v["expected"]
+    for v in json.loads((IH01 / "ih01_identity_vectors.json").read_text(encoding="utf-8"))[
+        "vectors"
+    ]["reporter_hash"]
+]
+
+
+def test_ih01_reporter_hashes_are_distinct_r_values() -> None:
+    assert len(set(IH01_REPORTERS)) >= 2
+    assert all(h.startswith("r_") for h in IH01_REPORTERS)
+
+
+@pytest.mark.parametrize("reporter", IH01_REPORTERS)
+def test_an_ih01_reporter_hash_is_accepted_and_reaches_the_service(reporter: str) -> None:
+    service = StubService()
+
+    response = _client(service).post("/v1/evidence", json={**BODY, "reporter_hash": reporter})
+
+    assert response.status_code == 201
+    assert service.calls[0][0].reporter_hash == reporter
+
+
+def test_two_ih01_reporters_count_as_two_and_a_repeat_does_not_on_postgres(
+    test_database_url: str, hmac_key: bytes, clean_db
+) -> None:
+    first_reporter, second_reporter = IH01_REPORTERS[:2]
+    settings = Settings(database_url=test_database_url, hmac_key=hmac_key, api_keys={"bot": KEY})
+    app = create_app(
+        settings=settings,
+        evidence_service=EvidenceIngestionService(make_session_factory(clean_db), hmac_key, {}),
+    )
+    client = TestClient(app, headers={"X-API-Key": KEY})
+    body = {**BODY, "source": "user_report"}  # real-range account, open to every client
+
+    first = client.post("/v1/evidence", json={**body, "reporter_hash": first_reporter})
+    second = client.post("/v1/evidence", json={**body, "reporter_hash": second_reporter})
+    again = client.post("/v1/evidence", json={**body, "reporter_hash": first_reporter})
+
+    assert first.status_code == 201
+    assert (second.status_code, second.json()["merged"]) == (200, True)
+    assert second.json()["distinct_reporters"] == 2
+    assert again.json()["distinct_reporters"] == 2
 
 
 # --- source authorization and client identity ---------------------------------------------------

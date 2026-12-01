@@ -215,3 +215,206 @@ def adversarial_png() -> bytes:
     buffer = io.BytesIO()
     canvas.save(buffer, "PNG")
     return buffer.getvalue()
+
+
+def _raw_vietqr(bank_bin: str, account_no: str) -> str:
+    # Built by hand (not encode_vietqr) so unsupported BINs and invalid accounts can be encoded.
+    from fraudweave.common.vietqr.crc import append_crc
+    from fraudweave.common.vietqr.tlv import encode_tlv
+
+    beneficiary = encode_tlv([("00", bank_bin), ("01", account_no)])
+    template = encode_tlv([("00", "A000000727"), ("01", beneficiary), ("02", "QRIBFTTA")])
+    body = encode_tlv([("00", "01"), ("01", "11"), ("38", template), ("53", "704"), ("58", "VN")])
+    return append_crc(body)
+
+
+# Synthetic stand-in for the T-34 handoff (D-073): same file layout, synthetic accounts only.
+# (record_id, org_id, curation_class, bank label, BIN, account, source_id)
+SYNTHETIC_HANDOFF_RECORDS = (
+    ("S-01", "org_a", "standard_scoped_candidate", "VCB", "970436", "9990003000001", "SRC-A"),
+    ("S-02", "org_a", "restricted_campaign", "BIDV", "970418", "9990003000002", "SRC-A"),
+    ("S-03", "org_b", "standard_scoped_candidate", "ACB", "970416", "0999000300003", "SRC-B"),
+    ("S-04", "org_c", "standard_scoped_candidate", "HDBANK", "970437", "9990003000004", "SRC-C"),
+    ("S-05", "org_c", "restricted_campaign", "MB", "970422", "9990", "SRC-C"),
+    ("S-06", "org_d", "excluded_known_campaign_end", "VCB", "970436", "9990003000006", "SRC-C"),
+)
+SYNTHETIC_HANDOFF_SOURCES = {
+    "SRC-A": ("https://org-a.example.invalid/donate", "official_web"),
+    "SRC-B": ("https://mirror.example.invalid/doc.pdf", "official_document_mirror"),
+    "SRC-C": ("https://org-c.example.invalid/pay", "official_organization_website"),
+}
+
+
+def _handoff_content(qr_png: Callable[[str], bytes], prefix: str = "999000") -> dict[str, object]:
+    records, pngs = [], {}
+    for (
+        record_id,
+        org_id,
+        curation,
+        bank,
+        bank_bin,
+        account,
+        source_id,
+    ) in SYNTHETIC_HANDOFF_RECORDS:
+        account = account.replace("999000", prefix, 1)
+        payload = _raw_vietqr(bank_bin, account)
+        pngs[f"qr_fixtures/{record_id}.png"] = qr_png(payload)
+        excluded = curation.startswith("excluded")
+        records.append(
+            {
+                "record_id": record_id,
+                "org_id": org_id,
+                "source_id": source_id,
+                "organization": org_id,
+                "category": "charity",
+                "account_holder_published": org_id,
+                "bank": bank,
+                "bank_bin": bank_bin,
+                "account_number": account,
+                "currency": "VND",
+                "source_url": SYNTHETIC_HANDOFF_SOURCES[source_id][0],
+                "source_date": None,
+                "source_type": SYNTHETIC_HANDOFF_SOURCES[source_id][1],
+                "source_checked_at": "2026-11-30",
+                "verified_at": None,
+                "valid_until": None,
+                "purpose": "test",
+                "notes": "synthetic",
+                "review_status": "pending_human_review",
+                "allow_green": False,
+                "bank_name_inquiry_verified": False,
+                "qr_origin": "generated",
+                "org_key_candidate": org_id,
+                "qr_payload": payload,
+                "qr_file": f"qr_fixtures/{record_id}.png",
+                "qr_roundtrip_ok": True,
+                "curation_class": curation,
+                "curation_reason": "test",
+                "approval_status": "excluded" if excluded else "pending",
+                "import_target": "historical_fixture_only" if excluded else "staging_only",
+            }
+        )
+    orgs = []
+    for org_id, name, aliases, parent in (
+        ("org_a", "Synthetic Org A", ["Org A"], None),
+        ("org_b", "Synthetic Org B", ["Org B"], None),
+        ("org_c", "Synthetic Org C", ["Org C"], "org_a"),
+        ("org_d", "Synthetic Org D", [], None),
+    ):
+        mine = [r for r in records if r["org_id"] == org_id]
+        orgs.append(
+            {
+                "org_id": org_id,
+                "canonical_name": name,
+                "category": "charity",
+                "aliases": aliases,
+                "alias_status": "proposed",
+                "parent_org_id": parent,
+                "parent_relation_status": "proposed" if parent else None,
+                "official_domains": [],
+                "domain_candidates": [],
+                "domain_trust_enabled": False,
+                "source_ids": sorted({r["source_id"] for r in mine}),
+                "recipient_record_ids": [r["record_id"] for r in mine],
+                "identity_status": "candidate",
+                "verified_at": None,
+            }
+        )
+    sources = [
+        {
+            "source_id": sid,
+            "source_url": url,
+            "source_type": kind,
+            "source_host": url.split("/")[2],
+            "source_checked_at_original": "2026-11-30",
+            "source_date_original": None,
+            "review_status": "carried_forward",
+            "record_ids": [r["record_id"] for r in records if r["source_id"] == sid],
+        }
+        for sid, (url, kind) in SYNTHETIC_HANDOFF_SOURCES.items()
+    ]
+    return {
+        "organizations.json": orgs,
+        "recipient_accounts.json": records,
+        "source_manifest.json": sources,
+        "bank_directory.json": [
+            {
+                "bank": "VIETCOMBANK",
+                "bank_bin": "970436",
+                "in_identity_shortlist": True,
+                "bin_source_url": "https://bins.example.invalid",
+                "mvp_supported": None,
+            }
+        ],
+        "bank_identity_shortlist.json": [
+            {
+                "bank": "VIETCOMBANK",
+                "bank_bin": "970436",
+                "scope": "identity_only_no_general_payee",
+                "bank_own_candidate_ids": [],
+                "source_url": "https://bank.example.invalid",
+                "bin_source_url": "https://bins.example.invalid",
+            }
+        ],
+        "approval_template.json": {
+            "dataset_version": "synthetic-test",
+            "approved_by": None,
+            "approved_record_ids": [],
+            "notes": "empty",
+        },
+        "_pngs": pngs,
+    }
+
+
+def write_handoff(root: Path, content: dict[str, object]) -> Path:
+    """Write handoff files plus a manifest that matches them."""
+    import hashlib
+    import json
+
+    root.mkdir(parents=True, exist_ok=True)
+    files: dict[str, bytes] = {
+        name: json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8")
+        for name, data in content.items()
+        if not name.startswith("_")
+    }
+    files.update(content["_pngs"])  # type: ignore[arg-type]
+    for name, data in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_bytes(data)
+    records = content["recipient_accounts.json"]
+    manifest = {
+        "dataset_version": "synthetic-test",
+        "status": "frozen_candidate_input_not_approved_registry",
+        "input_archive_sha256": "0" * 64,
+        "record_count": len(records),  # type: ignore[arg-type]
+        "recipient_org_count": len(content["organizations.json"]),  # type: ignore[arg-type]
+        "approved_count": 0,
+        "files_sha256": {
+            name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())
+        },
+    }
+    (root / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    return root
+
+
+@pytest.fixture
+def handoff_content(qr_image) -> dict[str, object]:
+    """Editable content of a synthetic handoff; write it with `write_handoff(tmp_path, content)`."""
+    return _handoff_content(lambda payload: qr_image(payload))
+
+
+@pytest.fixture
+def importable_handoff_content(qr_image) -> dict[str, object]:
+    """Same handoff, accounts moved to 999100: the importer refuses the reserved seed range
+    999000 (D-066 guard), so its tests use another obviously synthetic range."""
+    return _handoff_content(lambda payload: qr_image(payload), prefix="999100")
+
+
+@pytest.fixture
+def synthetic_handoff(tmp_path: Path, handoff_content) -> Path:
+    return write_handoff(tmp_path / "handoff", handoff_content)
+
+
+@pytest.fixture
+def handoff_writer() -> Callable[[Path, dict[str, object]], Path]:
+    return write_handoff

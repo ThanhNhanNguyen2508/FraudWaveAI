@@ -283,6 +283,14 @@ class GroupTrustRequest(RequestModel):
             raise ValueError("anchors must not repeat the same member and role")
         return self
 
+    @model_validator(mode="after")
+    def _declared_policy_needs_accounts(self) -> Self:
+        # An empty list under declared_accounts_only would make every claim tied to the
+        # guild red (D-082), so it is rejected instead of silently stored.
+        if self.payment_policy == "declared_accounts_only" and not self.declared_fund_accounts:
+            raise ValueError("declared_accounts_only needs at least one declared fund account")
+        return self
+
 
 class GroupAnchorOut(ResponseModel):
     role: ClaimedRole

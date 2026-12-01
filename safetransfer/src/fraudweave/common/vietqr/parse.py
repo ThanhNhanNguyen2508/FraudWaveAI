@@ -11,7 +11,7 @@ because the payload holds an account number.
 
 import re
 
-from fraudweave.common.banks import bank_by_bin
+from fraudweave.common.banks import Bank, bank_by_bin
 from fraudweave.common.contracts import NormalizedRecipient
 from fraudweave.common.normalize import build_recipient, normalize_account_number
 from fraudweave.common.vietqr.crc import crc_matches
@@ -54,12 +54,8 @@ def _parse_memo(root: dict[str, str]) -> str | None:
     return _parse_level(additional, "additional data").get("08")  # VQ-11
 
 
-def parse_vietqr(payload: str, hmac_key: bytes) -> NormalizedRecipient:
-    """Return the recipient described by a VietQR payload, or raise a ValueError subclass.
-
-    InvalidHmacKeyError (an empty key) is a configuration error, not bad input: callers should
-    map it to a 5xx "cannot check" response, never to a verdict.
-    """
+def _parse_account_transfer(payload: str) -> tuple[Bank, str, int | None, str | None]:
+    """Validate the payload and return (bank, normalised account, amount, memo)."""
     root = _parse_level(payload, "payload")
     ids = list(root)
 
@@ -88,6 +84,24 @@ def parse_vietqr(payload: str, hmac_key: bytes) -> NormalizedRecipient:
 
     bank = bank_by_bin(bank_bin)  # UnknownBankError if the BIN is not in the table (VQ-Q3)
     account = normalize_account_number(account_no)  # InvalidRecipientError (VQ-Q3)
+    return bank, account, qr_amount, qr_memo
+
+
+def parse_vietqr(payload: str, hmac_key: bytes) -> NormalizedRecipient:
+    """Return the recipient described by a VietQR payload, or raise a ValueError subclass.
+
+    InvalidHmacKeyError (an empty key) is a configuration error, not bad input: callers should
+    map it to a 5xx "cannot check" response, never to a verdict.
+    """
+    bank, account, qr_amount, qr_memo = _parse_account_transfer(payload)
     return build_recipient(
         bank, account, hmac_key, source="vietqr", qr_amount=qr_amount, qr_memo=qr_memo
     )
+
+
+def vietqr_account_number(payload: str) -> str:
+    """Return the normalised account number of a VietQR payload; raises like `parse_vietqr`.
+
+    The result is a raw account number: keep it in memory only, never log or store it.
+    """
+    return _parse_account_transfer(payload)[1]
