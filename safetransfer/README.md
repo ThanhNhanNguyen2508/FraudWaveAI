@@ -13,7 +13,7 @@ Requirements: Python 3.11, [uv](https://docs.astral.sh/uv/), Docker Desktop.
 ```powershell
 uv sync                                  # create .venv and install dependencies
 Copy-Item .env.example .env              # then fill in real values (never commit .env)
-docker compose up -d db                  # local Postgres for development and tests
+docker compose -p fraudwaveai-momo up -d db   # local Postgres; fixed project name keeps the same volume
 uv run pytest                            # run the test suite
 uv run ruff check . ; uv run ruff format --check .
 uv run uvicorn fraudweave.api.main:app --reload   # http://127.0.0.1:8000/v1/health
