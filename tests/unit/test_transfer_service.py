@@ -324,6 +324,7 @@ def test_screening_id_wins_over_claim_context(service, screening_cache) -> None:
         "scr_1",
         ClaimContext(claimed_org_raw="Quy ABC", source="discord_message"),
         datetime.now(UTC),
+        mode="demo",
     )
     request = _request(A, screening_id="scr_1", claim_context=_claim(claimed_org_raw="EVN-demo"))
 
@@ -338,13 +339,31 @@ def test_screening_id_wins_over_claim_context(service, screening_cache) -> None:
 def test_an_expired_screening_id_is_ignored(make_service, screening_cache) -> None:
     now = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)
     screening_cache.put(
-        "scr_1", ClaimContext(claimed_org_raw="Quy ABC", source="discord_message"), now
+        "scr_1", ClaimContext(claimed_org_raw="Quy ABC", source="discord_message"), now, mode="demo"
     )
     service = make_service(clock=lambda: now + timedelta(minutes=31))
 
     response = service.assess(_request(H, screening_id="scr_1"), "r14")
 
     assert response.reason_codes == ["no_data", "screening_expired"]
+
+
+def test_a_demo_screening_id_does_not_work_in_a_live_request(service, screening_cache) -> None:
+    # N2 (D-081): the same account and id are green in demo and must not be green in live.
+    screening_cache.put(
+        "scr_1",
+        ClaimContext(claimed_org_raw="EVN-demo", source="discord_message"),
+        datetime.now(UTC),
+        mode="demo",
+    )
+
+    demo = service.assess(_request(A, screening_id="scr_1"), "r15")
+    live = service.assess(_request(A, screening_id="scr_1", mode="live"), "r16")
+
+    assert demo.verdict == "green"
+    assert "screening_expired" not in demo.reason_codes
+    assert live.verdict != "green"
+    assert "screening_expired" in live.reason_codes
 
 
 # --- audit log and privacy ----------------------------------------------------------------

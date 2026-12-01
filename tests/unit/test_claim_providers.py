@@ -160,18 +160,20 @@ def test_the_claim_source_is_carried(session: Session) -> None:
 def test_the_screening_cache_keeps_a_context_for_30_minutes() -> None:
     cache = InMemoryScreeningCache()
     context = _ctx(claimed_org_raw="EVN-demo", source="discord_message")
-    cache.put("scr_1", context, NOW)
+    cache.put("scr_1", context, NOW, mode="demo")
 
     assert timedelta(minutes=30) == SCREENING_TTL
-    assert cache.get("scr_1", NOW + timedelta(minutes=29, seconds=59)) == context
-    assert cache.get("scr_1", NOW + timedelta(minutes=30)) is None
-    assert cache.get("scr_1", NOW) is None  # expired entries are dropped
-    assert cache.get("scr_unknown", NOW) is None
+    assert cache.get("scr_1", NOW + timedelta(minutes=29, seconds=59), mode="demo") == context
+    assert cache.get("scr_1", NOW + timedelta(minutes=30), mode="demo") is None
+    assert cache.get("scr_1", NOW, mode="demo") is None  # expired entries are dropped
+    assert cache.get("scr_unknown", NOW, mode="demo") is None
 
 
 def test_screening_id_wins_over_claim_context(session: Session) -> None:
     cache = InMemoryScreeningCache()
-    cache.put("scr_1", _ctx(claimed_org_raw="Cong an-demo", source="discord_message"), NOW)
+    cache.put(
+        "scr_1", _ctx(claimed_org_raw="Cong an-demo", source="discord_message"), NOW, mode="demo"
+    )
 
     claim = resolve_claim(
         session,
@@ -331,16 +333,23 @@ def test_a_synthetic_org_cannot_make_a_real_org_ambiguous_in_live(session: Sessi
 
 
 def test_a_cached_screening_context_is_filtered_like_a_typed_claim(session: Session) -> None:
-    cache = InMemoryScreeningCache()
-    cache.put("scr_1", _ctx(claimed_org_raw="EVN-demo", source="discord_message"), NOW)
-
+    # N2 (D-081): an entry only exists for the mode it was cached for, so each mode gets its own
+    # entry here; reading an entry from the other mode is covered in test_screening_cache.py
+    # (test_an_entry_does_not_exist_for_the_other_mode, test_a_demo_entry_asked_in_live_...).
     def resolve(mode):
+        cache = InMemoryScreeningCache()
+        context = _ctx(claimed_org_raw="EVN-demo", source="discord_message")
+        cache.put("scr_1", context, NOW, mode=mode)
         return resolve_claim(
             session, mode=mode, claim_context=None, screening_id="scr_1", screening=cache, now=NOW
         )
 
-    assert resolve("live").org is None and resolve("live").org_claim == "unresolved"
-    assert resolve("demo").org is not None
+    live = resolve("live")
+    assert live.org is None and live.org_claim == "unresolved"  # synthetic org hidden in live
+    assert live.screening_expired is False  # the entry itself was valid for live
+    demo = resolve("demo")
+    assert demo.org is not None and demo.org.org_id == "evn_demo"
+    assert demo.screening_expired is False
 
 
 def test_the_mode_is_required() -> None:  # fails before any session use, so no database
