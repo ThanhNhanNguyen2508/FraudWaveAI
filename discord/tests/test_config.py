@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+import pytest
+
+from fraudweave_tv2.config import Settings, SettingsError
+
+
+def _set_required_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DISCORD_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("API_BASE_URL", "http://localhost:8000")
+    monkeypatch.setenv("API_KEY", "test-api-key")
+    monkeypatch.setenv("DISCORD_GUILD_IDS", "123456789012345678")
+    monkeypatch.setenv("DISCORD_CHANNEL_IDS", "234567890123456789")
+
+
+def test_settings_hide_secrets_from_repr(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_required_env(monkeypatch)
+    settings = Settings.from_env()
+    assert "test-token" not in repr(settings)
+    assert "test-api-key" not in repr(settings)
+    assert settings.guild_ids == frozenset({123456789012345678})
+    assert not settings.delete_tier3_messages
+
+
+def test_settings_require_allowlists(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("DISCORD_CHANNEL_IDS", "")
+    with pytest.raises(SettingsError, match="DISCORD_CHANNEL_IDS"):
+        Settings.from_env()
+
+
+def test_settings_reject_non_https_external_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("API_BASE_URL", "http://api.example.test")
+    with pytest.raises(SettingsError, match="HTTPS"):
+        Settings.from_env()
+
+
+def test_settings_reject_api_base_url_with_path_or_invalid_port(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("API_BASE_URL", "https://api.example.test/v1")
+    with pytest.raises(SettingsError, match="API_BASE_URL"):
+        Settings.from_env()
+    monkeypatch.setenv("API_BASE_URL", "https://api.example.test:not-a-port")
+    with pytest.raises(SettingsError, match="API_BASE_URL"):
+        Settings.from_env()
+
+
+def test_settings_reject_invalid_boolean_without_echoing_secrets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("DELETE_TIER3_MESSAGES", "maybe")
+    with pytest.raises(SettingsError, match="DELETE_TIER3_MESSAGES"):
+        Settings.from_env()

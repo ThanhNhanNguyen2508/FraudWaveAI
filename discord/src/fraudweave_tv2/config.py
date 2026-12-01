@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from urllib.parse import urlsplit
+
+
+class SettingsError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Settings:
+    discord_token: str = field(repr=False)
+    api_base_url: str
+    api_key: str = field(repr=False)
+    guild_ids: frozenset[int]
+    channel_ids: frozenset[int]
+    mod_channel_id: int | None
+    safe_transfer_web_url: str | None
+    delete_tier3_messages: bool = False
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        token = _required("DISCORD_BOT_TOKEN")
+        api_key = _required("API_KEY")
+        base_url = _required("API_BASE_URL")
+        _validate_url(base_url, "API_BASE_URL")
+        guild_ids = _parse_ids("DISCORD_GUILD_IDS", required=True)
+        channel_ids = _parse_ids("DISCORD_CHANNEL_IDS", required=True)
+        mod_ids = _parse_ids("DISCORD_MOD_CHANNEL_ID", required=False)
+        if len(mod_ids) > 1:
+            raise SettingsError("DISCORD_MOD_CHANNEL_ID must contain one ID")
+        web_url = os.environ.get("SAFE_TRANSFER_WEB_URL") or None
+        if web_url:
+            _validate_url(web_url, "SAFE_TRANSFER_WEB_URL")
+        delete_tier3 = _parse_bool(os.environ.get("DELETE_TIER3_MESSAGES", "false"))
+        return cls(
+            discord_token=token,
+            api_base_url=base_url,
+            api_key=api_key,
+            guild_ids=guild_ids,
+            channel_ids=channel_ids,
+            mod_channel_id=next(iter(mod_ids), None),
+            safe_transfer_web_url=web_url,
+            delete_tier3_messages=delete_tier3,
+        )
+
+
+def _required(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise SettingsError(f"{name} must be configured")
+    if "\r" in value or "\n" in value:
+        raise SettingsError(f"{name} contains invalid characters")
+    return value
+
+
+def _parse_ids(name: str, *, required: bool) -> frozenset[int]:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        if required:
+            raise SettingsError(f"{name} must contain at least one Discord ID")
+        return frozenset()
+    tokens = raw.split(",")
+    try:
+        values = {int(token.strip()) for token in tokens}
+    except ValueError:
+        raise SettingsError(f"{name} must be a comma-separated list of numeric IDs") from None
+    if any(value <= 0 for value in values):
+        raise SettingsError(f"{name} must contain positive IDs")
+    return frozenset(values)
+
+
+def _validate_url(value: str, name: str) -> None:
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        _ = parsed.port
+    except ValueError:
+        raise SettingsError(
+            f"{name} must be an HTTP(S) URL without credentials or query parameters"
+        ) from None
+    if (
+        parsed.scheme not in {"https", "http"}
+        or not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise SettingsError(
+            f"{name} must be an HTTP(S) URL without credentials or query parameters"
+        )
+    if name == "API_BASE_URL" and parsed.path not in {"", "/"}:
+        raise SettingsError(f"{name} must be an HTTP(S) origin without a path")
+    if parsed.scheme != "https" and hostname not in {"localhost", "127.0.0.1", "::1"}:
+        raise SettingsError(f"{name} must use HTTPS outside localhost")
+
+
+def _parse_bool(value: str) -> bool:
+    normalized = value.strip().lower()
+    if normalized not in {"true", "false"}:
+        raise SettingsError("DELETE_TIER3_MESSAGES must be true or false")
+    return normalized == "true"

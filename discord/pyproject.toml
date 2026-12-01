@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.24,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fraudweave-tv2"
+version = "0.1.0"
+description = "Discord integration bot for FraudWeave"
+requires-python = ">=3.11"
+dependencies = [
+  "discord.py>=2.4,<3",
+  "httpx>=0.27,<1",
+  "pydantic>=2.7,<3",
+  "python-dotenv>=1.0,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<9",
+  "pytest-asyncio>=0.23,<2",
+  "ruff>=0.6,<1",
+]
+
+[project.scripts]
+fraudweave-tv2 = "fraudweave_tv2.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fraudweave_tv2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
