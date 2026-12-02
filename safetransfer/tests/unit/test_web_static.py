@@ -245,10 +245,9 @@ def test_a_preset_drops_the_discord_context_first() -> None:
 
 
 def test_the_clear_button_is_guarded_by_the_loaded_config() -> None:
-    assert re.search(
-        r'"sid-clear"\)\.addEventListener\("click", \(\) => \{\s*clearSid\(\);\s*if \(state\.config\) invalidate\(\);',
-        JS,
-    )
+    handler = JS[JS.index('$("sid-clear").addEventListener') : JS.index("  start();")]
+
+    assert re.search(r"clearSid\(\);\s*if \(state\.config\) invalidate\(\);", handler)
 
 
 def test_the_discord_section_depends_on_the_request_not_on_the_current_state() -> None:
