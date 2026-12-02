@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from fraudweave.common.banks import UnknownBankError, load_bank_table, resolve_bank
 from fraudweave.dataset.approval import parse_approval
 from fraudweave.dataset.handoff import load_handoff
 from fraudweave.dataset.importer import (
@@ -257,11 +258,17 @@ def test_org_without_approved_account_is_not_in_the_registry(
 def test_unsupported_bank_is_422_before_any_verdict(
     client, seeded_db, importable, hmac_key
 ) -> None:
-    # S-04 uses HDBank (970437), outside the 10 supported BINs (D-042): no verdict, so the
-    # closed-world C2 can never apply to such an account.
+    # S-04 uses KEB Hana HCM (970466): in the snapshot but decode_supported=false (D-104(C)), so
+    # no verdict and the closed-world C2 can never apply to such an account.
+    with pytest.raises(UnknownBankError):  # guard: the chosen bank must stay unsupported
+        resolve_bank("KEBHANAHCM")
+    assert any(
+        b.bank_bin == "970466" and not b.decode_supported
+        for b in load_bank_table().all_institutions
+    )
     _apply(seeded_db, _plan(importable, hmac_key, {"record_id": "S-01"}), write=True)
     body = {
-        "recipient": {"bank": "HDBANK", "account_no": "9991003000004"},
+        "recipient": {"bank": "KEBHANAHCM", "account_no": "9991003000004"},
         "amount_band": "1m_10m",
         "claim_context": {"claimed_org_raw": "Org C", "source": "user_declared"},
         "mode": "demo",

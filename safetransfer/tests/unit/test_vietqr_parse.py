@@ -421,9 +421,9 @@ def test_duplicate_purpose_in_additional_data(hmac_key: bytes) -> None:
 # --- unknown_bank and invalid_recipient --------------------------------------------------
 
 
-@pytest.mark.parametrize("bank_bin", ["546034", "970400", "000000", "97043", "9704366", "97043a"])
+@pytest.mark.parametrize("bank_bin", ["970466", "970499", "000000", "97043", "9704366", "97043a"])
 def test_bin_outside_the_table(bank_bin: str, hmac_key: bytes) -> None:
-    # VQ-Q3, D-042: only the 10 sourced BINs; never by prefix
+    # VQ-Q3, D-104(C): 970466 is in the snapshot but unsupported, 970499 is absent; never by prefix
     with pytest.raises(UnknownBankError):
         parse(objects(bank_bin=bank_bin), hmac_key)
 
@@ -435,7 +435,7 @@ def test_unusable_account_number(account: str, hmac_key: bytes) -> None:
 
 
 def test_structure_errors_come_before_bank_and_account_errors(hmac_key: bytes) -> None:
-    bad_crc = corrupt_crc(payload(objects(bank_bin="546034", account="12AB")))
+    bad_crc = corrupt_crc(payload(objects(bank_bin="970466", account="12AB")))
 
     with pytest.raises(InvalidQrError):
         parse_vietqr(bad_crc, hmac_key)
@@ -443,7 +443,7 @@ def test_structure_errors_come_before_bank_and_account_errors(hmac_key: bytes) -
 
 def test_unknown_bank_comes_before_account_check(hmac_key: bytes) -> None:
     with pytest.raises(UnknownBankError):
-        parse(objects(bank_bin="546034", account="12AB"), hmac_key)
+        parse(objects(bank_bin="970466", account="12AB"), hmac_key)
 
 
 def test_the_three_error_types_are_distinct_value_errors() -> None:
@@ -462,7 +462,7 @@ def test_the_three_error_types_are_distinct_value_errors() -> None:
     [
         lambda: corrupt_crc(payload(objects())),
         lambda: payload(objects(service="QRIBFTTC")),
-        lambda: payload(objects(bank_bin="546034")),
+        lambda: payload(objects(bank_bin="970466")),
         lambda: payload(objects(account="12AB")),
         lambda: payload(objects() + [("54", "5.5")]),
     ],

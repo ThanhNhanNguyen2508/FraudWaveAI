@@ -79,11 +79,24 @@ Alias hazards for T-07 (from the VietQR.IO list): `SHB` vs `SHBVN` (Shinhan), `I
 The SBV list is a 31/12/2023 snapshot; banks renamed or added later need a newer source before being added.
 **MVP scope (D-042): only the 10 banks above are supported.** Any other BIN → `unknown_bank`. Adding a bank later needs its own source row here.
 
+**Scope update (D-104(C), T-39):** the 10-bank limit above is superseded by the snapshot section below; the 10 banks keep their BIN, short name, aliases and `recipient_key` inputs.
+
+## Bank registry v2: VietQR snapshot (D-104(C), T-39)
+
+- Source (`SECONDARY`): <https://api.vietqr.io/v2/banks>, retrieved 2026-12-02, 76 entries, SHA-256 of the raw response body `7f905bc2da19a8848bd805646e74c64fee8531314f68ce2476fcccb977dd6596`, version `vietqr-2026-12-02`. The same metadata is in the `snapshot` object of `bank_aliases.json`. Kept per entry: `bin`, `code`, `name`, `shortName`, `transferSupported`, `lookupSupported` (no logos); a `null` flag counts as false.
+- Acceptance rule: an entry is accepted for manual input and QR decoding (`decode_supported: true`) only if `transferSupported == 1` or `lookupSupported == 1`, its BIN is 6 ASCII digits, and it passes the synthetic encode/parse round-trip and QR/manual parity tests (`tests/unit/test_bank_registry_v2.py`). Entries that fail stay in the file with `decode_supported: false` and raise `UnknownBankError` (`unknown_bank`) on every path. `lookup_supported` is informational for T-40 and does not mean name lookup works.
+- Aliases: `short_name` is the VietQR `code`; the VietQR `shortName` is an alias when it differs. Colliding aliases fail table construction and are never guessed. BVBank / Ngan hang Ban Viet / VietCapitalBank is BIN `970454`, code `VCCB` (alias `BVBank`); BaoViet Bank is BIN `970438`, code `BVB`. `BVB` resolves to BaoViet only.
+- `institution_type` rule (deterministic, on the NFC-normalised lower-case VietQR `name`): contains "ví điện tử", "dịch vụ số", "dịch vụ tài chính số" or "di động trực tuyến" → `e_wallet`; else contains "chi nhánh" → `foreign_bank_branch`; else starts with "ngân hàng" or "tmcp" → `bank`; else `other`.
+- The 10 original banks are typed `bank` by hand: the table keeps their short MVP names, which do not follow the keyword rule. KBank (668888) is classified `bank` by the rule although it operates as a foreign bank branch (known limitation).
+- BIN provenance is per entry (`bin_source`): `sbv-primary` for the 10 original BINs (SBV list, `PRIMARY`), `vietqr-secondary` for every other BIN (VietQR snapshot only, `SECONDARY`).
+- `verification`: `spec-only` for all 76 entries (taken from a public list, not real-world tested by us). `real-world-tested` is reserved for entries checked against a live bank app or transfer.
+- Counts: 76 entries, 58 accepted, 18 kept for provenance only; by type 51 `bank`, 18 `foreign_bank_branch`, 5 `e_wallet`, 2 `other`.
+
 ## MVP scope and parser policy (D-042, decided by TV3 on 2026-11-27)
 
 - Only account transfers (`QRIBFTTA`); card transfers (`QRIBFTTC`) and merchant payments are out of scope.
 - `recipient_key` keeps the `acct:` namespace; K01 is not extended for card numbers.
-- Only the 10 sourced BINs are accepted; acceptance comes from `bank_aliases.json`, never from a `9704` prefix.
+- Accepted BINs are the `decode_supported` entries of the `bank_aliases.json` snapshot (D-104(C): 58 of 76); acceptance never comes from a `9704` prefix.
 - An unsupported or missing QR **never** produces a green verdict: parsing fails before the policy runs.
 - The CRC may be compared case-insensitively, but the payload is never altered before the CRC is computed.
 

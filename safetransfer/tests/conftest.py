@@ -234,7 +234,16 @@ SYNTHETIC_HANDOFF_RECORDS = (
     ("S-01", "org_a", "standard_scoped_candidate", "VCB", "970436", "9990003000001", "SRC-A"),
     ("S-02", "org_a", "restricted_campaign", "BIDV", "970418", "9990003000002", "SRC-A"),
     ("S-03", "org_b", "standard_scoped_candidate", "ACB", "970416", "0999000300003", "SRC-B"),
-    ("S-04", "org_c", "standard_scoped_candidate", "HDBANK", "970437", "9990003000004", "SRC-C"),
+    # S-04: KEB Hana HCM is in the VietQR snapshot but decode_supported=false (D-104(C)).
+    (
+        "S-04",
+        "org_c",
+        "standard_scoped_candidate",
+        "KEBHANAHCM",
+        "970466",
+        "9990003000004",
+        "SRC-C",
+    ),
     ("S-05", "org_c", "restricted_campaign", "MB", "970422", "9990", "SRC-C"),
     ("S-06", "org_d", "excluded_known_campaign_end", "VCB", "970436", "9990003000006", "SRC-C"),
 )

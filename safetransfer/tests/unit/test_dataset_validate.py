@@ -353,7 +353,7 @@ def test_curation_class_and_exclusion_flags_must_agree(
 def test_unsupported_or_invalid_accounts_are_not_closed_world_warnings(
     tmp_path, handoff_content, handoff_writer, hmac_key
 ) -> None:
-    # Move S-04 (HDBank, unsupported) and S-05 (4 digits) into org_a next to eligible S-01:
+    # Move S-04 (KEB Hana HCM, unsupported) and S-05 (4 digits) into org_a next to eligible S-01:
     # the API answers 422 for them before any verdict, so they can never be red C2.
     records = handoff_content["recipient_accounts.json"]
     for index in (3, 4):

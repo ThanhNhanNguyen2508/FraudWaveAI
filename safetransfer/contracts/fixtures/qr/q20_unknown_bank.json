@@ -1,8 +1,8 @@
 {
   "id": "Q20",
-  "description": "BIN 546034 is not one of the 10 supported banks.",
+  "description": "BIN 970499 is not in the bank snapshot (D-104(C)); was 546034 (CAKE), supported since T-39.",
   "synthetic": true,
-  "payload": "00020101021138570010A00000072701270006546034011399900000000010208QRIBFTTA53037045802VN6304D655",
+  "payload": "00020101021138570010A00000072701270006970499011399900000000010208QRIBFTTA53037045802VN630492B7",
   "expected": {
     "outcome": "error",
     "error_code": "unknown_bank"

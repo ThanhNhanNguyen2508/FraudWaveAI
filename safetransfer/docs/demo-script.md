@@ -53,7 +53,7 @@ Claims must match the organisation name or alias exactly after removing accents 
 | C3 | Same QR as C1 | (empty) | **Xám**, `no_data` | A good account without a claim is still not green. |
 | C4 | Manual VCB `9990000000099` (synthetic) | RMIT Việt Nam | **Đỏ**, payee is not the organisation's official account | Impersonation: claims to be RMIT but pays elsewhere. |
 | C5 | Manual VCB `9990000000099` | Hội Chữ thập đỏ Việt Nam | **Vàng**, `org_not_in_registry` | An organisation we do not hold data for is amber, not green. |
-| C6 | QR of an unsupported bank (HDBank) | any | Error `unknown_bank`, **no verdict** | We only cover 10 banks; unknown is not "fine". |
+| C6 | QR whose BIN is not in our list (BIN `970499`, absent from the snapshot) | any | Error `unknown_bank`, **no verdict** | An institution we do not cover is an error, not "fine". |
 
 ## Part D: fail-closed and limits
 
@@ -71,7 +71,7 @@ Claims must match the organisation name or alias exactly after removing accents 
 2. **Identity only.** A green card means the payee matches an approved account of the claimed
    organisation. It says nothing about the purpose of the payment or the campaign.
 3. **No bank lookup.** The holder-type check is a mock and exists only in demo mode.
-4. **Coverage.** 10 banks; 40 approved organisations from the first dataset, not the 50 originally
+4. **Coverage.** 58 institutions accepted out of a 76-entry VietQR snapshot (D-104(C); only the 10 original banks have a primary SBV source, the rest are `spec-only`); 40 approved organisations from the first dataset, not the 50 originally
    planned; some accounts (unsupported banks, malformed numbers) are rejected with no verdict.
 5. **Live mode** uses real organisations only: synthetic organisations, groups and holder data do
    not exist there, so the synthetic cases in Part A are not green in live mode (this was

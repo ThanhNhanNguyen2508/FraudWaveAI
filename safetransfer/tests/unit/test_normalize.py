@@ -175,7 +175,7 @@ def test_leading_zero_is_part_of_the_identity(hmac_key: bytes) -> None:
 
 def test_unknown_bank_and_invalid_account_raise_different_errors(hmac_key: bytes) -> None:
     with pytest.raises(UnknownBankError):
-        normalize_manual_recipient("SHB", ACCOUNT, hmac_key)
+        normalize_manual_recipient("KEBHANAHCM", ACCOUNT, hmac_key)
     with pytest.raises(InvalidRecipientError):
         normalize_manual_recipient("VCB", "12AB", hmac_key)  # golden E1
 

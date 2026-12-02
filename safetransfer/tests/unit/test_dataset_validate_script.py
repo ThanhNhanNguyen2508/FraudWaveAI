@@ -129,12 +129,27 @@ REAL_V11 = {
     "restricted": 32,
     "excluded": 1,
     "invalid_account": 1,
-    "unsupported_bin": 9,
+    # T-39 (D-104(C), D-105): the 9 records whose BINs were outside the 10 MVP banks are now in
+    # the accepted bank table, so they pass every technical check (TV3 and agent runs, 02/12).
+    "unsupported_bin": 0,
     "qr_image_mismatch": 0,
-    "qr_key_parity": 63,
-    "eligible": 62,  # D-073(5) corrected: standard + restricted that pass all checks
-    "eligible_needing_source_exception": 32,
+    "qr_key_parity": 72,
+    "eligible": 71,  # D-073(5) corrected: standard + restricted that pass all checks
+    "eligible_needing_source_exception": 34,  # + T34-061, T34-062 (auctioneer documents)
 }
+
+# Formerly unsupported-BIN records (before T-39); eligible now, still need TV3 approval.
+FORMERLY_UNSUPPORTED_BIN = [
+    "T34-033",
+    "T34-037",
+    "T34-040",
+    "T34-041",
+    "T34-044",
+    "T34-049",
+    "T34-050",
+    "T34-061",
+    "T34-062",
+]
 
 
 @pytest.mark.skipif(
@@ -155,26 +170,16 @@ def test_real_staging_handoff_v11(hmac_key) -> None:
     counts = report.counts()
     assert {k: counts[k] for k in REAL_V11} == REAL_V11
     assert report.ids(lambda c: not c.account_format_ok) == ["T34-072"]
-    assert sorted(report.ids(lambda c: not c.bin_supported)) == [
-        "T34-033",
-        "T34-037",
-        "T34-040",
-        "T34-041",
-        "T34-044",
-        "T34-049",
-        "T34-050",
-        "T34-061",
-        "T34-062",
-    ]
+    assert report.ids(lambda c: not c.bin_supported) == []
     assert report.ids(lambda c: not c.reviewable) == ["T34-053"]
-    assert report.ids(lambda c: c.reviewable and not c.technical_ok) == sorted(
-        ["T34-033", "T34-037", "T34-040", "T34-041", "T34-044", "T34-049", "T34-050"]
-        + ["T34-061", "T34-062", "T34-072"]
-    )
+    assert report.ids(lambda c: c.reviewable and not c.technical_ok) == ["T34-072"]
     eligible = set(report.ids(lambda c: c.eligible))
     assert {"T34-069", "T34-071"} <= eligible  # restricted, now reviewable
-    # dien_luc_tay_ninh's 5 unsupported-BIN accounts get 422 unknown_bank, never a verdict, so
-    # no known account of v1.1 would turn red C2 if every eligible record is activated.
+    assert set(FORMERLY_UNSUPPORTED_BIN) <= eligible
+    # Every known account of v1.1 is now eligible, so activating all eligible records leaves no
+    # known-but-inactive account behind (no D-073(6) warning). Until TV3 approves and imports
+    # dien_luc_tay_ninh's 5 newly eligible accounts (T34-033/037/040/041/044), its imported org
+    # is closed-world over the approved accounts only (D-105(4)): see the T-39 supplement.
     assert report.warnings == ()
 
 
