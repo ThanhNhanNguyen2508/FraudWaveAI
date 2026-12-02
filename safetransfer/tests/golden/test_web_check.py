@@ -6,6 +6,7 @@ what the page's form calls, so they also prove the server-decided mode (D-062) e
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from fraudweave.api.main import create_app
@@ -113,18 +114,24 @@ G1_ACCOUNT = {"bank": "VCB", "account_no": "9990000000001"}  # EVN-demo's offici
 OTHER_ACCOUNT = {"bank": "MB", "account_no": "9990000000005"}  # not an EVN-demo account
 
 
-def _sid_app(mode, seeded_db, test_database_url, hmac_key):
+@pytest.fixture
+def sid_page(seeded_db, test_database_url, hmac_key):
     """The app builds its own service on the app's shared screening cache (T-31): no injection."""
     settings = Settings(
         database_url=test_database_url,
         hmac_key=hmac_key,
         api_keys={"web": "test-only-web-key-0123456789"},
-        web=WebSettings(mode=mode),  # type: ignore[arg-type]
+        web=WebSettings(mode="demo"),
     )
     app = create_app(
         settings=settings, registry_service=OrgRegistryService(make_session_factory(seeded_db))
     )
-    return app, TestClient(app, base_url="http://localhost:8000", headers=HEADERS)
+    with TestClient(app, base_url="http://localhost:8000", headers=HEADERS) as client:
+        yield app, client
+    # The lifespan disposed the lazily opened engine; an undisposed pool leaks psycopg connections
+    # that fail unrelated tests later under -W error.
+    engine = app.state.engine
+    assert engine is None or engine.pool.checkedin() == 0
 
 
 def _check(client, account, **extra) -> dict:
@@ -138,10 +145,8 @@ def _put(app, *, mode="demo", age=timedelta(0)) -> None:
     app.state.screening_cache.put(SID, EVN_CONTEXT, datetime.now(UTC) - age, mode=mode)
 
 
-def test_a_cached_discord_claim_with_the_official_account_is_green(
-    seeded_db, test_database_url, hmac_key
-) -> None:
-    app, client = _sid_app("demo", seeded_db, test_database_url, hmac_key)
+def test_a_cached_discord_claim_with_the_official_account_is_green(sid_page) -> None:
+    app, client = sid_page
     _put(app)
 
     data = _check(client, G1_ACCOUNT, screening_id=SID)
@@ -152,10 +157,8 @@ def test_a_cached_discord_claim_with_the_official_account_is_green(
     assert "screening_expired" not in data["result"]["reason_codes"]
 
 
-def test_the_claim_comes_from_the_id_but_the_account_is_the_one_the_user_typed(
-    seeded_db, test_database_url, hmac_key
-) -> None:
-    app, client = _sid_app("demo", seeded_db, test_database_url, hmac_key)
+def test_the_claim_comes_from_the_id_but_the_account_is_the_one_the_user_typed(sid_page) -> None:
+    app, client = sid_page
     _put(app)
 
     data = _check(client, OTHER_ACCOUNT, screening_id=SID)
@@ -169,10 +172,8 @@ def test_the_claim_comes_from_the_id_but_the_account_is_the_one_the_user_typed(
     assert data["result"]["claim_used"]["source"] == "discord_message"
 
 
-def test_an_unknown_id_is_screening_expired_and_never_green(
-    seeded_db, test_database_url, hmac_key
-) -> None:
-    _, client = _sid_app("demo", seeded_db, test_database_url, hmac_key)
+def test_an_unknown_id_is_screening_expired_and_never_green(sid_page) -> None:
+    _, client = sid_page
 
     data = _check(client, G1_ACCOUNT, screening_id=SID)
 
@@ -181,10 +182,8 @@ def test_an_unknown_id_is_screening_expired_and_never_green(
     assert data["reason_messages_vi"]["screening_expired"]
 
 
-def test_an_expired_id_is_screening_expired_and_never_green(
-    seeded_db, test_database_url, hmac_key
-) -> None:
-    app, client = _sid_app("demo", seeded_db, test_database_url, hmac_key)
+def test_an_expired_id_is_screening_expired_and_never_green(sid_page) -> None:
+    app, client = sid_page
     _put(app, age=timedelta(minutes=31))  # the cache keeps an id for 30 minutes
 
     data = _check(client, G1_ACCOUNT, screening_id=SID)
@@ -193,10 +192,8 @@ def test_an_expired_id_is_screening_expired_and_never_green(
     assert data["result"]["verdict"] != "green"
 
 
-def test_an_id_cached_for_the_other_mode_is_not_used(
-    seeded_db, test_database_url, hmac_key
-) -> None:
-    app, client = _sid_app("demo", seeded_db, test_database_url, hmac_key)
+def test_an_id_cached_for_the_other_mode_is_not_used(sid_page) -> None:
+    app, client = sid_page
     _put(app, mode="live")  # the page is demo
 
     data = _check(client, G1_ACCOUNT, screening_id=SID)
@@ -205,10 +202,8 @@ def test_an_id_cached_for_the_other_mode_is_not_used(
     assert data["result"]["verdict"] != "green"
 
 
-def test_the_same_id_twice_within_its_lifetime_gives_the_same_answer(
-    seeded_db, test_database_url, hmac_key
-) -> None:
-    app, client = _sid_app("demo", seeded_db, test_database_url, hmac_key)
+def test_the_same_id_twice_within_its_lifetime_gives_the_same_answer(sid_page) -> None:
+    app, client = sid_page
     _put(app)
 
     first = _check(client, G1_ACCOUNT, screening_id=SID)["result"]
@@ -218,10 +213,8 @@ def test_the_same_id_twice_within_its_lifetime_gives_the_same_answer(
     assert first["verdict"] == "green"
 
 
-def test_an_unknown_id_falls_back_to_the_claim_the_user_typed(
-    seeded_db, test_database_url, hmac_key
-) -> None:
-    _, client = _sid_app("demo", seeded_db, test_database_url, hmac_key)
+def test_an_unknown_id_falls_back_to_the_claim_the_user_typed(sid_page) -> None:
+    _, client = sid_page
 
     data = _check(client, G1_ACCOUNT, screening_id=SID, claimed_org_raw="EVN-demo")
 
@@ -230,12 +223,10 @@ def test_an_unknown_id_falls_back_to_the_claim_the_user_typed(
     assert data["claimed_org"]["org_id"] == "evn_demo"
 
 
-def test_a_valid_id_wins_over_a_claim_sent_in_the_same_request(
-    seeded_db, test_database_url, hmac_key
-) -> None:
+def test_a_valid_id_wins_over_a_claim_sent_in_the_same_request(sid_page) -> None:
     # The page switches its claim fields off while an id is in use, but a client that is not the
     # page can still send both: the contract says screening_id wins, so the cached claim is used.
-    app, client = _sid_app("demo", seeded_db, test_database_url, hmac_key)
+    app, client = sid_page
     _put(app)
 
     data = _check(
