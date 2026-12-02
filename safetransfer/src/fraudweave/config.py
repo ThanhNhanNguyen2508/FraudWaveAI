@@ -25,6 +25,23 @@ WEB_LIMIT_ENVS = {
     "qr_global": "FW_WEB_GLOBAL_QR_PER_MIN",
 }
 WebMode = Literal["off", "demo", "live"]
+LOOKUP_PROVIDER_ENV = "FW_LOOKUP_PROVIDER"
+CASSO_APP_ID_ENV = "FW_CASSO_APP_ID"
+CASSO_APP_SECRET_ENV = "FW_CASSO_APP_SECRET"
+CASSO_BASE_URL_ENV = "FW_CASSO_BASE_URL"
+LOOKUP_TIMEOUT_MS_ENV = "FW_LOOKUP_TIMEOUT_MS"
+LOOKUP_PER_CLIENT_PER_MIN_ENV = "FW_LOOKUP_PER_CLIENT_PER_MIN"
+LOOKUP_PER_CLIENT_PER_DAY_ENV = "FW_LOOKUP_PER_CLIENT_PER_DAY"
+LOOKUP_GLOBAL_PER_DAY_ENV = "FW_LOOKUP_GLOBAL_PER_DAY"
+LOOKUP_TOTAL_BUDGET_ENV = "FW_LOOKUP_TOTAL_BUDGET"
+LOOKUP_RESERVED_ENV = "FW_LOOKUP_RESERVED"
+LOOKUP_USE_RESERVED_ENV = "FW_LOOKUP_USE_RESERVED"
+LOOKUP_SHOW_NAME_ENV = "FW_LOOKUP_SHOW_NAME"
+LookupProvider = Literal["off", "casso"]
+DEFAULT_CASSO_BASE_URL = "https://openapi.casso.vn"
+_BASE_URL_RE = re.compile(r"https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?")
+MAX_LOOKUP_NUMBER = 1_000_000
+MAX_LOOKUP_TIMEOUT_MS = 10_000
 _ORIGIN_RE = re.compile(r"https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?")
 _DEFAULT_PORTS = {"http": "80", "https": "443"}
 MAX_PORT = 65535
@@ -166,6 +183,92 @@ def parse_web_settings(env: Mapping[str, str]) -> WebSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class LookupSettings:
+    """Account lookup provider (T-40, D-104(G)). Off unless the operator turns it on."""
+
+    provider: LookupProvider = "off"
+    app_id: str = field(default="", repr=False)
+    app_secret: str = field(default="", repr=False)
+    base_url: str = DEFAULT_CASSO_BASE_URL
+    timeout_ms: int = 2500
+    per_client_per_min: int = 5
+    per_client_per_day: int = 30
+    global_per_day: int = 50
+    total_budget: int | None = None
+    reserved: int = 0
+    use_reserved: bool = False
+    # Stored for T-42 only: showing the full holder name stays off until the provider permits it
+    # and the privacy review approves.
+    show_name: bool = False
+
+
+def _lookup_int(
+    env: Mapping[str, str], variable: str, default: int, *, minimum: int, maximum: int
+) -> int:
+    raw = env.get(variable, "").strip()
+    if not raw:
+        return default
+    if not raw.isascii() or not raw.isdigit() or not minimum <= int(raw) <= maximum:
+        raise ConfigError(f"{variable} must be a whole number from {minimum} to {maximum}")
+    return int(raw)
+
+
+def _lookup_switch(env: Mapping[str, str], variable: str, on: str, off: str) -> bool:
+    raw = env.get(variable, "").strip().lower() or off
+    if raw not in (on, off):
+        raise ConfigError(f"{variable} must be {off} or {on}")
+    return raw == on
+
+
+def parse_lookup_settings(env: Mapping[str, str]) -> LookupSettings:
+    """Read the lookup settings; a typo or a missing required value fails at startup."""
+    provider = env.get(LOOKUP_PROVIDER_ENV, "").strip().lower() or "off"
+    if provider not in get_args(LookupProvider):
+        raise ConfigError(f"{LOOKUP_PROVIDER_ENV} must be off or casso")
+    base_url = env.get(CASSO_BASE_URL_ENV, "").strip().rstrip("/") or DEFAULT_CASSO_BASE_URL
+    if not _BASE_URL_RE.fullmatch(base_url):
+        raise ConfigError(f"{CASSO_BASE_URL_ENV} must be an https URL without credentials or query")
+    budget_raw = env.get(LOOKUP_TOTAL_BUDGET_ENV, "").strip()
+    total_budget = (
+        _lookup_int(env, LOOKUP_TOTAL_BUDGET_ENV, 0, minimum=1, maximum=MAX_LOOKUP_NUMBER)
+        if budget_raw
+        else None
+    )
+    reserved = _lookup_int(env, LOOKUP_RESERVED_ENV, 0, minimum=0, maximum=MAX_LOOKUP_NUMBER)
+    app_id = env.get(CASSO_APP_ID_ENV, "").strip()
+    app_secret = env.get(CASSO_APP_SECRET_ENV, "").strip()
+    if provider == "casso":
+        if not app_id or not app_secret:
+            raise ConfigError(f"{CASSO_APP_ID_ENV} and {CASSO_APP_SECRET_ENV} are required")
+        if total_budget is None:
+            raise ConfigError(f"{LOOKUP_TOTAL_BUDGET_ENV} is required when the provider is casso")
+    if reserved and (total_budget is None or reserved > total_budget):
+        raise ConfigError(f"{LOOKUP_RESERVED_ENV} must not exceed {LOOKUP_TOTAL_BUDGET_ENV}")
+    return LookupSettings(
+        provider=provider,  # type: ignore[arg-type]  # checked against the Literal above
+        app_id=app_id,
+        app_secret=app_secret,
+        base_url=base_url,
+        timeout_ms=_lookup_int(
+            env, LOOKUP_TIMEOUT_MS_ENV, 2500, minimum=100, maximum=MAX_LOOKUP_TIMEOUT_MS
+        ),
+        per_client_per_min=_lookup_int(
+            env, LOOKUP_PER_CLIENT_PER_MIN_ENV, 5, minimum=1, maximum=MAX_LOOKUP_NUMBER
+        ),
+        per_client_per_day=_lookup_int(
+            env, LOOKUP_PER_CLIENT_PER_DAY_ENV, 30, minimum=1, maximum=MAX_LOOKUP_NUMBER
+        ),
+        global_per_day=_lookup_int(
+            env, LOOKUP_GLOBAL_PER_DAY_ENV, 50, minimum=1, maximum=MAX_LOOKUP_NUMBER
+        ),
+        total_budget=total_budget,
+        reserved=reserved,
+        use_reserved=_lookup_switch(env, LOOKUP_USE_RESERVED_ENV, "1", "0"),
+        show_name=_lookup_switch(env, LOOKUP_SHOW_NAME_ENV, "on", "off"),
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     database_url: str = field(repr=False)
     hmac_key: bytes = field(repr=False)
@@ -177,6 +280,8 @@ class Settings:
     group_trust_writers: frozenset[str] = frozenset()
     # The web page (T-23): off by default.
     web: WebSettings = field(default_factory=WebSettings)
+    # Account lookup provider (T-40): off by default.
+    lookup: LookupSettings = field(default_factory=LookupSettings)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "Settings":
@@ -193,4 +298,5 @@ class Settings:
             ),
             name_inquiry_file=Path(override) if override else DEFAULT_NAME_INQUIRY_FILE,
             web=parse_web_settings(env),
+            lookup=parse_lookup_settings(env),
         )

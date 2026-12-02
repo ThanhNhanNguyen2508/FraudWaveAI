@@ -16,6 +16,7 @@ from fraudweave.api.web_body_limit import WebBodyLimitMiddleware
 from fraudweave.config import Settings
 from fraudweave.evidence.ingestion import EvidenceIngestionService
 from fraudweave.registry.service import GroupTrustService, OrgRegistryService
+from fraudweave.safetransfer.account_lookup import AccountLookup
 from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
 from fraudweave.safetransfer.service import TransferRiskService
 
@@ -32,6 +33,7 @@ def create_app(
     group_trust_service: GroupTrustService | None = None,
     registry_service: OrgRegistryService | None = None,
     screening_cache: InMemoryScreeningCache | None = None,
+    account_lookup: AccountLookup | None = None,
 ) -> FastAPI:
     """Build the app with all routers mounted under the versioned prefix.
 
@@ -60,6 +62,7 @@ def create_app(
         group_trust_service,
         registry_service,
         screening_cache,
+        account_lookup,
     )
     # Added first: the error-envelope middleware that register_error_handlers adds then sits outside
     # it, so a failure inside it (a missing setting) is still a JSON 500, never text/plain.

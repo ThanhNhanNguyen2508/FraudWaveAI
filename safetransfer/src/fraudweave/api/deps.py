@@ -18,6 +18,7 @@ from fraudweave.api.rate_limit import ConcurrencyGate, RateLimiter
 from fraudweave.config import Settings, client_for_key
 from fraudweave.evidence.ingestion import EvidenceIngestionService
 from fraudweave.registry.service import GroupTrustService, OrgRegistryService
+from fraudweave.safetransfer.account_lookup import AccountLookup, build_account_lookup
 from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
 from fraudweave.safetransfer.name_inquiry_mock import NameInquiryMock
 from fraudweave.safetransfer.service import TransferRiskService
@@ -38,6 +39,7 @@ def init_app_state(
     group_trust_service: GroupTrustService | None = None,
     registry_service: OrgRegistryService | None = None,
     screening_cache: InMemoryScreeningCache | None = None,
+    account_lookup: AccountLookup | None = None,
 ) -> None:
     """Prepare the per-app state; `settings`, `service` and the limiters are injected by tests.
 
@@ -60,6 +62,7 @@ def init_app_state(
     app.state.screening_cache = (
         screening_cache if screening_cache is not None else InMemoryScreeningCache()
     )
+    app.state.account_lookup = account_lookup  # built on first use; no endpoint calls it yet
     app.state.engine = None
     app.state.web = None  # limiters of the web page, built on first use (T-23)
 
@@ -170,3 +173,13 @@ def get_registry_service(request: Request) -> OrgRegistryService:
                 make_session_factory(_engine(state, settings))
             )
         return state.registry_service
+
+
+def get_account_lookup(request: Request) -> AccountLookup:
+    """The one guarded lookup provider of the app (T-40): Disabled unless configured."""
+    state = request.app.state
+    settings = get_settings(request)
+    with state.lock:
+        if state.account_lookup is None:
+            state.account_lookup = build_account_lookup(settings.lookup)
+        return state.account_lookup
