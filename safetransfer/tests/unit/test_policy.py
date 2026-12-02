@@ -13,11 +13,13 @@ import pytest
 
 from fraudweave.common.contracts import ClaimedRole
 from fraudweave.common.golden import MVP_HARD_CODES, load_golden_cases
+from fraudweave.safetransfer.account_lookup import LookupStatus
 from fraudweave.safetransfer.policy import (
     GROUP_FUND_ROLES,
     POLICY_VERSION,
     PolicyDecision,
     PolicyInput,
+    PolicyLookupStatus,
     c2_uses_group_fund_wording,
     decide,
     never_asks_transfer,
@@ -330,7 +332,7 @@ def test_action_always_matches_the_verdict_and_version_is_set() -> None:
     for p in ALL:
         d = decide(p)
         assert d.recommended_action == ACTION[d.verdict]
-        assert d.policy_version == POLICY_VERSION == "st-policy-0.2"
+        assert d.policy_version == POLICY_VERSION == "st-policy-0.3"
 
 
 def test_soft_signals_and_amount_are_not_policy_inputs() -> None:
@@ -474,3 +476,296 @@ def test_policy_is_pure_and_returns_an_immutable_decision() -> None:
     assert isinstance(first, PolicyDecision)
     with pytest.raises(dataclasses.FrozenInstanceError):
         first.verdict = "green"  # type: ignore[misc]
+
+
+# --- st-policy-0.3 (SPEC s4b, D-110, D-111) -------------------------------------------------
+
+LOOKUP_STATUSES = ["not_attempted", "ok", "account_invalid", "timeout", "unsupported_bank"]
+SCREENING_STATES = ["absent", "valid", "invalid"]
+
+
+def _extended_inputs() -> list[PolicyInput]:
+    """The 0.2 space (evidence counts 0-1) x history x screening state x lookup status."""
+    result = []
+    for base in ALL:
+        if base.verified_evidence > 1 or base.unverified_evidence > 1:
+            continue
+        for history, state, status in itertools.product([0, 1], SCREENING_STATES, LOOKUP_STATUSES):
+            result.append(
+                dataclasses.replace(
+                    base, historical_verified=history, screening_state=state, lookup_status=status
+                )
+            )
+    return result
+
+
+ALL3 = _extended_inputs()
+
+
+def test_extended_input_space_is_built() -> None:
+    assert len(ALL3) == 3240 * 2 * 3 * 5
+
+
+def test_claim_absent_truth_table() -> None:
+    assert PolicyInput().claim_absent is True
+    assert PolicyInput(org_claim="resolved").claim_absent is False
+    assert PolicyInput(org_claim="unresolved").claim_absent is False
+    assert PolicyInput(group_claim="open").claim_absent is False
+    assert PolicyInput(group_claim="declared_accounts_only").claim_absent is False
+    for role in get_args(ClaimedRole):  # P8: even `other` is a claim
+        assert PolicyInput(claimed_role=role).claim_absent is False
+    assert PolicyInput(screening_state="valid").claim_absent is False
+    assert PolicyInput(screening_state="invalid").claim_absent is False
+
+
+def test_rule_5b_is_green_no_known_risk_only_without_claim_and_with_lookup_ok() -> None:
+    d = decide(PolicyInput(lookup_status="ok"))
+
+    assert (d.verdict, d.recommended_action, d.reason_codes) == (
+        "green",
+        "proceed",
+        ("no_known_risk",),
+    )
+    assert d.contradiction_codes == ()
+
+
+@pytest.mark.parametrize("status", [s for s in LOOKUP_STATUSES if s != "ok"])
+def test_without_lookup_ok_the_unclaimed_payee_is_grey(status: str) -> None:
+    assert decide(PolicyInput(lookup_status=status)).verdict == "grey"
+
+
+@pytest.mark.parametrize(
+    ("status", "extra"),
+    [
+        ("account_invalid", ("account_lookup_invalid",)),
+        ("timeout", ("account_lookup_failed",)),
+        ("quota_exhausted", ("account_lookup_failed",)),
+        ("unavailable", ("account_lookup_failed",)),
+        ("auth_error", ("account_lookup_failed",)),
+        ("unsupported_bank", ()),
+        ("not_applicable", ()),
+        ("disabled", ()),
+        ("not_attempted", ()),
+    ],
+)
+def test_grey_lookup_reasons(status: str, extra: tuple[str, ...]) -> None:
+    d = decide(PolicyInput(lookup_status=status))
+
+    assert (d.verdict, d.reason_codes) == ("grey", ("no_data", *extra))
+
+
+@pytest.mark.parametrize("state", ["valid", "invalid"])
+def test_a_screening_id_blocks_5b(state: str) -> None:
+    d = decide(PolicyInput(screening_state=state, lookup_status="ok"))
+
+    assert d.verdict == "grey"
+    assert ("screening_expired" in d.reason_codes) == (state == "invalid")
+
+
+def test_a_role_only_claim_blocks_5b_p8_p9() -> None:
+    assert decide(PolicyInput(claimed_role="other", lookup_status="ok")).verdict == "grey"
+    assert decide(PolicyInput(claimed_role="police", lookup_status="ok")).verdict == "grey"
+
+
+def test_a_group_claim_without_fund_role_or_open_policy_is_grey_not_c2_p7() -> None:
+    open_group = decide(
+        PolicyInput(group_claim="open", claimed_role="treasurer", lookup_status="ok")
+    )
+    no_role = decide(PolicyInput(group_claim="declared_accounts_only", lookup_status="ok"))
+
+    assert (open_group.verdict, open_group.contradiction_codes) == ("grey", ())
+    assert (no_role.verdict, no_role.contradiction_codes) == ("grey", ())
+
+
+def test_rule_3b_historical_report_makes_amber_with_only_its_own_reason() -> None:
+    d = decide(PolicyInput(historical_verified=1, lookup_status="ok"))
+
+    assert (d.verdict, d.recommended_action) == ("amber", "verify_by_call")
+    assert d.reason_codes == ("historical_fraud_report",)
+
+
+def test_rule_3b_beats_a_confirmed_official_claim_and_names_the_match_p2() -> None:
+    d = decide(
+        PolicyInput(
+            org_claim="resolved",
+            match_official=True,
+            holder_type="organization",
+            historical_verified=1,
+            unverified_evidence=1,
+        )
+    )
+
+    # no `unverified_reports_on_official`: lower-rule reasons never join rule 3b
+    assert (d.verdict, d.reason_codes) == (
+        "amber",
+        ("historical_fraud_report", "matches_official_account"),
+    )
+
+
+def test_rule_3b_names_a_declared_match_only_when_the_claim_is_confirmed() -> None:
+    confirmed = decide(
+        PolicyInput(
+            group_claim="declared_accounts_only", match_declared=True, historical_verified=1
+        )
+    )
+    unconfirmed = decide(  # an org claim is not confirmed by a declared match (D-048)
+        PolicyInput(
+            org_claim="unresolved",
+            group_claim="declared_accounts_only",
+            match_declared=True,
+            historical_verified=1,
+        )
+    )
+
+    assert confirmed.reason_codes == ("historical_fraud_report", "matches_declared_account")
+    assert unconfirmed.reason_codes == ("historical_fraud_report",)
+
+
+def test_rule_3b_drops_lower_amber_reasons_p2() -> None:
+    d = decide(PolicyInput(org_claim="unresolved", unverified_evidence=1, historical_verified=1))
+
+    assert d.reason_codes == ("historical_fraud_report",)
+
+
+def test_rule_2_beats_rule_3b_and_has_no_matches_code_p4() -> None:
+    d = decide(
+        PolicyInput(
+            org_claim="resolved",
+            match_official=True,
+            holder_type="organization",
+            verified_evidence=1,
+            historical_verified=1,
+        )
+    )
+
+    assert (d.verdict, d.reason_codes) == ("amber", ("registry_conflict",))
+
+
+def test_active_verified_beats_history_and_hard_codes_beat_history() -> None:
+    assert decide(PolicyInput(verified_evidence=1, historical_verified=1)).verdict == "red"
+    assert decide(PolicyInput(org_claim="resolved", historical_verified=1)).verdict == "red"  # C2
+
+
+def test_screening_expired_is_added_by_the_policy_to_every_verdict_p1() -> None:
+    cases = {
+        "red": PolicyInput(verified_evidence=1),
+        "amber": PolicyInput(org_claim="unresolved"),
+        "grey": PolicyInput(),
+        "green": PolicyInput(org_claim="resolved", match_official=True, holder_type="organization"),
+    }
+    for verdict, base in cases.items():
+        d = decide(dataclasses.replace(base, screening_state="invalid"))
+        assert d.verdict == verdict
+        assert d.reason_codes[-1] == "screening_expired", verdict
+        assert "screening_expired" not in decide(base).reason_codes
+
+
+def test_a_red_verdict_repeats_no_contradiction_in_reason_codes_p1() -> None:
+    for p in ALL3:
+        d = decide(p)
+        if d.verdict == "red":
+            assert set(d.reason_codes) <= {"screening_expired"}, p
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"historical_verified": -1},
+        {"historical_verified": True},
+        {"historical_verified": 1.0},
+        {"screening_state": "Valid"},
+        {"lookup_status": "OK"},
+        {"lookup_status": None},
+    ],
+)
+def test_new_inputs_are_validated(kwargs: dict) -> None:
+    with pytest.raises(ValueError):
+        PolicyInput(**kwargs)
+
+
+def test_lookup_statuses_are_the_t40_statuses_plus_not_attempted() -> None:
+    assert set(get_args(PolicyLookupStatus)) == set(get_args(LookupStatus)) | {"not_attempted"}
+
+
+@pytest.mark.parametrize("status", get_args(PolicyLookupStatus))
+def test_every_lookup_status_is_accepted_by_the_policy(status: str) -> None:
+    decide(PolicyInput(lookup_status=status))
+
+
+# invariants of SPEC s4b.5, exhaustive over ALL3
+
+
+def test_v03_green_only_by_rule_4_or_5b() -> None:
+    for p in ALL3:
+        d = decide(p)
+        if d.verdict != "green":
+            continue
+        rule_4 = any(r.startswith("matches_") for r in d.reason_codes)
+        rule_5b = d.reason_codes[:1] == ("no_known_risk",)
+        assert rule_4 != rule_5b, p  # exactly one of them
+        if rule_5b:
+            assert p.claim_absent and p.lookup_status == "ok", p
+        else:
+            assert not p.historical_verified, p
+
+
+def test_v03_never_green_with_active_or_historical_evidence_or_hard_codes() -> None:
+    for p in ALL3:
+        if p.verified_evidence or p.historical_verified or decide(p).contradiction_codes:
+            assert decide(p).verdict != "green", p
+
+
+def test_v03_lookup_never_changes_rules_1_to_5() -> None:
+    for p in ALL3:
+        base = decide(dataclasses.replace(p, lookup_status="not_attempted"))
+        if base.verdict != "grey":  # rules 1-5 matched without any lookup: it cannot change them
+            assert decide(p) == base, p
+
+
+def test_rule_5_beats_rule_5b_even_when_the_lookup_is_ok() -> None:
+    unverified = decide(PolicyInput(unverified_evidence=1, lookup_status="ok"))
+    unresolved = decide(PolicyInput(org_claim="unresolved", lookup_status="ok"))
+
+    assert (unverified.verdict, unverified.reason_codes) == ("amber", ("unverified_reports",))
+    assert (unresolved.verdict, unresolved.reason_codes) == ("amber", ("org_not_in_registry",))
+
+
+def test_v03_without_lookup_ok_it_is_the_02_table_except_rule_3b() -> None:
+    for p in ALL3:
+        if p.lookup_status == "ok" or p.historical_verified:
+            continue
+        d = decide(p)
+        old = decide(
+            dataclasses.replace(p, lookup_status="not_attempted", screening_state="absent")
+        )
+        assert d.verdict == old.verdict, p
+        assert d.contradiction_codes == old.contradiction_codes, p
+        extra = set(d.reason_codes) - set(old.reason_codes)
+        assert extra <= {"account_lookup_invalid", "account_lookup_failed", "screening_expired"}, p
+        assert set(old.reason_codes) <= set(d.reason_codes), p
+
+
+def test_v03_history_changes_the_outcome_only_through_rule_3b() -> None:
+    for p in ALL3:
+        if p.historical_verified != 1:
+            continue
+        without = decide(dataclasses.replace(p, historical_verified=0))
+        d = decide(p)
+        if without.verdict == "red" or (p.verified_evidence and without.verdict == "amber"):
+            assert d == without, p  # rules 1-3 come first
+        else:
+            assert d.verdict == "amber" and "historical_fraud_report" in d.reason_codes, p
+
+
+def test_v03_a_claim_or_screening_id_blocks_5b() -> None:
+    for p in ALL3:
+        if not p.claim_absent:
+            assert decide(p).reason_codes[:1] != ("no_known_risk",), p
+
+
+def test_v03_lookup_reasons_appear_only_in_grey() -> None:
+    lookup_codes = {"account_lookup_invalid", "account_lookup_failed"}
+    for p in ALL3:
+        d = decide(p)
+        if lookup_codes & set(d.reason_codes):
+            assert d.verdict == "grey", p

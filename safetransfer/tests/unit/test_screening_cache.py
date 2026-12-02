@@ -131,7 +131,7 @@ def test_resolve_claim_passes_the_request_mode_to_the_cache(mode: Mode) -> None:
     )
 
     assert lookup.modes == [mode]
-    assert claim.screening_expired is True and claim.org_claim == "none"
+    assert claim.screening_state == "invalid" and claim.org_claim == "none"
 
 
 # --- through resolve_claim (database) ----------------------------------------------------------
@@ -162,7 +162,7 @@ def test_a_demo_entry_asked_in_live_is_flagged_and_gives_no_claim(session: Sessi
 
     claim = _resolve(session, cache, "live")
 
-    assert claim.screening_expired is True
+    assert claim.screening_state == "invalid"
     assert claim.org_claim == "none" and claim.org is None and claim.source is None
 
 
@@ -172,7 +172,7 @@ def test_a_wrong_mode_entry_falls_back_to_the_claim_context(session: Session) ->
 
     claim = _resolve(session, cache, "demo", claim_context=_ctx(claimed_org_raw="EVN-demo"))
 
-    assert claim.screening_expired is True
+    assert claim.screening_state == "invalid"
     assert (
         claim.org is not None and claim.org.org_id == "evn_demo"
     )  # the typed claim, not the cache
@@ -184,7 +184,7 @@ def test_an_entry_in_its_own_mode_is_used(session: Session) -> None:
 
     claim = _resolve(session, cache, "demo")
 
-    assert claim.screening_expired is False
+    assert claim.screening_state == "valid"
     assert claim.org is not None and claim.org.org_id == "evn_demo"
 
 

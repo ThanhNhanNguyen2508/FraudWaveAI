@@ -316,6 +316,12 @@ class EvidenceIngestionService:
             )
         if row.expires_at <= now and row.status != "simulation":
             # An expired row is invisible to lookups, so a fresh report must start it again.
+            # A verified period that ends here must stay visible as history (D-110): without
+            # this, a low-trust report would erase the verified warning.
+            if row.status == "verified":
+                row.verified_history_until = max(
+                    row.verified_history_until or row.expires_at, row.expires_at
+                )
             session.execute(
                 delete(EvidenceReporter).where(EvidenceReporter.evidence_id == row.evidence_id)
             )

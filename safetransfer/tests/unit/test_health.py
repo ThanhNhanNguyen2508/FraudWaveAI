@@ -22,7 +22,7 @@ def test_health_returns_ok_and_all_versions() -> None:
 
 def test_health_policy_version_is_the_one_verdicts_carry() -> None:
     # Gate G1 (SPEC s6): a client can tell which decision table it is talking to.
-    assert TestClient(create_app()).get("/v1/health").json()["policy_version"] == "st-policy-0.2"
+    assert TestClient(create_app()).get("/v1/health").json()["policy_version"] == POLICY_VERSION
 
 
 def test_health_needs_no_api_key_and_no_configuration() -> None:

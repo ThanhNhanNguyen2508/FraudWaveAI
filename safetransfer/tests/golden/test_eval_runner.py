@@ -1,7 +1,8 @@
 """The eval runner on Postgres, with a fabricated two-case set (never the real eval cases).
 
 Checks the runner's mechanics before the freeze day: seeding, HTTP path, outcome parsing,
-the empty-database guard. Skipped without FW_TEST_DATABASE_URL.
+the empty-database guard. The fabricated 0.2 set runs on the live 0.3 policy, so these tests pass
+`allow_policy_mismatch` (the T-41 bypass). Skipped without FW_TEST_DATABASE_URL.
 """
 
 import importlib.util
@@ -20,7 +21,7 @@ _make_set = _helpers._make_set
 
 
 def test_the_runner_scores_a_fabricated_frozen_set(clean_db, tmp_path: Path) -> None:
-    result = run_eval(clean_db, _make_set(tmp_path))
+    result = run_eval(clean_db, _make_set(tmp_path), allow_policy_mismatch=True)
 
     assert result.unexpected == {}
     assert {k: v.error_code for k, v in result.observed.items()} == {
@@ -40,7 +41,7 @@ def test_a_200_case_goes_through_the_http_path(clean_db, tmp_path: Path) -> None
     (eval_dir / "FREEZE.json").unlink()
     _helpers._write_freeze(eval_dir)
 
-    result = run_eval(clean_db, eval_dir)
+    result = run_eval(clean_db, eval_dir, allow_policy_mismatch=True)
 
     assert result.unexpected == {}
     assert result.observed["EV-002"].http_status == 200

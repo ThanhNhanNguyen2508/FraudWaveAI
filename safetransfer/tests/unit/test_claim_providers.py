@@ -186,7 +186,7 @@ def test_screening_id_wins_over_claim_context(session: Session) -> None:
     assert claim.org is not None
     assert claim.org.org_id == "cong_an_demo"
     assert claim.source == "discord_message"
-    assert claim.screening_expired is False
+    assert claim.screening_state == "valid"
 
 
 @pytest.mark.parametrize("screening_id", ["scr_unknown", "  scr_unknown  "])
@@ -199,7 +199,7 @@ def test_an_unknown_screening_id_is_ignored_and_flagged(session: Session, screen
         now=NOW,
     )
 
-    assert claim.screening_expired is True
+    assert claim.screening_state == "invalid"
     assert claim.org_claim == "none"
     assert claim.source is None
 
@@ -213,7 +213,7 @@ def test_an_ignored_screening_id_falls_back_to_the_claim_context(session: Sessio
         now=NOW,
     )
 
-    assert claim.screening_expired is True
+    assert claim.screening_state == "invalid"
     assert claim.org is not None
     assert claim.org.org_id == "evn_demo"
     assert claim.source == "user_declared"
@@ -346,10 +346,10 @@ def test_a_cached_screening_context_is_filtered_like_a_typed_claim(session: Sess
 
     live = resolve("live")
     assert live.org is None and live.org_claim == "unresolved"  # synthetic org hidden in live
-    assert live.screening_expired is False  # the entry itself was valid for live
+    assert live.screening_state == "valid"  # the entry itself was valid for live
     demo = resolve("demo")
     assert demo.org is not None and demo.org.org_id == "evn_demo"
-    assert demo.screening_expired is False
+    assert demo.screening_state == "valid"
 
 
 def test_the_mode_is_required() -> None:  # fails before any session use, so no database

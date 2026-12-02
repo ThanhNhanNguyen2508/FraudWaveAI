@@ -35,6 +35,7 @@ from fraudweave.common.vietqr.decode_image import (
 )
 from fraudweave.common.vietqr.encode import encode_vietqr
 from fraudweave.config import Settings
+from fraudweave.safetransfer.policy import POLICY_VERSION
 
 KEY = "test-only-web-key-0123456789"
 OTHER_KEY = "test-only-simulator-key-9876543210"
@@ -161,7 +162,7 @@ class _RecordingService:
                 source="vietqr",
             ),
             reason_codes=["no_data"],
-            policy_version="st-policy-0.2",
+            policy_version=POLICY_VERSION,
             latency_ms=1,
         )
 

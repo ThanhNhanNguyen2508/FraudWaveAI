@@ -1016,3 +1016,100 @@ def test_a_simulation_report_on_a_synthetic_seed_row_is_a_400_not_a_crash(
 
     assert error.value.status_code == 400  # not a KeyError, which would be a 500
     assert _snapshot(clean_db) == before
+
+
+# --- an expired verified row keeps its history (T-41, D-110) -----------------------------------
+
+
+def _history(engine: Engine, hmac_key: bytes, now: datetime, mode: str = "live"):
+    with Session(engine) as session:
+        key = recipient_key("970436", ACCOUNT, hmac_key)
+        return lookup_account_evidence(session, key, mode=mode, now=now)  # type: ignore[arg-type]
+
+
+def test_a_low_trust_report_on_an_expired_verified_row_keeps_it_as_history(
+    clean_db: Engine, hmac_key: bytes
+) -> None:
+    clock = [NOW]
+    service = _service(clean_db, hmac_key, clock=lambda: clock[0])
+    service.ingest(_request("mod_confirmed", reporter_hash=R1), "req_1")
+    ended = NOW + VERIFIED_TTL
+    clock[0] = ended + timedelta(days=20)
+
+    service.ingest(_request("user_report", reporter_hash=R2), "req_2")
+
+    (row,) = _rows(clean_db)
+    assert row.status == "unverified"  # the weaker report restarts the row as unverified
+    assert row.expires_at == clock[0] + UNVERIFIED_TTL  # never extended to a verified lifetime
+    assert row.verified_history_until == ended  # the verified period ended at the old expiry
+    seen = _history(clean_db, hmac_key, clock[0])
+    assert (seen.verified, seen.unverified, seen.historical_verified) == (0, 1, 1)
+
+
+def test_the_verified_period_does_not_move_when_the_row_is_restarted_twice(
+    clean_db: Engine, hmac_key: bytes
+) -> None:
+    clock = [NOW]
+    service = _service(clean_db, hmac_key, clock=lambda: clock[0])
+    service.ingest(_request("mod_confirmed", reporter_hash=R1), "req_1")
+    ended = NOW + VERIFIED_TTL
+    clock[0] = ended + timedelta(days=1)
+    service.ingest(_request("user_report", reporter_hash=R2), "req_2")
+    clock[0] += UNVERIFIED_TTL + timedelta(days=1)  # the unverified restart expires as well
+
+    service.ingest(_request("user_report", reporter_hash="r_aaaaaaaa03"), "req_3")
+
+    (row,) = _rows(clean_db)
+    assert row.status == "unverified"
+    assert row.verified_history_until == ended  # unchanged: only verified rows set it
+
+
+def test_a_low_trust_report_never_extends_an_unexpired_verified_row(
+    clean_db: Engine, hmac_key: bytes
+) -> None:
+    clock = [NOW]
+    service = _service(clean_db, hmac_key, clock=lambda: clock[0])
+    service.ingest(_request("mod_confirmed", reporter_hash=R1), "req_1")
+    clock[0] = NOW + timedelta(days=100)
+
+    service.ingest(_request("user_report", reporter_hash=R2), "req_2")
+
+    (row,) = _rows(clean_db)
+    assert (row.status, row.expires_at, row.verified_history_until) == (
+        "verified",
+        NOW + VERIFIED_TTL,
+        None,
+    )
+
+
+def test_a_report_never_revives_a_retracted_row_or_its_history(
+    clean_db: Engine, hmac_key: bytes
+) -> None:
+    clock = [NOW]
+    service = _service(clean_db, hmac_key, clock=lambda: clock[0])
+    service.ingest(_request("mod_confirmed", reporter_hash=R1), "req_1")
+    with Session(clean_db) as session, session.begin():
+        session.scalars(select(Evidence)).one().status = "retracted"
+    clock[0] = NOW + VERIFIED_TTL + timedelta(days=20)
+
+    service.ingest(_request("user_report", reporter_hash=R2), "req_2")
+    service.ingest(_request("mod_confirmed", reporter_hash="r_aaaaaaaa03"), "req_3")
+
+    (row,) = _rows(clean_db)
+    assert row.status == "retracted" and row.verified_history_until is None
+    seen = _history(clean_db, hmac_key, clock[0])
+    assert (seen.verified, seen.unverified, seen.historical_verified) == (0, 0, 0)
+
+
+def test_a_new_confirmation_on_an_expired_verified_row_is_active_not_history(
+    clean_db: Engine, hmac_key: bytes
+) -> None:
+    clock = [NOW]
+    service = _service(clean_db, hmac_key, clock=lambda: clock[0])
+    service.ingest(_request("mod_confirmed", reporter_hash=R1), "req_1")
+    clock[0] = NOW + VERIFIED_TTL + timedelta(days=20)
+
+    service.ingest(_request("mod_confirmed", reporter_hash=R2), "req_2")
+
+    seen = _history(clean_db, hmac_key, clock[0])
+    assert (seen.verified, seen.historical_verified) == (1, 0)  # a live warning is not history

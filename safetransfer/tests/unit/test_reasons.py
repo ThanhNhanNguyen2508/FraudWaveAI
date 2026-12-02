@@ -3,9 +3,13 @@
 import pytest
 
 from fraudweave.common.reasons import (
+    ACTION_LABELS_VI,
     CONTRADICTION_REASON_CODES,
+    GREEN_DISCLAIMER_VI,
     GROUP_FUND_MESSAGES_VI,
     MESSAGES_VI,
+    NO_KNOWN_RISK_LABEL_VI,
+    VERDICT_LABELS_VI,
     build_contradiction,
     message_vi,
 )
@@ -18,6 +22,11 @@ POLICY_REASON_CODES = {
     "unverified_reports",
     "org_not_in_registry",
     "no_data",
+    # st-policy-0.3 (SPEC s4b.4)
+    "historical_fraud_report",
+    "no_known_risk",
+    "account_lookup_invalid",
+    "account_lookup_failed",
 }
 
 
@@ -48,7 +57,12 @@ def test_grey_copy_is_exactly_the_spec_text() -> None:
 
 @pytest.mark.parametrize(
     "code",
-    ["matches_official_account", "matches_declared_account", "unverified_reports_on_official"],
+    [
+        "matches_official_account",
+        "matches_declared_account",
+        "unverified_reports_on_official",
+        "no_known_risk",
+    ],
 )
 def test_green_copy_never_says_safe(code: str) -> None:
     # SPEC s4: never use "an toàn" for green
@@ -189,3 +203,44 @@ def test_reason_messages_put_the_org_name_in_as_plain_text() -> None:
     found = reason_messages_vi(["matches_official_account"], subject="<b>EVN</b>")
 
     assert "<b>EVN</b>" in found["matches_official_account"]  # left as text for the page to show
+
+
+def test_new_v03_copy_is_exactly_the_spec_text() -> None:
+    # SPEC s4b.4
+    assert message_vi("no_known_risk") == (
+        "Chưa phát hiện dấu hiệu lừa đảo. "
+        "Không tìm thấy cảnh báo trong các nguồn dữ liệu đã kiểm tra."
+    )
+    assert message_vi("account_lookup_invalid") == (
+        "Không xác nhận được thông tin tài khoản. Vui lòng kiểm tra lại số tài khoản và ngân hàng."
+    )
+    assert message_vi("account_lookup_failed") == "Không tra được tên chủ tài khoản lúc này."
+    assert message_vi("historical_fraud_report") == (
+        "Tài khoản này từng xuất hiện trong cảnh báo đã được xác minh của cơ quan chức năng "
+        "hoặc moderator (đã quá thời hạn theo dõi). Hãy xác minh trực tiếp trước khi chuyển."
+    )
+
+
+def test_green_labels_and_the_disclaimer_follow_the_spec() -> None:
+    assert VERDICT_LABELS_VI["green"] == "Xanh: khớp thông tin đã biết"  # rule 4, as in 0.2
+    assert NO_KNOWN_RISK_LABEL_VI == "Xanh: chưa phát hiện dấu hiệu lừa đảo"  # rule 5b
+    assert GREEN_DISCLAIMER_VI == (
+        "Kết quả không đảm bảo giao dịch an toàn tuyệt đối. "
+        "Vui lòng kiểm tra người nhận trước khi chuyển tiền."
+    )
+
+
+def test_no_user_copy_calls_a_green_safe_or_confirms_no_fraud() -> None:
+    green_copy = [
+        NO_KNOWN_RISK_LABEL_VI,
+        VERDICT_LABELS_VI["green"],
+        ACTION_LABELS_VI["proceed"],
+        message_vi("no_known_risk"),
+        message_vi("matches_official_account"),
+        message_vi("matches_declared_account"),
+    ]
+    forbidden = ("tài khoản an toàn", "đã xác nhận không lừa đảo")
+
+    for text in green_copy:
+        assert not any(phrase in text.casefold() for phrase in forbidden), text
+        assert "an toàn" not in text.casefold(), text

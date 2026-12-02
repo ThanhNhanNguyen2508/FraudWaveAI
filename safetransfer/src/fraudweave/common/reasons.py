@@ -52,9 +52,20 @@ MESSAGES_VI = MappingProxyType(
             "Tổ chức được nhắc tới chưa có trong danh sách của chúng tôi. "
             "Hãy gọi kiểm tra qua kênh chính thức trước khi chuyển."
         ),
+        # rule 3b (SPEC s4b.4): does not claim the account is scamming now
+        "historical_fraud_report": (
+            "Tài khoản này từng xuất hiện trong cảnh báo đã được xác minh của cơ quan chức năng "
+            "hoặc moderator (đã quá thời hạn theo dõi). "
+            "Hãy xác minh trực tiếp trước khi chuyển."
+        ),
         # green (never "an toàn")
         "matches_official_account": "Khớp tài khoản chính thức của {subject} (nguồn: {source}).",
         "matches_declared_account": "Khớp tài khoản quỹ mà nhóm đã khai báo.",
+        # rule 5b: no claim, lookup succeeded, nothing found; never "an toàn" (D-104)
+        "no_known_risk": (
+            "Chưa phát hiện dấu hiệu lừa đảo. "
+            "Không tìm thấy cảnh báo trong các nguồn dữ liệu đã kiểm tra."
+        ),
         # also used for a declared match; promises no follow-up the service does not perform
         "unverified_reports_on_official": (
             "Tài khoản này có báo cáo chưa được xác minh; "
@@ -62,6 +73,12 @@ MESSAGES_VI = MappingProxyType(
         ),
         # grey (exact SPEC s4 text)
         "no_data": "Chưa có dữ liệu về tài khoản này — điều này không có nghĩa là an toàn.",
+        # grey extras: the lookup result explains why a green was not reached (SPEC s4b.4)
+        "account_lookup_invalid": (
+            "Không xác nhận được thông tin tài khoản. "
+            "Vui lòng kiểm tra lại số tài khoản và ngân hàng."
+        ),
+        "account_lookup_failed": "Không tra được tên chủ tài khoản lúc này.",
         # service-level (set by the transfer-risk service, not by the policy)
         "screening_expired": (
             "Phiên kiểm tra tin nhắn đã hết hạn nên không được dùng cho lần kiểm tra này."
@@ -88,6 +105,13 @@ VERDICT_LABELS_VI = MappingProxyType(
         "grey": "Xám: chưa đủ dữ liệu",
         "green": "Xanh: khớp thông tin đã biết",
     }
+)
+# Rule 5b has its own label: nothing matched, nothing was found (SPEC s4b.4).
+NO_KNOWN_RISK_LABEL_VI = "Xanh: chưa phát hiện dấu hiệu lừa đảo"
+# Shown with every green (D-104).
+GREEN_DISCLAIMER_VI = (
+    "Kết quả không đảm bảo giao dịch an toàn tuyệt đối. "
+    "Vui lòng kiểm tra người nhận trước khi chuyển tiền."
 )
 ACTION_LABELS_VI = MappingProxyType(
     {

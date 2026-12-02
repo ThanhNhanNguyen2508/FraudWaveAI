@@ -1,7 +1,7 @@
 # Contract status (copy for teammates)
 
 This is a short copy kept in sync by TV3; TV3's own tracker is the source of truth.
-Last synced: 2026-12-01 (K05/K06 note, D-088).
+Last synced: 2026-12-02 (K03/K04 st-policy-0.3, T-41).
 
 Labels:
 - **FROZEN**: agreed by the whole team; change only by a PR approved by all three members.
@@ -62,3 +62,7 @@ First match wins:
 - **`contradictions[]` holds effective contradictions only.** A red verdict lists every hard code that holds; amber / grey / green list none. Detected evidence is always reported in `evidence_summary` / `evidence` (golden A3: verified evidence is shown, C5 is not listed).
 - **C7-C9 are reserved.** Soft signals and memo pressure words do not affect the SafeTransfer MVP verdict; the enum values stay so nothing breaks. Whether to use them is decided after TV1/TV2 finish their parts.
 - Golden fixtures add `contradiction_codes_forbidden`, `reason_codes_forbidden` and `evidence_verified_min`, plus an extra case **A4** (unknown org + personal holder -> amber, no C3).
+
+## K03/K04 history
+
+- 2026-12-02: `st-policy-0.3` adds the reason codes `historical_fraud_report`, `no_known_risk`, `account_lookup_invalid` and `account_lookup_failed` (additive: `reason_codes` stays `list[str]`, no new response field, OpenAPI schema unchanged; D-110, D-111). `/v1` never returns `no_known_risk` or `account_lookup_*` (it has no account lookup); it can return `historical_fraud_report`. Consumers should map the new codes to display text.

@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from fraudweave.eval import SYNTHETIC_WARNING
-from fraudweave.eval.dataset import EVAL_DIR
+from fraudweave.eval.dataset import EVAL_DIR, FreezeError
 from fraudweave.eval.runner import run_eval
 from fraudweave.eval.scoring import render_report, score
 from fraudweave.storage.db import make_engine, to_sqlalchemy_url
@@ -46,6 +46,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     engine = make_engine(to_sqlalchemy_url(url))
     try:
         result = run_eval(engine)
+    except FreezeError as exc:  # e.g. the live policy moved past the frozen 0.2 (T-41)
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
     finally:
         engine.dispose()
     modes = {case.id: case.request.mode for case in result.eval_set.cases}

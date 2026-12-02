@@ -1,0 +1,37 @@
+{
+  "frozen_at": "2026-11-29T07:54:51+00:00",
+  "decision": "D-071",
+  "policy_version": "st-policy-0.2",
+  "evaluation_instant": "2026-12-01T00:00:00+07:00",
+  "seed_ages_days": {
+    "current": 0,
+    "aged_45d": 45,
+    "aged_200d": 200
+  },
+  "spec_revision": "d8fbc67a9432912a082615b0e6c5d67705602f86",
+  "spec_files": {
+    "SPEC.md": "2687c1fbee2f6e652bc611835f7c54aacd567886849ea4e8f0a492a059d9dbaf",
+    "context/decisions.md": "5586cdd4fc10e0c6e39ae953d6f3f55e8096ab39020327904026792781cf1c08"
+  },
+  "product_revision": "c76967547b82a602c55e7188c6bcb95a869a2a38 + uncommitted tv3/eval-set (T-24 tooling, D-070 fix)",
+  "external_files": {
+    "src/fraudweave/common/data/bank_aliases.json": "a7b96cc03d55e52c822dccf2bc3b9832b3b53e20ae9cc7bdae2027ee9655fced"
+  },
+  "files": {
+    "cases.json": "dcd638c13f52b16cacd4e01b1fd7e78763368ef161e5628f01711440312e7e2b",
+    "design.json": "ad44ceac3bafab5552a84baa16133daa580e9808799fdd5bb60bd5789594269b",
+    "holders.json": "3eb519465a1e8df234c3026b44e0e1c98ac05c5c2dd299671860598a77084c36",
+    "labels.json": "dc237bf9f16ed84e42a663165b4e8dfa5eada6d8c52d532af2746a98eb9251cf",
+    "seed/aged_200d/evidence.json": "9c62cdc5139333fd2380d6d48785963932b1c025ab8cea4b80e789351d7de00a",
+    "seed/aged_200d/groups.json": "4ea5e45828cc630698c2b6dd78dec2319daead3354f31c205ee1912a8652faf2",
+    "seed/aged_200d/orgs.json": "17b705ac29572604486ba74fe0117ba442f514537f45c867a7b7053026221a53",
+    "seed/aged_45d/evidence.json": "59f355b5659e5867bd44386501e3382c547cea86e1654a912377215793df6f5b",
+    "seed/aged_45d/groups.json": "4ea5e45828cc630698c2b6dd78dec2319daead3354f31c205ee1912a8652faf2",
+    "seed/aged_45d/orgs.json": "17b705ac29572604486ba74fe0117ba442f514537f45c867a7b7053026221a53",
+    "seed/current/evidence.json": "a1ab3db892fce5b63ffd8293df1dfb8dc007de680c1192cd8507e400e345673c",
+    "seed/current/groups.json": "70acfa18d31ba520de454b5ada1d2c5ad9fb8b4c4ac9aa6786faa7926e6ad11c",
+    "seed/current/orgs.json": "f6078848ff3f6f90736f44f6e5ab94ff927fb7930b62dd7755788bc4734bf223"
+  },
+  "revision": 2,
+  "supersedes": "51d204496dc306126c8327bd2d7f9b461dd63dd868a03e1a354f0b5644a65bb5"
+}

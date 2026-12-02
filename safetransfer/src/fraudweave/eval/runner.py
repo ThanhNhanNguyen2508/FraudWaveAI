@@ -3,7 +3,9 @@
 Guards, all checked before the first request:
 - the set must be frozen and unchanged (FREEZE.json), so the policy never runs on unfrozen labels;
 - the running policy must be the frozen one (D-067: `st-policy-0.2`), and every response must
-  carry that version, or the case is reported as unexpected;
+  carry that version, or the case is reported as unexpected. Since T-41 the live policy is 0.3,
+  so this runner refuses to run (the 0.2 baseline is kept in eval_history/r2-d071/); only the
+  drift test bypasses the guard, explicitly;
 - the database name must end in `_test` and its `orgs`, `groups` and `evidence` tables must be
   empty (child tables hang off these; `audit_log` is not checked, it never affects a verdict).
 
@@ -95,12 +97,20 @@ def _outcome(status: int, body: Mapping[str, object]) -> Outcome:
     )
 
 
-def run_eval(engine: Engine, eval_dir: Path = EVAL_DIR) -> RunResult:
-    """Seed the empty test database, send every case over HTTP and collect the outcomes."""
+def run_eval(
+    engine: Engine, eval_dir: Path = EVAL_DIR, *, allow_policy_mismatch: bool = False
+) -> RunResult:
+    """Seed the empty test database, send every case over HTTP and collect the outcomes.
+
+    `allow_policy_mismatch` exists only for the T-41 drift test, which runs the frozen 0.2 cases
+    on the live 0.3 policy to list what changed. It is never the default and no script sets it;
+    responses are then checked against the running policy instead of the frozen one.
+    """
     eval_set = load_eval_set(eval_dir)  # raises FreezeError before anything else happens
     frozen_version = eval_set.freeze.policy_version
-    if frozen_version != POLICY_VERSION:
+    if frozen_version != POLICY_VERSION and not allow_policy_mismatch:
         raise FreezeError(f"labels are frozen for {frozen_version}, the policy is {POLICY_VERSION}")
+    expected_version = POLICY_VERSION if allow_policy_mismatch else frozen_version
     check_database(engine)
     hmac_key = secrets.token_hex(32).encode()  # per run: every record is synthetic
     _seed(engine, eval_set, eval_dir, hmac_key)
@@ -131,7 +141,7 @@ def run_eval(engine: Engine, eval_dir: Path = EVAL_DIR) -> RunResult:
                 unexpected[case.id] = f"HTTP {response.status_code}"
                 continue
             data = response.json()
-            if response.status_code == 200 and data.get("policy_version") != frozen_version:
+            if response.status_code == 200 and data.get("policy_version") != expected_version:
                 unexpected[case.id] = f"policy_version {data.get('policy_version')}"
                 continue
             try:

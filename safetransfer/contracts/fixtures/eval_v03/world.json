@@ -1,0 +1,187 @@
+{
+ "evaluation_instant": "2026-12-10T03:00:00Z",
+ "banks_supported": {
+  "VCB": {
+   "bin": "970436",
+   "accepted_names": [
+    "VCB",
+    "Vietcombank",
+    "970436"
+   ]
+  },
+  "BIDV": {
+   "bin": "970418",
+   "accepted_names": [
+    "BIDV",
+    "970418"
+   ]
+  },
+  "MB": {
+   "bin": "970422",
+   "accepted_names": [
+    "MB",
+    "MBBank",
+    "970422"
+   ]
+  },
+  "TCB": {
+   "bin": "970407",
+   "accepted_names": [
+    "TCB",
+    "Techcombank",
+    "970407"
+   ]
+  },
+  "ACB": {
+   "bin": "970416",
+   "accepted_names": [
+    "ACB",
+    "970416"
+   ]
+  }
+ },
+ "bank_note": "Only these 5 banks are used. Any other BIN or bank name in a case is NOT in the bank table (422 unknown_bank).",
+ "orgs": [
+  {
+   "org_id": "sx_dien_luc",
+   "name": "Điện lực Mô Phỏng",
+   "aliases": [
+    "Dien luc Mo Phong",
+    "DLMP"
+   ],
+   "synthetic": true,
+   "never_asks": [],
+   "official_accounts": [
+    {
+     "bank": "VCB",
+     "account_no": "9990002000001"
+    },
+    {
+     "bank": "BIDV",
+     "account_no": "9990002000002"
+    }
+   ]
+  },
+  {
+   "org_id": "sx_cong_an",
+   "name": "Công an Mô Phỏng",
+   "aliases": [
+    "CA Mo Phong"
+   ],
+   "synthetic": true,
+   "never_asks": [
+    "transfer"
+   ],
+   "official_accounts": [
+    {
+     "bank": "VCB",
+     "account_no": "9990002000011"
+    }
+   ]
+  },
+  {
+   "org_id": "rt_bhxh",
+   "name": "BHXH Thử Nghiệm",
+   "aliases": [
+    "BHXH TN"
+   ],
+   "synthetic": false,
+   "never_asks": [],
+   "official_accounts": [
+    {
+     "bank": "VCB",
+     "account_no": "9991002000001"
+    },
+    {
+     "bank": "BIDV",
+     "account_no": "9991002000002"
+    }
+   ]
+  },
+  {
+   "org_id": "rt_truong",
+   "name": "Trường Thử Nghiệm",
+   "aliases": [
+    "Truong TN"
+   ],
+   "synthetic": false,
+   "never_asks": [],
+   "official_accounts": [
+    {
+     "bank": "MB",
+     "account_no": "9991002000011"
+    }
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "guild_hash": "g_sxLop12A",
+   "name": "Lớp 12A Mô Phỏng",
+   "synthetic": true,
+   "payment_policy": "declared_accounts_only",
+   "declared_fund_accounts": [
+    {
+     "bank": "TCB",
+     "account_no": "9990002000021"
+    }
+   ]
+  },
+  {
+   "guild_hash": "g_rtCLB",
+   "name": "CLB Thử Nghiệm",
+   "synthetic": false,
+   "payment_policy": "declared_accounts_only",
+   "declared_fund_accounts": [
+    {
+     "bank": "TCB",
+     "account_no": "9991002000021"
+    }
+   ]
+  },
+  {
+   "guild_hash": "g_rtOpen",
+   "name": "Nhóm Mở Thử Nghiệm",
+   "synthetic": false,
+   "payment_policy": "none",
+   "declared_fund_accounts": []
+  }
+ ],
+ "name_inquiry_mock": [
+  {
+   "account": {
+    "bank": "VCB",
+    "account_no": "9990002000001"
+   },
+   "holder_type": "organization"
+  },
+  {
+   "account": {
+    "bank": "BIDV",
+    "account_no": "9990002000002"
+   },
+   "holder_type": "organization"
+  },
+  {
+   "account": {
+    "bank": "VCB",
+    "account_no": "9990002000011"
+   },
+   "holder_type": "organization"
+  },
+  {
+   "account": {
+    "bank": "TCB",
+    "account_no": "9990002000021"
+   },
+   "holder_type": "personal"
+  },
+  {
+   "account": {
+    "bank": "MB",
+    "account_no": "9990002000031"
+   },
+   "holder_type": "personal"
+  }
+ ]
+}

@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from fraudweave.api.errors import ApiError, ErrorCode
-from fraudweave.common.banks import UnknownBankError
+from fraudweave.common.banks import UnknownBankError, bank_by_bin
 from fraudweave.common.contracts import (
     ClaimUsed,
     Contradiction,
@@ -26,12 +26,17 @@ from fraudweave.common.contracts import (
     TransferRiskRequest,
     TransferRiskResponse,
 )
-from fraudweave.common.normalize import InvalidRecipientError, normalize_manual_recipient
+from fraudweave.common.golden import SYNTHETIC_ACCOUNT_PREFIX
+from fraudweave.common.normalize import (
+    InvalidRecipientError,
+    normalize_account_number,
+    normalize_manual_recipient,
+)
 from fraudweave.common.reasons import build_contradiction
-from fraudweave.common.vietqr.parse import InvalidQrError, parse_vietqr
+from fraudweave.common.vietqr.parse import InvalidQrError, parse_vietqr, vietqr_account_number
 from fraudweave.evidence.repository import EvidenceLookup, lookup_account_evidence
+from fraudweave.safetransfer.account_lookup import AccountLookup
 from fraudweave.safetransfer.claim_providers import (
-    SCREENING_EXPIRED,
     ResolvedClaim,
     ScreeningLookup,
     resolve_claim,
@@ -40,6 +45,7 @@ from fraudweave.safetransfer.name_inquiry_mock import UNKNOWN_HOLDER, NameInquir
 from fraudweave.safetransfer.policy import (
     PolicyDecision,
     PolicyInput,
+    PolicyLookupStatus,
     c2_uses_group_fund_wording,
     decide,
     never_asks_transfer,
@@ -85,8 +91,22 @@ def normalize_recipient(recipient: RecipientInput, hmac_key: bytes) -> Normalize
         raise ApiError(422, ErrorCode.INVALID_RECIPIENT, "The account number is not valid") from exc
 
 
+def _raw_account_number(recipient: RecipientInput) -> str:
+    """The normalised account digits of a request already accepted by `normalize_recipient`.
+
+    Memory only: the result is handed to the lookup provider and never logged or stored.
+    """
+    if recipient.vietqr_payload:
+        return vietqr_account_number(recipient.vietqr_payload)
+    return normalize_account_number(recipient.account_no or "")
+
+
 def _policy_input(
-    claim: ResolvedClaim, lookup: EvidenceLookup, key: str, holder_type: str
+    claim: ResolvedClaim,
+    lookup: EvidenceLookup,
+    key: str,
+    holder_type: str,
+    lookup_status: PolicyLookupStatus,
 ) -> PolicyInput:
     org, group = claim.org, claim.group
     return PolicyInput(
@@ -99,6 +119,9 @@ def _policy_input(
         match_declared=group is not None and group.declares_account(key),
         verified_evidence=lookup.verified,
         unverified_evidence=lookup.unverified,
+        historical_verified=lookup.historical_verified,
+        screening_state=claim.screening_state,
+        lookup_status=lookup_status,
     )
 
 
@@ -170,15 +193,56 @@ class TransferRiskService:
         self._clock = clock
         self._timer = timer
 
-    def assess(self, request: TransferRiskRequest, request_id: str) -> TransferRiskResponse:
-        """Return the verdict for one payee; raises ApiError for bad input or a failed lookup."""
+    @staticmethod
+    def _lookup_account(
+        request: TransferRiskRequest,
+        recipient: NormalizedRecipient,
+        account_lookup: AccountLookup | None,
+        lookup_client: str | None,
+    ) -> PolicyLookupStatus:
+        """Ask the provider who holds the account, once, and keep only its status.
+
+        No provider means `not_attempted` (the `/v1` path). A live request on the synthetic
+        range never leaves the process (SPEC s4b.2). A provider that raises is `unavailable`:
+        the check still gets a verdict, it just cannot reach rule 5b. The account digits and the
+        holder name stay in memory; the name is dropped here and never reaches the response.
+        """
+        if account_lookup is None:
+            return "not_attempted"
+        account_no = _raw_account_number(request.recipient)
+        if request.mode == "live" and account_no.startswith(SYNTHETIC_ACCOUNT_PREFIX):
+            return "not_attempted"
+        try:
+            result = account_lookup.lookup(
+                bank_by_bin(recipient.bank_bin), account_no, client=lookup_client or "unknown"
+            )
+        except Exception as exc:  # noqa: BLE001  (any provider failure must not change the verdict)
+            logger.warning("account lookup failure %s", type(exc).__name__)
+            return "unavailable"
+        return result.status
+
+    def assess(
+        self,
+        request: TransferRiskRequest,
+        request_id: str,
+        *,
+        account_lookup: AccountLookup | None = None,
+        lookup_client: str | None = None,
+    ) -> TransferRiskResponse:
+        """Return the verdict for one payee; raises ApiError for bad input or a failed lookup.
+
+        `account_lookup` is the name-inquiry provider (T-41); the `/v1` router passes none, so it
+        never reaches rule 5b. It is called before the database session opens, so a slow provider
+        never holds a connection, and its failure never turns into a 5xx.
+        """
         started = self._timer()
         recipient = normalize_recipient(request.recipient, self._hmac_key)
+        lookup_status = self._lookup_account(request, recipient, account_lookup, lookup_client)
         now = self._clock()
         try:
             with self._sessions() as session:
                 response = self._assess_in_session(
-                    session, request, recipient, request_id, now, started
+                    session, request, recipient, request_id, now, started, lookup_status
                 )
                 session.commit()
         except SQLAlchemyError as exc:
@@ -199,6 +263,7 @@ class TransferRiskService:
         request_id: str,
         now: datetime,
         started: float,
+        lookup_status: PolicyLookupStatus,
     ) -> TransferRiskResponse:
         claim = resolve_claim(
             session,
@@ -218,13 +283,13 @@ class TransferRiskService:
             if request.mode == "demo"
             else UNKNOWN_HOLDER
         )
-        policy_input = _policy_input(claim, lookup, recipient.recipient_key, holder.holder_type)
+        policy_input = _policy_input(
+            claim, lookup, recipient.recipient_key, holder.holder_type, lookup_status
+        )
         decision = decide(policy_input)
 
         contradictions = _contradictions(decision, policy_input, claim, lookup)
-        reason_codes = list(decision.reason_codes)
-        if claim.screening_expired:
-            reason_codes.append(SCREENING_EXPIRED)
+        reason_codes = list(decision.reason_codes)  # screening_expired comes from the policy
         latency_ms = max(0, int((self._timer() - started) * 1000))
 
         response = TransferRiskResponse(

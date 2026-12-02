@@ -7,7 +7,11 @@ Counting rules, all enforced here so the service cannot forget them:
 - `simulation` evidence counts as verified (demo only);
 - `demo_data_used` is set when a counted row is synthetic or simulation, not merely because the
   mode is demo: a demo check that only used real rows reports False;
-- the counts are rows (one per indicator and scam type), as in the contract's E_verified.
+- the counts are rows (one per indicator and scam type), as in the contract's E_verified;
+- `historical_verified` (T-41, SPEC s4b.2) counts verified rows whose verified period ended less
+  than `HISTORY_WINDOW` ago, in the same scope as the active counts. Retracted, unverified and
+  simulation rows are never history, and a row that is active verified now is not history. Such
+  rows are not listed in `records` or the summary: those stay the active evidence only.
 """
 
 from collections.abc import Sequence
@@ -15,7 +19,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import get_args
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from fraudweave.common.contracts import (
@@ -25,6 +29,7 @@ from fraudweave.common.contracts import (
     Mode,
     ScamType,
 )
+from fraudweave.evidence.lifecycle import HISTORY_WINDOW
 from fraudweave.storage.models import Evidence
 
 TOP_RECORDS = 3  # contract s5.1: "top 3, display fields only"
@@ -40,6 +45,7 @@ class EvidenceLookup:
     last_seen: datetime | None
     records: tuple[EvidenceRecord, ...]  # at most TOP_RECORDS, verified first, newest first
     demo_data_used: bool  # a synthetic or simulation row was counted
+    historical_verified: int = 0  # verified rows that expired less than 730 days ago (rule 3b)
 
     def summary(self) -> EvidenceSummary:
         return EvidenceSummary(
@@ -85,6 +91,43 @@ def _is_demo_row(row: Evidence) -> bool:
     return row.is_synthetic or row.status == "simulation"
 
 
+def _count_historical_verified(
+    session: Session, recipient_key: str, *, mode: Mode, moment: datetime
+) -> tuple[int, bool]:
+    """(count, any synthetic) of rows whose verified period ended in `(now - window, now]`.
+
+    The period ended at `expires_at` for a row that is still `verified`, or at
+    `verified_history_until` for a row a weaker report restarted. Both bounds are half open: a row
+    is history from the instant it ends, and stops being history exactly one window later.
+    """
+    earliest = moment - HISTORY_WINDOW
+    expired_verified = and_(
+        Evidence.status == "verified",
+        Evidence.expires_at <= moment,
+        Evidence.expires_at > earliest,
+    )
+    restarted = and_(
+        Evidence.verified_history_until.is_not(None),
+        Evidence.verified_history_until <= moment,
+        Evidence.verified_history_until > earliest,
+    )
+    query = select(func.count(), func.count().filter(Evidence.is_synthetic)).where(
+        Evidence.indicator_type == "account",
+        Evidence.indicator_key == recipient_key,
+        Evidence.status.not_in(("retracted", "simulation")),
+        or_(expired_verified, restarted),
+    )
+    # A row that is verified and unexpired is active, never history (it may carry a stale
+    # verified_history_until after a later verified report revived it).
+    query = query.where(
+        ~and_(Evidence.status == "verified", Evidence.expires_at > moment),
+    )
+    if mode != "demo":
+        query = query.where(Evidence.is_synthetic.is_(False))
+    total, synthetic = session.execute(query).one()
+    return total, synthetic > 0
+
+
 def lookup_account_evidence(
     session: Session,
     recipient_key: str,
@@ -107,6 +150,9 @@ def lookup_account_evidence(
     rows.sort(
         key=lambda r: (not _counts_as_verified(r), -r.last_seen.timestamp(), str(r.evidence_id))
     )
+    historical, historical_synthetic = _count_historical_verified(
+        session, recipient_key, mode=mode, moment=moment
+    )
     return EvidenceLookup(
         verified=sum(_counts_as_verified(r) for r in rows),
         unverified=sum(not _counts_as_verified(r) for r in rows),
@@ -114,5 +160,7 @@ def lookup_account_evidence(
         scam_types=tuple(sorted({r.scam_type for r in rows} & _SCAM_TYPES)),  # type: ignore[arg-type]
         last_seen=max((r.last_seen for r in rows), default=None),
         records=tuple(_record(r) for r in rows[:TOP_RECORDS]),
-        demo_data_used=any(_is_demo_row(r) for r in rows),
+        # a synthetic historical row that drives rule 3b is demo data too
+        demo_data_used=any(_is_demo_row(r) for r in rows) or historical_synthetic,
+        historical_verified=historical,
     )

@@ -1,20 +1,26 @@
-"""SafeTransfer verdict policy: decision table MVP v2 (SPEC s4; D-035..D-041, D-048; K04).
+"""SafeTransfer verdict policy: decision table `st-policy-0.3` (SPEC s4b; D-048, D-110, D-111).
 
 Claim/account pairing (D-048): an org claim is confirmed only by the claimed org's official
 account, a group claim only by the group's declared fund account; an official match of the
 claimed org also exempts it from C3.
 
-A pure function: no I/O, no clock, no randomness. The service (T-19) gathers the facts (claim
-resolution, matches, holder type, evidence counts) and the policy maps them to a verdict.
-First match wins:
+A pure function: no I/O, no clock, no randomness. The service gathers the facts (claim
+resolution, matches, holder type, evidence counts, lookup status) and the policy maps them to a
+verdict. First match wins:
 
-    1  hard C2 / C3 / C6                              -> red    (lists every hard code, incl. C5)
-    2  claim confirmed by its own account and verified evidence -> amber registry_conflict (no C5)
-    3  verified evidence (C5)                         -> red
-    4  claim confirmed by its own account             -> green
-    5  unverified evidence or claimed org not in registry -> amber
-    6  otherwise                                      -> grey   no_data
+    1   hard C2 / C3 / C6                              -> red    (lists every hard code, incl. C5)
+    2   claim confirmed by its own account and active verified evidence
+                                                       -> amber  registry_conflict (no C5)
+    3   active verified evidence (C5)                  -> red
+    3b  historical verified evidence (expired less than 730 days ago)
+                                                       -> amber  historical_fraud_report
+    4   claim confirmed by its own account             -> green
+    5   unverified evidence or claimed org not in registry -> amber
+    5b  no claim at all and the account lookup succeeded  -> green  no_known_risk
+    6   otherwise                                      -> grey   no_data (+ a lookup reason)
 
+`screening_expired` is appended to every verdict whose `screening_state` is invalid (P1: a red
+verdict has no other reason codes). The lookup result is never an input of rules 1-5.
 (Rule 0, a recipient that cannot be normalised, is an HTTP 422 raised before the policy runs.)
 Soft signals C7-C9, memo pressure words and amount_band are deliberately not inputs
 (D-039, SPEC s4).
@@ -25,8 +31,10 @@ from dataclasses import dataclass
 from typing import Literal, get_args
 
 from fraudweave.common.contracts import ClaimedRole, RecommendedAction, Verdict
+from fraudweave.safetransfer.account_lookup import LookupStatus
 
-POLICY_VERSION = "st-policy-0.2"  # D-041; D-048 lands before this version is first released
+POLICY_VERSION = "st-policy-0.3"  # D-110, D-111 (0.2: D-041, D-048)
+SCREENING_EXPIRED = "screening_expired"  # reason code for a screening_id that is not usable
 NEVER_ASKS_TRANSFER = "transfer"  # D-038: the only never_asks token the MVP supports
 
 C3_ROLES: frozenset[str] = frozenset({"org_staff", "bank_staff", "police"})  # D-036
@@ -36,6 +44,13 @@ OrgClaim = Literal["none", "resolved", "unresolved"]  # unresolved = claimed but
 GroupClaim = Literal["none", "declared_accounts_only", "open"]  # open = payment_policy "none"
 HolderType = Literal["personal", "organization", "unknown"]
 HardCode = Literal["C2", "C3", "C5", "C6"]
+ScreeningState = Literal["absent", "valid", "invalid"]
+PolicyLookupStatus = Literal[LookupStatus, "not_attempted"]  # the T-40 list, not repeated
+
+# Lookup statuses that explain a grey verdict (rule 6); every other status adds no reason.
+_LOOKUP_FAILED_STATUSES: frozenset[str] = frozenset(
+    {"timeout", "quota_exhausted", "unavailable", "auth_error"}
+)
 
 _ACTION: dict[Verdict, RecommendedAction] = {
     "red": "cancel",
@@ -58,6 +73,19 @@ class PolicyInput:
     match_declared: bool = False  # recipient_key is in the group's declared fund accounts
     verified_evidence: int = 0  # non-expired; simulation counted only in demo mode (service)
     unverified_evidence: int = 0
+    historical_verified: int = 0  # verified evidence expired less than 730 days ago (rule 3b)
+    screening_state: ScreeningState = "absent"
+    lookup_status: PolicyLookupStatus = "not_attempted"  # only rules 5b and 6 read it
+
+    @property
+    def claim_absent(self) -> bool:
+        """True only when nothing was claimed and no screening_id was sent (SPEC s4b.3.2)."""
+        return (
+            self.org_claim == "none"
+            and self.group_claim == "none"
+            and self.claimed_role is None
+            and self.screening_state == "absent"
+        )
 
     def __post_init__(self) -> None:
         # Literal types are not enforced at runtime: a typo such as "Personal" would silently drop
@@ -66,10 +94,12 @@ class PolicyInput:
         _check_choice("group_claim", self.group_claim, get_args(GroupClaim))
         _check_choice("holder_type", self.holder_type, get_args(HolderType))
         _check_choice("claimed_role", self.claimed_role, (None, *get_args(ClaimedRole)))
+        _check_choice("screening_state", self.screening_state, get_args(ScreeningState))
+        _check_choice("lookup_status", self.lookup_status, get_args(PolicyLookupStatus))
         for name in ("org_never_asks_transfer", "match_official", "match_declared"):
             if type(getattr(self, name)) is not bool:
                 raise ValueError(f"{name} must be a bool")
-        for name in ("verified_evidence", "unverified_evidence"):
+        for name in ("verified_evidence", "unverified_evidence", "historical_verified"):
             if type(getattr(self, name)) is not int:
                 raise ValueError(f"{name} must be an int")
         if self.match_official and self.org_claim != "resolved":
@@ -78,7 +108,7 @@ class PolicyInput:
             raise ValueError("never_asks applies only to a resolved org")
         if self.match_declared and self.group_claim == "none":
             raise ValueError("a declared match needs a group claim")
-        if self.verified_evidence < 0 or self.unverified_evidence < 0:
+        if min(self.verified_evidence, self.unverified_evidence, self.historical_verified) < 0:
             raise ValueError("evidence counts cannot be negative")
 
 
@@ -152,27 +182,48 @@ def _hard_codes(p: PolicyInput) -> tuple[HardCode, ...]:
     return tuple(fired)
 
 
+def _lookup_reasons(status: str) -> tuple[str, ...]:
+    if status == "account_invalid":
+        return ("account_lookup_invalid",)
+    if status in _LOOKUP_FAILED_STATUSES:
+        return ("account_lookup_failed",)
+    return ()  # unsupported_bank, not_applicable, disabled, not_attempted: nothing to say
+
+
 def _decision(
-    verdict: Verdict, codes: tuple[HardCode, ...] = (), reasons: tuple[str, ...] = ()
+    p: PolicyInput,
+    verdict: Verdict,
+    codes: tuple[HardCode, ...] = (),
+    reasons: tuple[str, ...] = (),
 ) -> PolicyDecision:
+    if p.screening_state == "invalid":
+        reasons = (*reasons, SCREENING_EXPIRED)  # P1: set for every verdict, red included
     return PolicyDecision(verdict, _ACTION[verdict], codes, reasons)
 
 
 def decide(p: PolicyInput) -> PolicyDecision:
     """Apply the decision table; the first matching rule wins.
 
-    A red verdict from rule 1 or 3 returns no reason_codes: its contradictions explain it, and the
-    first-match table stops before rule 5 (so e.g. org_not_in_registry is not added to a red).
+    A red verdict from rule 1 or 3 returns no table reason_codes: its contradictions explain it
+    (D-037, P1). Rule 3b adds only `historical_fraud_report` and, for a confirmed claim, the
+    informational `matches_*` code, never the reasons of a lower rule (P2).
     """
     hard = _hard_codes(p)
     matched = _claim_confirmed(p)
 
     if {"C2", "C3", "C6"} & set(hard):  # rule 1: registry_conflict never hides these
-        return _decision("red", hard)
-    if matched and p.verified_evidence:  # rule 2
-        return _decision("amber", reasons=("registry_conflict",))
+        return _decision(p, "red", hard)
+    if matched and p.verified_evidence:  # rule 2 (P4: no matches_* here)
+        return _decision(p, "amber", reasons=("registry_conflict",))
     if p.verified_evidence:  # rule 3
-        return _decision("red", ("C5",))
+        return _decision(p, "red", ("C5",))
+    if p.historical_verified:  # rule 3b: an old confirmed warning beats a matching account
+        history = ["historical_fraud_report"]
+        if _org_confirmed(p):
+            history.append("matches_official_account")
+        if p.match_declared and matched:
+            history.append("matches_declared_account")
+        return _decision(p, "amber", reasons=tuple(history))
     if matched:  # rule 4: unverified reports alone never remove green
         reasons = []
         if _org_confirmed(p):
@@ -181,12 +232,14 @@ def decide(p: PolicyInput) -> PolicyDecision:
             reasons.append("matches_declared_account")
         if p.unverified_evidence:
             reasons.append("unverified_reports_on_official")
-        return _decision("green", reasons=tuple(reasons))
+        return _decision(p, "green", reasons=tuple(reasons))
     amber_reasons = []  # rule 5
     if p.unverified_evidence:
         amber_reasons.append("unverified_reports")
     if p.org_claim == "unresolved":
         amber_reasons.append("org_not_in_registry")
     if amber_reasons:
-        return _decision("amber", reasons=tuple(amber_reasons))
-    return _decision("grey", reasons=("no_data",))  # rule 6
+        return _decision(p, "amber", reasons=tuple(amber_reasons))
+    if p.claim_absent and p.lookup_status == "ok":  # rule 5b
+        return _decision(p, "green", reasons=("no_known_risk",))
+    return _decision(p, "grey", reasons=("no_data", *_lookup_reasons(p.lookup_status)))  # rule 6

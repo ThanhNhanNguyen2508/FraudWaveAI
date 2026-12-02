@@ -182,6 +182,9 @@ class Evidence(Base):
     # NOT NULL: simulation rows "never expire" (contract s7); writers give them a far date.
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     is_synthetic: Mapped[bool] = mapped_column(Boolean)
+    # Set when a verified row that expired is restarted by a weaker report: the verified period
+    # then ended here, and it still counts as history for 730 days (T-41, D-110). Null otherwise.
+    verified_history_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         UniqueConstraint("indicator_key", "scam_type", name="uq_evidence_dedup"),

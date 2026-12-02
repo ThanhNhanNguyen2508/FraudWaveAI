@@ -16,6 +16,7 @@ from fraudweave.api.web_body_limit import CHECK_PATH, MAX_CHECK_BODY_BYTES
 from fraudweave.api.web_guard import WEB_REQUEST_HEADER, WEB_REQUEST_HEADER_VALUE
 from fraudweave.common.contracts import NormalizedRecipient, TransferRiskResponse
 from fraudweave.config import Settings, WebSettings
+from fraudweave.safetransfer.policy import POLICY_VERSION
 
 HMAC_KEY = b"x" * 40
 KEY = "test-only-web-key-0123456789"
@@ -38,7 +39,7 @@ def _canned() -> TransferRiskResponse:
             source="manual",
         ),
         reason_codes=["no_data"],
-        policy_version="st-policy-0.2",
+        policy_version=POLICY_VERSION,
         latency_ms=1,
     )
 

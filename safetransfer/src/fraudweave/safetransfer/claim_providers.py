@@ -11,7 +11,7 @@ default here on purpose: a caller that forgets it fails instead of silently mixi
 """
 
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Protocol
 
@@ -25,14 +25,13 @@ from fraudweave.registry.repository import (
     get_group_trust,
     get_org,
 )
-from fraudweave.safetransfer.policy import GroupClaim, OrgClaim
+from fraudweave.safetransfer.policy import GroupClaim, OrgClaim, ScreeningState
 
 SCREENING_TTL = timedelta(minutes=30)  # contract s7: screening cache lives 30 minutes
 # 600 screens/min for one client x 30 min TTL is about 18k live entries; a bound keeps memory
 # finite. The bound is shared by every client and both modes: under heavier load the oldest ids are
 # evicted early and read as `screening_expired` (a lost claim, never a better verdict).
 MAX_SCREENING_ENTRIES = 20_000
-SCREENING_EXPIRED = "screening_expired"
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +42,10 @@ class ResolvedClaim:
     group_claim: GroupClaim
     claimed_role: ClaimedRole | None
     source: ClaimSource | None  # None when there is no claim at all
-    screening_expired: bool = False
+    # absent: no screening_id; valid: the cache returned a context; invalid: an id was sent but
+    # could not be used (unknown, expired, other mode, evicted or malformed). The policy turns
+    # `invalid` into the `screening_expired` reason and keeps it from reaching rule 5b (SPEC 4b).
+    screening_state: ScreeningState = "absent"
 
 
 NO_CLAIM = ResolvedClaim(
@@ -192,26 +194,20 @@ def resolve_claim(
 ) -> ResolvedClaim:
     """`screening_id` wins over `claim_context`; an unknown or expired id is ignored.
 
-    Ignoring means: no error, the reason `screening_expired` is added to the response, and the
-    claim_context (if the caller also sent one) is used as if the id were absent.
+    A usable id (`valid`) wins over the request's own claim, even when that claim would match
+    (P5). An id that cannot be used (`invalid`) is dropped: no error, the policy adds
+    `screening_expired`, and the request's own `claim_context` (if any) is used as if the id were
+    absent (P6). No or blank id is `absent`.
     """
-    expired = False
+    state: ScreeningState = "absent"
     if _has_text(screening_id):
         cached = screening.get(screening_id.strip(), now, mode=mode)  # type: ignore[union-attr]
         if cached is not None:
-            return resolve_declared_claim(session, cached, mode=mode)
-        expired = True
+            return replace(
+                resolve_declared_claim(session, cached, mode=mode), screening_state="valid"
+            )
+        state = "invalid"
     resolved = (
         resolve_declared_claim(session, claim_context, mode=mode) if claim_context else NO_CLAIM
     )
-    if expired:
-        return ResolvedClaim(
-            org=resolved.org,
-            org_claim=resolved.org_claim,
-            group=resolved.group,
-            group_claim=resolved.group_claim,
-            claimed_role=resolved.claimed_role,
-            source=resolved.source,
-            screening_expired=True,
-        )
-    return resolved
+    return resolved if state == "absent" else replace(resolved, screening_state=state)

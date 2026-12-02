@@ -25,6 +25,7 @@ from fraudweave.common.contracts import (
 from fraudweave.common.vietqr.decode_image import decode_qr_image
 from fraudweave.common.vietqr.encode import encode_vietqr
 from fraudweave.config import Settings, WebSettings
+from fraudweave.safetransfer.policy import POLICY_VERSION
 
 HMAC_KEY = b"x" * 40
 ORIGIN = "http://localhost:8000"
@@ -52,7 +53,7 @@ def _response(verdict="grey", action="verify_by_call", **fields) -> TransferRisk
         ),
         name_inquiry=NameInquiry(holder_name_masked="***", holder_type="unknown", source="mock"),
         reason_codes=fields.pop("reason_codes", ["no_data"]),
-        policy_version="st-policy-0.2",
+        policy_version=POLICY_VERSION,
         latency_ms=1,
         **fields,
     )

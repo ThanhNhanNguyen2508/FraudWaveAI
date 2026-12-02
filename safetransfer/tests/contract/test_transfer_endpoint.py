@@ -13,6 +13,7 @@ from fraudweave.api.errors import ApiError, ErrorCode
 from fraudweave.api.main import create_app
 from fraudweave.common.contracts import NormalizedRecipient, TransferRiskResponse
 from fraudweave.config import Settings
+from fraudweave.safetransfer.policy import POLICY_VERSION
 
 KEY = "test-only-api-key-0123456789"
 BODY = {
@@ -34,7 +35,7 @@ def _canned_response() -> TransferRiskResponse:
             source="manual",
         ),
         reason_codes=["no_data"],
-        policy_version="st-policy-0.2",
+        policy_version=POLICY_VERSION,
         latency_ms=1,
     )
 
