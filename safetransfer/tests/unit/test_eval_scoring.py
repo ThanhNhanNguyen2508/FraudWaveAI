@@ -4,7 +4,7 @@ import pytest
 
 from fraudweave.eval import SYNTHETIC_WARNING
 from fraudweave.eval.dataset import DesignEntry, EvalLabel, Outcome, Vote
-from fraudweave.eval.scoring import cohen_kappa, render_report, score
+from fraudweave.eval.scoring import Rate, clopper_pearson, cohen_kappa, render_report, score
 
 GREEN = Outcome(http_status=200, verdict="green", recommended_action="proceed")
 RED = Outcome(
@@ -114,3 +114,97 @@ def test_an_agreement_label_must_match_both_votes() -> None:
             votes={"L1": _vote(GREEN), "L2": _vote(RED)},
             decided_by="agreement",
         )
+
+
+def test_clopper_pearson_known_values() -> None:
+    low, high = clopper_pearson(0, 128)
+    assert low == 0.0 and high == pytest.approx(1 - 0.025 ** (1 / 128), abs=1e-6)
+    assert high == pytest.approx(0.0284, abs=1e-4)
+    assert clopper_pearson(165, 165)[0] == pytest.approx(0.9779, abs=1e-4)
+    assert clopper_pearson(165, 165)[1] == 1.0
+    low, high = clopper_pearson(5, 10)
+    assert low == pytest.approx(0.187, abs=1e-3) and high == pytest.approx(0.813, abs=1e-3)
+
+
+def test_clopper_pearson_rejects_bad_input() -> None:
+    with pytest.raises(ValueError):
+        clopper_pearson(0, 0)
+    with pytest.raises(ValueError):
+        clopper_pearson(3, 2)
+
+
+def test_non_green_labels_count_error_labels_too() -> None:
+    result = score(LABELS, DESIGN, {k: v.expected for k, v in LABELS.items()})
+
+    assert result.non_green_labels == 3  # red, grey and the 422 label
+
+
+def test_green_with_different_reasons_is_reported_but_not_wrong() -> None:
+    labelled = Outcome(
+        http_status=200, verdict="green", recommended_action="proceed", reason_codes=["A"]
+    )
+    labels = {"EV-001": _label("EV-001", labelled)}
+    other = labelled.model_copy(update={"reason_codes": ["B"]})
+    extra = labelled.model_copy(update={"reason_codes": ["A", "B"]})
+
+    result = score(labels, {"EV-001": DESIGN["EV-001"]}, {"EV-001": other})
+
+    assert result.green_wrong_reason == ["EV-001"]
+    assert result.wrong == [] and result.false_green == [] and result.passes
+    same = score(labels, {"EV-001": DESIGN["EV-001"]}, {"EV-001": labelled})
+    assert same.green_wrong_reason == []
+    # same criterion as codes_match: extra observed reasons are fine, missing labelled ones are not
+    superset = score(labels, {"EV-001": DESIGN["EV-001"]}, {"EV-001": extra})
+    assert superset.green_wrong_reason == [] and superset.codes_match.correct == 1
+
+
+def test_strata_count_a_case_in_every_topic_and_noise_kind() -> None:
+    design = {
+        **DESIGN,
+        "EV-002": DesignEntry(noise=["case", "bad_length"], topics=["t1", "t2"]),
+        "EV-003": DesignEntry(noise=[], topics=["t1"]),
+    }
+    observed = {k: v.expected for k, v in LABELS.items()}
+    observed["EV-003"] = GREEN
+    modes = {"EV-001": "demo", "EV-002": "demo", "EV-003": "live", "EV-004": "live"}
+
+    result = score(LABELS, design, observed, modes=modes)
+
+    assert result.by_mode == {"demo": Rate(2, 2), "live": Rate(1, 2)}
+    assert result.by_topic == {"t1": Rate(1, 2), "t2": Rate(1, 1)}
+    assert result.by_noise_kind["case"] == Rate(1, 1)
+    assert result.by_noise_kind["bad_length"] == Rate(2, 2)
+    assert score(LABELS, design, observed).by_mode == {}
+
+
+def test_report_has_intervals_green_reasons_and_strata_tables() -> None:
+    modes = {k: "demo" for k in LABELS}
+    result = score(LABELS, DESIGN, {k: v.expected for k, v in LABELS.items()}, modes=modes)
+
+    report = render_report(result, policy_version="st-policy-0.2", evaluation_instant="x")
+
+    assert report.splitlines()[0] == f"> {SYNTHETIC_WARNING}"
+    assert "Accuracy 95% CI (Clopper-Pearson)" in report
+    assert "0/3 non-green labels, 95% CI upper bound" in report
+    assert "Green missing a labelled reason (not counted wrong): none" in report
+    assert "## Accuracy by mode" in report and "| demo | 100.0% (4/4) |" in report
+    assert "| Accuracy | 100.0% (4/4) | >= 95% |" in report  # old line kept
+
+
+def test_clopper_pearson_handles_large_n_quickly() -> None:
+    low, high = clopper_pearson(2000, 2000)
+    assert high == 1.0 and low == pytest.approx(0.025 ** (1 / 2000), rel=1e-6)
+    low, high = clopper_pearson(0, 2000)
+    assert low == 0.0 and high == pytest.approx(1 - 0.025 ** (1 / 2000), rel=1e-6)
+    low, high = clopper_pearson(1000, 2000)
+    assert 0.47 < low < 0.5 < high < 0.53
+
+
+def test_report_notes_scored_cases_only_and_multi_row_strata() -> None:
+    design = {**DESIGN, "EV-002": DesignEntry(noise=["case"], topics=["t1"])}
+    result = score(LABELS, design, {k: v.expected for k, v in LABELS.items()})
+
+    report = render_report(result, policy_version="st-policy-0.2", evaluation_instant="x")
+
+    assert "False green rate (scored cases only)" in report
+    assert "A case can appear in several rows." in report

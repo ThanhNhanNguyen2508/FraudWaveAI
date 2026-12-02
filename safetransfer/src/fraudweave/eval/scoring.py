@@ -5,8 +5,9 @@ code (422) equal the label. Contradiction and reason codes are reported separate
 counted in accuracy. A false green is a green answer where the label is anything but green.
 """
 
+import math
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from fraudweave.eval import SYNTHETIC_WARNING
@@ -30,6 +31,57 @@ class Rate:
         return "n/a (0 cases)" if value is None else f"{value:.1%} ({self.correct}/{self.total})"
 
 
+def _bisect(predicate: Callable[[float], bool], steps: int = 100) -> float:
+    """Smallest p in [0, 1] where a monotone predicate turns true."""
+    low, high = 0.0, 1.0
+    for _ in range(steps):
+        mid = (low + high) / 2
+        if predicate(mid):
+            high = mid
+        else:
+            low = mid
+    return (low + high) / 2
+
+
+def _binom_cdf(k: int, n: int, p: float) -> float:
+    """P(X <= k) for X ~ Binomial(n, p), each term in log space.
+
+    Plain `comb * p**i` overflows a float for n above about 1030 and is slow on big integers.
+    """
+    if k < 0:
+        return 0.0
+    if k >= n:
+        return 1.0
+    if p <= 0.0:
+        return 1.0
+    if p >= 1.0:
+        return 0.0
+    log_p, log_q = math.log(p), math.log1p(-p)
+    base = math.lgamma(n + 1)
+    total = 0.0
+    for i in range(k + 1):
+        log_term = base - math.lgamma(i + 1) - math.lgamma(n - i + 1) + i * log_p + (n - i) * log_q
+        total += math.exp(log_term)
+    return min(total, 1.0)
+
+
+def clopper_pearson(k: int, n: int, confidence: float = 0.95) -> tuple[float, float]:
+    """Exact two-sided binomial interval for k successes in n trials.
+
+    Reported next to point rates because a small eval set says little about "0 false greens":
+    0/128 only bounds the true rate below about 2.8%. Pure Python, no scipy.
+    """
+    if n <= 0:
+        raise ValueError("n must be positive")
+    if not 0 <= k <= n:
+        raise ValueError("k must be between 0 and n")
+    tail = (1 - confidence) / 2
+    # P(X >= k | p) rises with p, P(X <= k | p) falls with p, so each side is one bisection.
+    lower = 0.0 if k == 0 else _bisect(lambda p: 1 - _binom_cdf(k - 1, n, p) >= tail)
+    upper = 1.0 if k == n else _bisect(lambda p: _binom_cdf(k, n, p) < tail)
+    return lower, upper
+
+
 @dataclass(frozen=True, slots=True)
 class Score:
     accuracy: Rate
@@ -48,6 +100,11 @@ class Score:
     adjudicated: int  # labels decided by TV3 (initial disagreements + post-freeze corrections)
     labeler_disagreements: int  # cases where L1 and L2 disagreed before adjudication
     noise_share: Rate
+    non_green_labels: int  # labels whose expected verdict is not green (422 labels included)
+    green_wrong_reason: list[str]  # green on green, labelled reasons missing (report only)
+    by_mode: dict[str, Rate]
+    by_topic: dict[str, Rate]
+    by_noise_kind: dict[str, Rate]
 
     @property
     def passes(self) -> bool:
@@ -88,8 +145,13 @@ def score(
     labels: Mapping[str, EvalLabel],
     design: Mapping[str, DesignEntry],
     observed: Mapping[str, Outcome],
+    *,
+    modes: Mapping[str, str] | None = None,
 ) -> Score:
-    """Compare every observed outcome with its label. Missing results count as wrong."""
+    """Compare every observed outcome with its label. Missing results count as wrong.
+
+    `modes` maps case id to the request mode; without it the by-mode table stays empty.
+    """
     ids = sorted(labels)
     hits: dict[str, bool] = {}
     false_green: list[str] = []
@@ -97,6 +159,7 @@ def score(
     confusion: Counter[tuple[str, str]] = Counter()
     action = [0, 0]
     codes = [0, 0]
+    green_wrong_reason: list[str] = []
     for case_id in ids:
         expected = labels[case_id].expected
         got = observed.get(case_id)
@@ -106,6 +169,13 @@ def score(
         hits[case_id] = hit
         if got is not None and got.verdict == "green" and expected.verdict != "green":
             false_green.append(case_id)
+        if (
+            got is not None
+            and got.verdict == "green"
+            and expected.verdict == "green"
+            and not set(expected.reason_codes) <= set(got.reason_codes)
+        ):
+            green_wrong_reason.append(case_id)
         if got is not None and got.verdict == "red" and expected.verdict != "red":
             false_red.append(case_id)
         if hit and expected.http_status == 200 and got is not None:
@@ -116,6 +186,20 @@ def score(
 
     def rate(selected: list[str]) -> Rate:
         return Rate(sum(hits[i] for i in selected), len(selected))
+
+    def strata(groups: Mapping[str, list[str]]) -> dict[str, Rate]:
+        return {name: rate(members) for name, members in sorted(groups.items())}
+
+    by_mode_ids: dict[str, list[str]] = {}
+    by_topic_ids: dict[str, list[str]] = {}
+    by_noise_ids: dict[str, list[str]] = {}
+    for i in ids:
+        if modes is not None and i in modes:
+            by_mode_ids.setdefault(modes[i], []).append(i)
+        for topic in design[i].topics:
+            by_topic_ids.setdefault(topic, []).append(i)
+        for kind in design[i].noise:
+            by_noise_ids.setdefault(kind, []).append(i)
 
     valid = {i for i in ids if labels[i].expected.http_status == 200}
     noisy = {i for i in ids if design[i].noise}
@@ -140,7 +224,35 @@ def score(
         adjudicated=sum(labels[i].decided_by == "TV3" for i in ids),
         labeler_disagreements=sum(a != b for a, b in pairs),
         noise_share=Rate(len(noisy), len(ids)),
+        non_green_labels=sum(labels[i].expected.verdict != "green" for i in ids),
+        green_wrong_reason=green_wrong_reason,
+        by_mode=strata(by_mode_ids),
+        by_topic=strata(by_topic_ids),
+        by_noise_kind=strata(by_noise_ids),
     )
+
+
+def _interval_text(k: int, n: int, *, upper_only: bool) -> str:
+    if n == 0:
+        return "n/a (0 cases)"
+    low, high = clopper_pearson(k, n)
+    return f"upper bound {high:.2%}" if upper_only else f"{low:.1%} to {high:.1%}"
+
+
+def _strata_table(title: str, rates: Mapping[str, Rate]) -> list[str]:
+    if not rates:
+        return []
+    rows = [f"| {name} | {rate.text()} |" for name, rate in rates.items()]
+    note = ["A case can appear in several rows.", ""] if title != "Mode" else []
+    return [
+        f"## Accuracy by {title.lower()}",
+        "",
+        f"| {title} | Accuracy |",
+        "| --- | --- |",
+        *rows,
+        "",
+        *note,
+    ]
 
 
 def render_report(
@@ -153,6 +265,8 @@ def render_report(
     label_corrections: int = 0,
 ) -> str:
     """Markdown report. The first line is always the synthetic warning (SPEC s3, D-023)."""
+    acc_ci = _interval_text(result.accuracy.correct, result.accuracy.total, upper_only=False)
+    green_ci = _interval_text(len(result.false_green), result.non_green_labels, upper_only=True)
     kappa = "n/a" if result.labeler_kappa is None else f"{result.labeler_kappa:.3f}"
     lines = [
         f"> {SYNTHETIC_WARNING}",
@@ -173,7 +287,11 @@ def render_report(
         "| Metric | Value | Target |",
         "| --- | --- | --- |",
         f"| Accuracy | {result.accuracy.text()} | >= {TARGET_ACCURACY:.0%} |",
+        f"| Accuracy 95% CI (Clopper-Pearson) | {acc_ci} | |",
         f"| False green | {len(result.false_green)} | {TARGET_FALSE_GREEN} |",
+        f"| False green rate (scored cases only) | "
+        f"{len(result.false_green)}/{result.non_green_labels} "
+        f"non-green labels, 95% CI {green_ci} | |",
         f"| False red | {len(result.false_red)} | (reported) |",
         f"| Valid-input accuracy (label 200) | {result.valid_accuracy.text()} | |",
         f"| Invalid-input accuracy (label 422) | {result.invalid_accuracy.text()} | |",
@@ -187,6 +305,12 @@ def render_report(
         f"wrong: {', '.join(result.wrong) or 'none'}; "
         f"false red: {', '.join(result.false_red) or 'none'})",
         "",
+        f"Green missing a labelled reason (not counted wrong): "
+        f"{', '.join(result.green_wrong_reason) or 'none'}",
+        "",
+        *_strata_table("Mode", result.by_mode),
+        *_strata_table("Topic", result.by_topic),
+        *_strata_table("Noise kind", result.by_noise_kind),
         "## Confusion (label -> observed)",
         "",
         "| Label | Observed | Cases |",
