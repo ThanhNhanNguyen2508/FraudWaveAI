@@ -21,17 +21,21 @@ py -3.11 -m venv .venv
 Copy-Item .env.example .env
 ```
 
-Set real values in `.env` or process environment variables without committing them:
+Set real values in `.env` or process environment variables without committing them. TV3 must
+provide both `API_KEY` and `FW_IDENTITY_HMAC_KEY` out of band; the identity key must be at least
+32 characters and must not be rotated while demo records exist.
 
 ```text
 DISCORD_BOT_TOKEN=
 API_BASE_URL=http://127.0.0.1:8000
 API_KEY=
+FW_IDENTITY_HMAC_KEY=
 DISCORD_GUILD_IDS=123456789012345678
 DISCORD_CHANNEL_IDS=234567890123456789
 DISCORD_MOD_CHANNEL_ID=
 SAFE_TRANSFER_WEB_URL=
 DELETE_TIER3_MESSAGES=false
+SAFE_TRANSFER_MODE=live
 ```
 
 Start with `.\.venv\Scripts\python.exe -m fraudweave_tv2.main`. Run tests with
@@ -49,11 +53,15 @@ declares `requires-python >=3.11`.
   per-user/global sliding-window limits.
 - Authenticated asynchronous API client, request IDs, no automatic retries, `Retry-After`
   handling, and fail-closed timeout/5xx behavior.
-- Guardian message request/response path based on the draft K08 shape. It is disabled until a
-  TV3-compatible identity-hash adapter is supplied.
-- `/report` submits only `user_report`; `/confirm` checks moderator permission again when invoked
-  and uses `mod_confirmed`; `/setup` checks administrator permission and replaces the full trust
-  configuration; `/transfer` opens the configured Web Check without adding an unconfirmed ID.
+- Guardian message request/response path based on the draft K08 shape. The bot vendors TV3's
+  identity helper and uses a per-guild member hash as `sender_hash`; unresolved K08 remains subject
+  to owner confirmation.
+- `/report` submits `user_report` with a hashed reporter identity; `/confirm` checks moderator
+  permission again when invoked and uses `mod_confirmed`; `/setup` requires an explicit confirmation
+  before replacing the full trust configuration; `/transfer` opens the configured Web Check without
+  adding an unconfirmed ID.
+- SafeTransfer requests use `SAFE_TRANSFER_MODE` (`live` by default); warning handoff links carry
+  an available screening ID only in the URL fragment (`#sid=`), never in a query parameter.
 - `/check-qr` keeps image and QR payload in memory, enforces the draft image limit, sends only the
   `image` multipart field, and submits a QR-only recipient request.
 - Guardian tier rendering is separate from SafeTransfer verdict rendering. Tier-3 deletion is
@@ -63,10 +71,10 @@ declares `requires-python >=3.11`.
 
 - Message content, QR payloads, account numbers, API keys, and Discord IDs are never written by
   application code to persistent storage or log messages.
-- User reports omit `reporter_hash` until the agreed K01/K06 hash helper is available; moderator
-  confirmation and group setup fail closed without that helper.
-- Transfer-risk requests default to `mode=live`. The embed displays `demo_data_used` only when
-  the server returns true.
+- Discord IDs are transformed with the vendored, pinned T-37b helper before they are sent to the
+  API. Identity hashes are identifiers, not authorization credentials.
+- Transfer-risk requests use the configured mode. The embed displays `demo_data_used` only when
+  the server returns true; mode selection does not grant evidence or Group Trust permissions.
 - Rate limits are process-local. Run one bot process unless K11/K12 are agreed and the limits
   are redesigned for shared state.
 - No bot token, API key, public deployment, or live end-to-end run is included in this repository.

@@ -9,9 +9,14 @@ import discord
 import pytest
 from discord import app_commands
 
-from fraudweave_tv2.bot import EvidenceModal, SafeTransferCommands
-from fraudweave_tv2.contracts import EvidenceCreateResponse, GroupTrustResponse
-from fraudweave_tv2.limits import SlidingWindowLimiter
+from fraudweave_tv2.bot import EvidenceModal, GroupTrustConfirmView, SafeTransferCommands
+from fraudweave_tv2.contracts import (
+    EvidenceCreateResponse,
+    GroupTrustResponse,
+    NormalizedRecipient,
+    TransferRiskResponse,
+)
+from fraudweave_tv2.limits import QrRequestGate, SlidingWindowLimiter
 
 
 def _services(api: SimpleNamespace) -> SimpleNamespace:
@@ -22,7 +27,7 @@ def _services(api: SimpleNamespace) -> SimpleNamespace:
         global_limiter=SlidingWindowLimiter(60, 60),
         identity=SimpleNamespace(
             guild_hash=lambda guild_id: "g_synthetic",
-            member_hash=lambda user_id: "m_synthetic",
+            member_hash=lambda guild_id, user_id: "m_synthetic",
             reporter_hash=lambda user_id: "r_synthetic",
         ),
     )
@@ -72,6 +77,7 @@ def test_evidence_modal_reports_typed_api_success(merged: bool, expected_message
         await modal.on_submit(interaction)
 
         api.submit_evidence.assert_awaited_once()
+        assert api.submit_evidence.await_args.args[0].reporter_hash == "r_synthetic"
         response.send_message.assert_awaited_once_with(expected_message, ephemeral=True)
 
     asyncio.run(scenario())
@@ -187,7 +193,7 @@ def test_setup_and_confirm_block_non_privileged_users_before_api_write() -> None
     asyncio.run(scenario())
 
 
-def test_admin_setup_sends_full_replacement_payload() -> None:
+def test_admin_setup_requires_confirmation_before_full_replacement() -> None:
     async def scenario() -> None:
         api = SimpleNamespace(
             put_group_trust=AsyncMock(
@@ -206,7 +212,7 @@ def test_admin_setup_sends_full_replacement_payload() -> None:
             return True
 
         cog = SimpleNamespace(services=services, _user_api_budget=allow_api_budget)
-        response = SimpleNamespace(defer=AsyncMock())
+        response = SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock())
         followup = SimpleNamespace(send=AsyncMock())
         interaction = SimpleNamespace(
             user=_member(moderator=True, administrator=True),
@@ -224,6 +230,55 @@ def test_admin_setup_sends_full_replacement_payload() -> None:
             '[{"bank":"VCB","account_no":"9990000000001"}]',
         )
 
+        api.put_group_trust.assert_not_awaited()
+        response.send_message.assert_awaited_once()
+        assert "thay thế toàn bộ" in response.send_message.await_args.args[0]
+        view = response.send_message.await_args.kwargs["view"]
+        assert isinstance(view, GroupTrustConfirmView)
+
+        confirm_button = next(
+            child for child in view.children if child.label == "Xác nhận thay thế"
+        )
+        outsider_response = SimpleNamespace(send_message=AsyncMock())
+        outsider = _member(moderator=True, administrator=True)
+        outsider.id = 43
+        await confirm_button.callback(
+            SimpleNamespace(
+                user=outsider,
+                guild_id=1,
+                channel_id=2,
+                response=outsider_response,
+            )
+        )
+        outsider_response.send_message.assert_awaited_once()
+        api.put_group_trust.assert_not_awaited()
+
+        confirm_interaction = SimpleNamespace(
+            user=interaction.user,
+            guild_id=1,
+            channel_id=2,
+            response=SimpleNamespace(
+                is_done=MagicMock(return_value=False),
+                defer=AsyncMock(),
+                send_message=AsyncMock(),
+            ),
+            followup=followup,
+            edit_original_response=AsyncMock(),
+        )
+        interaction.user.guild_permissions.administrator = False
+        await confirm_button.callback(confirm_interaction)
+        api.put_group_trust.assert_not_awaited()
+        confirm_interaction.response.send_message.assert_awaited_once_with(
+            "Quyền administrator không còn hiệu lực.", ephemeral=True
+        )
+        interaction.user.guild_permissions.administrator = True
+        confirm_interaction.response = SimpleNamespace(
+            is_done=MagicMock(return_value=False),
+            defer=AsyncMock(),
+            send_message=AsyncMock(),
+        )
+        await confirm_button.callback(confirm_interaction)
+
         api.put_group_trust.assert_awaited_once()
         guild_hash, request = api.put_group_trust.await_args.args
         body = request.model_dump(exclude_none=True)
@@ -233,6 +288,65 @@ def test_admin_setup_sends_full_replacement_payload() -> None:
         assert body["anchors"][0]["member_hash"] == "m_synthetic"
         assert body["declared_fund_accounts"][0]["account_no"] == "9990000000001"
         assert "345678901234567890" not in str(body)
+        confirm_interaction.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+        confirm_interaction.edit_original_response.assert_awaited_once()
+
+    asyncio.run(scenario())
+
+
+def test_qr_transfer_request_uses_configured_mode() -> None:
+    async def scenario() -> None:
+        result = TransferRiskResponse(
+            verdict="grey",
+            recommended_action="verify_by_call",
+            recipient=NormalizedRecipient(bank_short="VCB", account_masked="********0001"),
+            contradictions=[],
+            reason_codes=[],
+            demo_data_used=True,
+        )
+        api = SimpleNamespace(
+            decode_qr=AsyncMock(return_value={"vietqr_payload": "synthetic-qr-payload"}),
+            transfer_risk=AsyncMock(return_value=result),
+        )
+        services = SimpleNamespace(
+            settings=SimpleNamespace(
+                guild_ids=frozenset({1}),
+                channel_ids=frozenset({2}),
+                safe_transfer_mode="demo",
+            ),
+            api=api,
+            qr_limiter=SlidingWindowLimiter(3, 60),
+            global_limiter=SlidingWindowLimiter(60, 60),
+            qr_gate=QrRequestGate(max_concurrent=1, max_waiters=0),
+        )
+
+        async def allow_api_budget(interaction: object, *, use_followup: bool = True) -> bool:
+            return True
+
+        cog = SimpleNamespace(services=services, _user_api_budget=allow_api_budget)
+        response = SimpleNamespace(defer=AsyncMock())
+        followup = SimpleNamespace(send=AsyncMock())
+        interaction = SimpleNamespace(
+            user=_member(moderator=False),
+            guild_id=1,
+            channel_id=2,
+            response=response,
+            followup=followup,
+        )
+        image = MagicMock(spec=discord.Attachment)
+        image.size = 10
+        image.read = AsyncMock(return_value=b"\x89PNG\r\n\x1a\nsynthetic")
+
+        await SafeTransferCommands.check_qr.callback(
+            cog,
+            interaction,
+            image,
+            app_commands.Choice(name="Under 1m", value="lt_1m"),
+        )
+
+        request = api.transfer_risk.await_args.args[0]
+        assert request.mode == "demo"
+        assert request.recipient.vietqr_payload == "synthetic-qr-payload"
         response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
 
     asyncio.run(scenario())

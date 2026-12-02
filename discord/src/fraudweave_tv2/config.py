@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from typing import Literal
 from urllib.parse import urlsplit
+
+from fraudweave_tv2.identity_hashes import identity_key_from_env
 
 
 class SettingsError(ValueError):
@@ -14,16 +17,22 @@ class Settings:
     discord_token: str = field(repr=False)
     api_base_url: str
     api_key: str = field(repr=False)
+    identity_hmac_key: bytes = field(repr=False)
     guild_ids: frozenset[int]
     channel_ids: frozenset[int]
     mod_channel_id: int | None
     safe_transfer_web_url: str | None
     delete_tier3_messages: bool = False
+    safe_transfer_mode: Literal["live", "demo"] = "live"
 
     @classmethod
     def from_env(cls) -> Settings:
         token = _required("DISCORD_BOT_TOKEN")
         api_key = _required("API_KEY")
+        try:
+            identity_hmac_key = identity_key_from_env()
+        except ValueError as exc:
+            raise SettingsError(str(exc)) from None
         base_url = _required("API_BASE_URL")
         _validate_url(base_url, "API_BASE_URL")
         guild_ids = _parse_ids("DISCORD_GUILD_IDS", required=True)
@@ -35,15 +44,20 @@ class Settings:
         if web_url:
             _validate_url(web_url, "SAFE_TRANSFER_WEB_URL")
         delete_tier3 = _parse_bool(os.environ.get("DELETE_TIER3_MESSAGES", "false"))
+        mode = os.environ.get("SAFE_TRANSFER_MODE", "live").strip()
+        if mode not in {"live", "demo"}:
+            raise SettingsError("SAFE_TRANSFER_MODE must be live or demo")
         return cls(
             discord_token=token,
             api_base_url=base_url,
             api_key=api_key,
+            identity_hmac_key=identity_hmac_key,
             guild_ids=guild_ids,
             channel_ids=channel_ids,
             mod_channel_id=next(iter(mod_ids), None),
             safe_transfer_web_url=web_url,
             delete_tier3_messages=delete_tier3,
+            safe_transfer_mode=mode,
         )
 
 

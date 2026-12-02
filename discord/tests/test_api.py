@@ -167,7 +167,7 @@ def test_evidence_success_response_is_schema_validated() -> None:
         )
         try:
             response = await client.submit_evidence(
-                build_user_report("VCB", "9990000000001", "impersonation_role")
+                build_user_report("VCB", "9990000000001", "impersonation_role", "r_synthetic")
             )
             assert str(response.evidence_id) == "d17b3a5d-82e6-41d0-a6d7-290d8f6e5470"
             assert response.merged is False
@@ -262,7 +262,7 @@ def test_invalid_success_envelope_does_not_report_evidence_as_created() -> None:
         try:
             with pytest.raises(ApiFailure) as error:
                 await client.submit_evidence(
-                    build_user_report("VCB", "9990000000001", "impersonation_role")
+                    build_user_report("VCB", "9990000000001", "impersonation_role", "r_synthetic")
                 )
             assert error.value.status_code == 502
             assert error.value.code == "invalid_response"

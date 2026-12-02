@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from fraudweave_tv2.api import ApiFailure
 from fraudweave_tv2.contracts import (
+    GroupTrustRequest,
     RecipientInput,
     ScreeningRequest,
     ScreeningResponse,
@@ -33,7 +34,6 @@ logger = logging.getLogger(__name__)
 _HASH_PATTERNS = {
     "g": re.compile(r"^g_[A-Za-z0-9_-]{1,62}$"),
     "c": re.compile(r"^c_[A-Za-z0-9_-]{1,62}$"),
-    "s": re.compile(r"^s_[A-Za-z0-9_-]{1,62}$"),
     "m": re.compile(r"^m_[A-Za-z0-9_-]{1,62}$"),
 }
 _SCAM_TYPES = (
@@ -125,6 +125,8 @@ class FraudWeaveBot(commands.Bot):
                 exc.code,
                 exc.request_id,
             )
+            if exc.status_code in {None, 429, 503} or exc.code == "engine_unavailable":
+                return
             await _safe_reply(message, exc.user_message)
             return
         except (ValidationError, ValueError):
@@ -141,7 +143,7 @@ class FraudWeaveBot(commands.Bot):
         if action == "silent":
             return
         embed = guardian_embed(result)
-        view = WarningView(self.services)
+        view = WarningView(self.services, result.screening_id)
         if action == "moderator":
             channel_id = self.services.settings.mod_channel_id
             channel = self.get_channel(channel_id) if channel_id is not None else None
@@ -207,9 +209,10 @@ class SafeTransferCommands(commands.Cog):
         if not await self._user_api_budget(interaction):
             return
         try:
-            request = build_user_report(bank, account_no, scam_type.value)
+            reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
+            request = build_user_report(bank, account_no, scam_type.value, reporter_hash)
             response = await self.services.api.submit_evidence(request)
-        except (ApiFailure, ValidationError, ValueError) as exc:
+        except (ApiFailure, ContractPendingError, ValidationError, ValueError) as exc:
             await _send_failure(interaction, exc)
             return
         merged = response.merged
@@ -288,9 +291,6 @@ class SafeTransferCommands(commands.Cog):
                 "Lệnh này chỉ dùng trong server.", ephemeral=True
             )
             return
-        await interaction.response.defer(ephemeral=True, thinking=True)
-        if not await self._user_api_budget(interaction):
-            return
         try:
             anchors = _parse_anchors(anchors_json)
             accounts = _parse_fund_accounts(fund_accounts_json)
@@ -302,13 +302,18 @@ class SafeTransferCommands(commands.Cog):
                 payment_policy=payment_policy.value,
                 identity=self.services.identity,
             )
-            response = await self.services.api.put_group_trust(guild_hash, request)
-        except (ApiFailure, ContractPendingError, ValidationError, ValueError) as exc:
+        except (ContractPendingError, ValidationError, ValueError) as exc:
             await _send_failure(interaction, exc)
             return
-        count = len(response.anchors)
-        await interaction.followup.send(
-            f"Cấu hình được cập nhật theo thao tác thay thế toàn bộ ({count} anchor).",
+        view = GroupTrustConfirmView(
+            self,
+            guild_hash=guild_hash,
+            request=request,
+            owner_id=interaction.user.id,
+        )
+        await interaction.response.send_message(
+            "Xác nhận thay thế toàn bộ cấu hình Group Trust hiện tại bằng cấu hình mới?",
+            view=view,
             ephemeral=True,
         )
 
@@ -374,6 +379,7 @@ class SafeTransferCommands(commands.Cog):
             request = TransferRiskRequest(
                 recipient=RecipientInput(vietqr_payload=decoded_payload),
                 amount_band=amount_band.value,
+                mode=self.services.settings.safe_transfer_mode,
             )
             result = await self.services.api.transfer_risk(request)
         except QrQueueFull:
@@ -414,12 +420,14 @@ class SafeTransferCommands(commands.Cog):
 
 
 class WarningView(discord.ui.View):
-    def __init__(self, services: BotServices) -> None:
+    def __init__(self, services: BotServices, screening_id: str | None = None) -> None:
         super().__init__(timeout=300)
         self.services = services
         if services.settings.safe_transfer_web_url:
             try:
-                url = SafeTransferHandoff(services.settings.safe_transfer_web_url).build_url()
+                url = SafeTransferHandoff(services.settings.safe_transfer_web_url).build_url(
+                    screening_id or None
+                )
             except ValueError:
                 url = None
             if url:
@@ -447,6 +455,81 @@ class WarningView(discord.ui.View):
             )
             return
         await interaction.response.send_modal(EvidenceModal(self.services, "mod_confirmed"))
+
+
+class GroupTrustConfirmView(discord.ui.View):
+    def __init__(
+        self,
+        commands: SafeTransferCommands,
+        *,
+        guild_hash: str,
+        request: GroupTrustRequest,
+        owner_id: int,
+    ) -> None:
+        super().__init__(timeout=120)
+        self.commands = commands
+        self.services = commands.services
+        self.guild_hash = guild_hash
+        self.request = request
+        self.owner_id = owner_id
+        self._submitting = False
+
+    @discord.ui.button(label="Xác nhận thay thế", style=discord.ButtonStyle.danger)
+    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        del button
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Chỉ administrator khởi tạo cấu hình mới được xác nhận.", ephemeral=True
+            )
+            return
+        if not await _require_allowed_interaction(interaction, self.services):
+            return
+        if not _is_server_admin(interaction.user):
+            await interaction.response.send_message(
+                "Quyền administrator không còn hiệu lực.", ephemeral=True
+            )
+            return
+        if self._submitting:
+            await interaction.response.send_message(
+                "Yêu cầu cấu hình đang được xử lý.", ephemeral=True
+            )
+            return
+        if not await self.commands._user_api_budget(interaction):
+            return
+        self._submitting = True
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        try:
+            response = await self.services.api.put_group_trust(self.guild_hash, self.request)
+        except (ApiFailure, ValidationError, ValueError) as exc:
+            self._submitting = False
+            await _send_failure(interaction, exc)
+            return
+        self.stop()
+        for item in self.children:
+            item.disabled = True
+        count = len(response.anchors)
+        await interaction.edit_original_response(
+            content=f"Cấu hình được thay thế toàn bộ ({count} anchor).",
+            view=self,
+        )
+
+    @discord.ui.button(label="Hủy", style=discord.ButtonStyle.secondary)
+    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        del button
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Chỉ administrator khởi tạo cấu hình mới được hủy.", ephemeral=True
+            )
+            return
+        if self._submitting:
+            await interaction.response.send_message(
+                "Yêu cầu cấu hình đang được xử lý.", ephemeral=True
+            )
+            return
+        self.stop()
+        for item in self.children:
+            item.disabled = True
+        await interaction.response.edit_message(content="Đã hủy cấu hình.", view=self)
 
 
 class EvidenceModal(discord.ui.Modal):
@@ -488,10 +571,12 @@ class EvidenceModal(discord.ui.Modal):
             return
         try:
             if self.source == "user_report":
+                reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
                 request = build_user_report(
                     self.bank.value,
                     self.account_no.value,
                     self.scam_type.value,
+                    reporter_hash,
                 )
             else:
                 reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
@@ -599,7 +684,6 @@ def _screening_request(
         },
         sender={
             "sender_hash": identity.sender_hash,
-            "display_name": message.author.display_name,
             "is_anchor": identity.is_anchor,
             "account_age_days": max(0, (now - message.author.created_at).days),
             "joined_age_days": max(0, (now - joined_at).days),
@@ -611,7 +695,7 @@ def _validate_identity(identity: MessageIdentity) -> None:
     for prefix, value in (
         ("g", identity.guild_hash),
         ("c", identity.channel_hash),
-        ("s", identity.sender_hash),
+        ("m", identity.sender_hash),
     ):
         if not _HASH_PATTERNS[prefix].fullmatch(value):
             raise ContractPendingError(f"K01 invalid {prefix}_ hash")
