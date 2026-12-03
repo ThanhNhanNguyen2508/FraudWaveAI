@@ -13,6 +13,7 @@ from fraudweave_tv2.bot import (
     FraudWeaveBot,
     WarningView,
     _image_content_type,
+    _is_allowed_demo_webhook,
     _is_moderator,
     _is_server_admin,
     _parse_anchors,
@@ -155,3 +156,41 @@ def test_warning_handoff_button_includes_screening_id_as_fragment() -> None:
         if isinstance(item, discord.ui.Button) and item.url is not None
     )
     assert button.url == "https://check.example.test/web#sid=screening-synthetic"
+
+
+def test_demo_webhook_allowlist_and_screening_request() -> None:
+    message = MagicMock(spec=discord.Message)
+    message.guild = MagicMock(spec=discord.Guild)
+    message.guild.id = 123456789012345678
+    message.channel = MagicMock(spec=discord.TextChannel)
+    message.channel.id = 234567890123456789
+    message.webhook_id = 999888777666555444
+    message.author = MagicMock(spec=discord.User)
+    message.author.bot = True
+    message.author.id = 999888777666555444
+    message.author.created_at = datetime.now(UTC) - timedelta(days=5)
+    message.content = "synthetic webhook message"
+    message.attachments = []
+
+    demo_settings = SimpleNamespace(
+        safe_transfer_mode="demo",
+        demo_webhook_ids=frozenset({999888777666555444}),
+    )
+    live_settings = SimpleNamespace(
+        safe_transfer_mode="live",
+        demo_webhook_ids=frozenset({999888777666555444}),
+    )
+    other_settings = SimpleNamespace(
+        safe_transfer_mode="demo",
+        demo_webhook_ids=frozenset({111222333444555666}),
+    )
+
+    assert _is_allowed_demo_webhook(message, demo_settings)
+    assert not _is_allowed_demo_webhook(message, live_settings)
+    assert not _is_allowed_demo_webhook(message, other_settings)
+
+    request = _screening_request(message, FakeIdentity(), edited=False, allow_webhook=True)
+    body = request.model_dump()
+    assert body["sender"]["sender_hash"] == "m_safehash"
+    assert body["sender"]["joined_age_days"] == 0
+    assert body["message"]["text"] == "synthetic webhook message"

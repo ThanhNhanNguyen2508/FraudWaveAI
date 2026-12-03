@@ -12,6 +12,7 @@ from discord.ext import commands
 from pydantic import ValidationError
 
 from fraudweave_tv2.api import ApiFailure
+from fraudweave_tv2.config import Settings
 from fraudweave_tv2.contracts import (
     GroupTrustRequest,
     RecipientInput,
@@ -83,9 +84,13 @@ class FraudWeaveBot(commands.Bot):
         await self._screen_message(after, edited=True)
 
     async def _screen_message(self, message: discord.Message, *, edited: bool) -> None:
+        bot_user = getattr(self, "user", None)
+        is_self = bot_user is not None and message.author.id == bot_user.id
+        is_demo_webhook = _is_allowed_demo_webhook(message, self.services.settings)
         if (
             message.guild is None
-            or message.author.bot
+            or is_self
+            or (message.author.bot and not is_demo_webhook)
             or message.guild.id not in self.services.settings.guild_ids
             or message.channel.id not in self.services.settings.channel_ids
         ):
@@ -107,7 +112,12 @@ class FraudWeaveBot(commands.Bot):
             )
             return
         try:
-            request = _screening_request(message, self.services.identity, edited=edited)
+            request = _screening_request(
+                message,
+                self.services.identity,
+                edited=edited,
+                allow_webhook=is_demo_webhook,
+            )
             result = await self.services.api.screen(request)
         except ContractPendingError as exc:
             logger.warning("Guardian adapter unavailable: contract=%s", exc.contract_id)
@@ -657,22 +667,41 @@ def _is_moderator(user: discord.abc.User) -> bool:
     return permissions.administrator or permissions.manage_messages
 
 
+def _is_allowed_demo_webhook(message: discord.Message, settings: Settings) -> bool:
+    webhook_id = getattr(message, "webhook_id", None)
+    return (
+        getattr(settings, "safe_transfer_mode", "live") == "demo"
+        and isinstance(webhook_id, int)
+        and webhook_id in getattr(settings, "demo_webhook_ids", frozenset())
+    )
+
+
 def _screening_request(
     message: discord.Message,
     identity_provider: IdentityProvider,
     *,
     edited: bool,
+    allow_webhook: bool = False,
 ) -> ScreeningRequest:
-    if message.guild is None or not isinstance(message.author, discord.Member):
+    if allow_webhook:
+        if message.guild is None or message.webhook_id is None:
+            raise ValueError("A guild webhook message is required")
+    elif message.guild is None or not isinstance(message.author, discord.Member):
         raise ValueError("A guild member message is required")
     identity = identity_provider.for_message(
         message.guild.id, message.channel.id, message.author.id
     )
     _validate_identity(identity)
     now = datetime.now(UTC)
-    joined_at = message.author.joined_at
-    if joined_at is None:
-        raise ContractPendingError("K08 missing member join metadata")
+    created_at = getattr(message.author, "created_at", None)
+    account_age_days = max(0, (now - created_at).days) if created_at is not None else 0
+    if allow_webhook:
+        joined_age_days = 0
+    else:
+        joined_at = message.author.joined_at
+        if joined_at is None:
+            raise ContractPendingError("K08 missing member join metadata")
+        joined_age_days = max(0, (now - joined_at).days)
     return ScreeningRequest(
         guild_hash=identity.guild_hash,
         channel_hash=identity.channel_hash,
@@ -685,8 +714,8 @@ def _screening_request(
         sender={
             "sender_hash": identity.sender_hash,
             "is_anchor": identity.is_anchor,
-            "account_age_days": max(0, (now - message.author.created_at).days),
-            "joined_age_days": max(0, (now - joined_at).days),
+            "account_age_days": account_age_days,
+            "joined_age_days": joined_age_days,
         },
     )
 
