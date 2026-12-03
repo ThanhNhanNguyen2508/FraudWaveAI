@@ -32,6 +32,7 @@ WEB_LIMIT_ENVS = {
     "qr_global": "FW_WEB_GLOBAL_QR_PER_MIN",
 }
 WebMode = Literal["off", "demo", "live"]
+API_DOCS_ENV = "FW_API_DOCS"
 LOOKUP_PROVIDER_ENV = "FW_LOOKUP_PROVIDER"
 CASSO_APP_ID_ENV = "FW_CASSO_APP_ID"
 CASSO_APP_SECRET_ENV = "FW_CASSO_APP_SECRET"
@@ -52,6 +53,20 @@ MAX_LOOKUP_TIMEOUT_MS = 10_000
 _ORIGIN_RE = re.compile(r"https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?")
 _DEFAULT_PORTS = {"http": "80", "https": "443"}
 MAX_PORT = 65535
+
+
+def api_docs_enabled(environ: Mapping[str, str] | None = None) -> bool:
+    """`FW_API_DOCS`: on (default) serves /docs, /redoc and /openapi.json; off hides them.
+
+    Read when the app is built, so it must not depend on the rest of the settings.
+    """
+    env = environ if environ is not None else os.environ
+    value = env.get(API_DOCS_ENV, "").strip().lower()
+    if value in ("", "on"):
+        return True
+    if value == "off":
+        return False
+    raise ConfigError(f"{API_DOCS_ENV} must be on or off")
 
 
 def normalize_origin(origin: str) -> str:

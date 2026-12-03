@@ -1,0 +1,26 @@
+# Example Nginx site on the host for the Docker Compose path (primary).
+# The API container is published on 127.0.0.1:8000 only. Save to
+# /etc/nginx/sites-available/fraudwave, replace <app-name>.anh2english.com, symlink to
+# sites-enabled, then run:  sudo certbot --nginx -d <app-name>.anh2english.com
+# After certbot adds the 443 server, keep the Strict-Transport-Security line inside it.
+
+server {
+    listen 80;
+    server_name <app-name>.anh2english.com;
+
+    # Allow QR image uploads up to 5 MiB + multipart overhead
+    client_max_body_size 10M;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Overwrite (never append) what the client sent: the app trusts this header from nginx only.
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}

@@ -1,0 +1,412 @@
+{
+ "synthetic_account_range": "999000",
+ "cases": [
+  {
+   "case_id": "G-01",
+   "group": "01_GREEN",
+   "qr_fraud_id": "QR_FRAUD_01",
+   "scenario_vi": "Tự xưng EVN-demo, tài khoản đúng là tài khoản chính thức của EVN-demo",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000001",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload",
+    "camera"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "EVN-demo",
+   "screening_id": null,
+   "intended_verdict": "green",
+   "intended_reasons": [
+    "matches_official_account"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "G-02",
+   "group": "01_GREEN",
+   "qr_fraud_id": "QR_FRAUD_02",
+   "scenario_vi": "Không tự xưng; tài khoản là tài khoản chính thức trong Org Registry",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000001",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "green",
+   "intended_reasons": [
+    "registry_official_account"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "G-03",
+   "group": "01_GREEN",
+   "qr_fraud_id": "QR_FRAUD_03",
+   "scenario_vi": "Không tự xưng, tra được tên tài khoản (mô phỏng), không có cảnh báo",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000004",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "green",
+   "intended_reasons": [
+    "no_known_risk"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "Y-01",
+   "group": "02_YELLOW",
+   "qr_fraud_id": "QR_FRAUD_04",
+   "scenario_vi": "Tài khoản có cảnh báo công khai cũ (đã hết hạn, còn trong lịch sử)",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000502",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload",
+    "camera"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "amber",
+   "intended_reasons": [
+    "historical_fraud_report"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "Y-02",
+   "group": "02_YELLOW",
+   "qr_fraud_id": "QR_FRAUD_05",
+   "scenario_vi": "Tài khoản có báo cáo của người dùng, chưa xác minh",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000006",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "amber",
+   "intended_reasons": [
+    "unverified_reports"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "Y-03",
+   "group": "02_YELLOW",
+   "qr_fraud_id": "QR_FRAUD_06",
+   "scenario_vi": "Tự xưng một tổ chức chưa có trong registry",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000004",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "Hoi Chu Thap Xanh Demo",
+   "screening_id": null,
+   "intended_verdict": "amber",
+   "intended_reasons": [
+    "org_not_in_registry"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "R-01",
+   "group": "03_RED",
+   "qr_fraud_id": "QR_FRAUD_07",
+   "scenario_vi": "Tài khoản có cảnh báo công khai còn hạn (mô phỏng)",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000501",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload",
+    "camera"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "red",
+   "intended_reasons": [
+    "C5"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "R-02",
+   "group": "03_RED",
+   "qr_fraud_id": "QR_FRAUD_08",
+   "scenario_vi": "Tài khoản đã được moderator xác nhận lừa đảo",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000003",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "red",
+   "intended_reasons": [
+    "C5"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "I-01",
+   "group": "05_IMPERSONATION",
+   "qr_fraud_id": "QR_FRAUD_09",
+   "scenario_vi": "Tự xưng EVN-demo nhưng người nhận là tài khoản cá nhân",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000011",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload",
+    "camera"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "EVN-demo",
+   "screening_id": null,
+   "intended_verdict": "red",
+   "intended_reasons": [
+    "C2",
+    "C3"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "I-02",
+   "group": "05_IMPERSONATION",
+   "qr_fraud_id": "QR_FRAUD_10",
+   "scenario_vi": "Tự xưng cơ quan không bao giờ yêu cầu chuyển tiền",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000004",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "Cong an demo",
+   "screening_id": null,
+   "intended_verdict": "red",
+   "intended_reasons": [
+    "C6"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "X-01",
+   "group": "04_GRAY",
+   "qr_fraud_id": "QR_FRAUD_11",
+   "scenario_vi": "Không có dữ liệu nào về tài khoản này",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000777",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "grey",
+   "intended_reasons": [
+    "no_data"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "X-02",
+   "group": "04_GRAY",
+   "qr_fraud_id": "QR_FRAUD_12",
+   "scenario_vi": "Cách ly: mã thử nghiệm khi KHÔNG bật phiên kiểm thử",
+   "data_scope": "synthetic",
+   "needs_test_session": false,
+   "bank": "VCB",
+   "account_no": "9990000000501",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual",
+    "qr_upload"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "grey",
+   "intended_reasons": [
+    "no_data"
+   ],
+   "notes_vi": "Cùng tài khoản với R-01; không có phiên thì dữ liệu mô phỏng không được dùng.",
+   "expected_scope": "real"
+  },
+  {
+   "case_id": "S-01",
+   "group": "04_GRAY",
+   "qr_fraud_id": "QR_FRAUD_13",
+   "scenario_vi": "Mã ngữ cảnh Guardian đã hết hạn hoặc không tồn tại",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000004",
+   "real_record_id": null,
+   "input_kinds": [
+    "manual"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": "scr_AAAAAAAAAAAAAAAAAAAAAA",
+   "intended_verdict": "grey",
+   "intended_reasons": [
+    "screening_expired"
+   ],
+   "notes_vi": "Mở trang với #sid= ở cuối địa chỉ như trong cột screening_id."
+  },
+  {
+   "case_id": "P-01",
+   "group": "07_CAMERA_QR",
+   "qr_fraud_id": "QR_FRAUD_14",
+   "scenario_vi": "Cùng một QR: tải ảnh và quét camera phải cho cùng kết quả",
+   "data_scope": "synthetic",
+   "needs_test_session": true,
+   "bank": "VCB",
+   "account_no": "9990000000501",
+   "real_record_id": null,
+   "input_kinds": [
+    "qr_upload",
+    "camera"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "red",
+   "intended_reasons": [
+    "C5"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "T-01",
+   "group": "01_GREEN",
+   "qr_fraud_id": null,
+   "scenario_vi": "Tài khoản chính thức công bố công khai của một tổ chức thật, không tự xưng",
+   "data_scope": "real",
+   "needs_test_session": false,
+   "account_no": null,
+   "real_record_id": "T34-065",
+   "input_kinds": [
+    "manual"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "",
+   "screening_id": null,
+   "intended_verdict": "green",
+   "intended_reasons": [
+    "registry_official_account"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "T-02",
+   "group": "05_IMPERSONATION",
+   "qr_fraud_id": null,
+   "scenario_vi": "Tự xưng một tổ chức thật khác nhưng dùng tài khoản chính thức của tổ chức này",
+   "data_scope": "real",
+   "needs_test_session": false,
+   "account_no": null,
+   "real_record_id": "T34-069",
+   "input_kinds": [
+    "manual"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "record:T34-065",
+   "screening_id": null,
+   "intended_verdict": "red",
+   "intended_reasons": [
+    "C2"
+   ],
+   "notes_vi": ""
+  },
+  {
+   "case_id": "T-03",
+   "group": "01_GREEN",
+   "qr_fraud_id": null,
+   "scenario_vi": "Tự xưng đúng tổ chức thật, đúng tài khoản chính thức",
+   "data_scope": "real",
+   "needs_test_session": false,
+   "account_no": null,
+   "real_record_id": "T34-073",
+   "input_kinds": [
+    "manual"
+   ],
+   "amount": 5000000,
+   "amount_band": "1m_10m",
+   "claim_org": "record:T34-073",
+   "screening_id": null,
+   "intended_verdict": "green",
+   "intended_reasons": [
+    "matches_official_account"
+   ],
+   "notes_vi": ""
+  }
+ ]
+}

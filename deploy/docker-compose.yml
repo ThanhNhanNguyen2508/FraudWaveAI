@@ -1,6 +1,7 @@
 services:
-  # Optional local Postgres (only started with: docker compose --profile local-db up -d)
-  # Skip this if your server already runs Postgres or you use Supabase.
+  # Local Postgres of the primary deployment path:  docker compose --profile local-db up -d
+  # Not published to the host or the internet; data lives in the fraudweave_pgdata volume.
+  # Skip this profile only if you point DATABASE_URL at a Postgres of your own.
   db:
     profiles: ["local-db"]
     image: postgres:16-alpine
@@ -23,18 +24,24 @@ services:
       timeout: 3s
       retries: 10
     mem_limit: 256m
+    networks: [fw]
 
   api:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+      target: runtime
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # The reverse proxy on the host reaches the published port; inside the container that
+      # connection comes from the network gateway. Only this address may set X-Forwarded-For.
+      FORWARDED_ALLOW_IPS: ${FW_FORWARDED_ALLOW_IPS:-172.30.57.1}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${FW_API_PORT:-8000}:8000"
     volumes:
       - fraudweave_models:/app/models
       - fraudweave_hf_cache:/app/.cache/huggingface
@@ -45,6 +52,37 @@ services:
       retries: 5
       start_period: 45s
     mem_limit: 1536m
+    networks: [fw]
+
+  # One-off database bootstrap from the encrypted data bundle (see safetransfer/README_DEPLOY.md):
+  #   docker compose --profile bootstrap run --rm bootstrap            # dry run, changes nothing
+  #   docker compose --profile bootstrap run --rm bootstrap --apply
+  # The archive is mounted read-only at run time (never baked into an image) and decrypted files
+  # live only in a tmpfs that disappears with the container. The passphrase is asked for
+  # interactively unless FW_DATA_BUNDLE_KEY is set in the calling shell.
+  bootstrap:
+    profiles: ["bootstrap"]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: bootstrap
+    env_file:
+      - .env
+    environment:
+      FW_DATA_BUNDLE_KEY: ${FW_DATA_BUNDLE_KEY:-}
+      FW_DATA_BUNDLE: /bundle/FraudWave_Deployment_Data.zip
+    volumes:
+      - ../safetransfer/FraudWave_Deployment_Data.zip:/bundle/FraudWave_Deployment_Data.zip:ro
+    tmpfs:
+      - /app/safetransfer/data/local:mode=0700
+    networks: [fw]
+
+networks:
+  fw:
+    ipam:
+      config:
+        - subnet: ${FW_DOCKER_SUBNET:-172.30.57.0/24}
+          gateway: ${FW_FORWARDED_ALLOW_IPS:-172.30.57.1}
 
 volumes:
   fraudweave_pgdata:

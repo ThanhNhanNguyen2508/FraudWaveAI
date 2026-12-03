@@ -13,7 +13,7 @@ from fraudweave.api.qr_decoder import QrDecoder
 from fraudweave.api.rate_limit import RateLimiter
 from fraudweave.api.routers import evidence, groups, health, qr, registry, transfer, web
 from fraudweave.api.web_body_limit import WebBodyLimitMiddleware
-from fraudweave.config import Settings
+from fraudweave.config import Settings, api_docs_enabled
 from fraudweave.evidence.ingestion import EvidenceIngestionService
 from fraudweave.registry.service import GroupTrustService, OrgRegistryService
 from fraudweave.safetransfer.account_lookup import AccountLookup
@@ -50,7 +50,15 @@ def create_app(
         finally:
             dispose_app_state(app)
 
-    app = FastAPI(title="FraudWeave SafeTransfer API", version=__version__, lifespan=lifespan)
+    docs = api_docs_enabled()  # a public deployment hides them (FW_API_DOCS=off)
+    app = FastAPI(
+        title="FraudWeave SafeTransfer API",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
     init_app_state(
         app,
         settings,

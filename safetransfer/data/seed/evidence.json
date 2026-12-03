@@ -29,6 +29,28 @@
       "source_url": null,
       "distinct_reporters": 1,
       "synthetic": true
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990000000501",
+      "scam_type": "investment",
+      "source": "public_warning",
+      "status": "verified",
+      "source_url": "https://example.invalid/synthetic/warning-active",
+      "distinct_reporters": 0,
+      "age_days": 10,
+      "synthetic": true
+    },
+    {
+      "bank": "VCB",
+      "account_no": "9990000000502",
+      "scam_type": "other",
+      "source": "public_warning",
+      "status": "verified",
+      "source_url": "https://example.invalid/synthetic/warning-historical",
+      "distinct_reporters": 0,
+      "age_days": 400,
+      "synthetic": true
     }
   ]
 }

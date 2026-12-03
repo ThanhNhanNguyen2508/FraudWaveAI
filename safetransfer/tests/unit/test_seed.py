@@ -71,7 +71,7 @@ def _edited_copy(tmp_path: Path, name: str, edit) -> Path:
 def test_seed_files_load_and_validate(bundle: SeedBundle) -> None:
     assert {o.org_id for o in bundle.orgs} == {"evn_demo", "vcb_demo", "cong_an_demo"}
     assert {g.guild_hash for g in bundle.groups} == {"g_demo_lop5a"}
-    assert len(bundle.evidence) == 3
+    assert len(bundle.evidence) == 5
 
 
 def test_every_record_is_flagged_synthetic(bundle: SeedBundle) -> None:
@@ -134,8 +134,12 @@ def test_seed_covers_the_golden_setups(bundle: SeedBundle) -> None:
     evn = next(o for o in bundle.orgs if o.org_id == "evn_demo")
     cong_an = next(o for o in bundle.orgs if o.org_id == "cong_an_demo")
     official = {a.account_no for a in evn.official_accounts}
-    verified = {e.account_no for e in bundle.evidence if e.status == "verified"}
-    unverified = {e.account_no for e in bundle.evidence if e.status == "unverified"}
+    # The two synthetic public warnings (D-126 Q7) are for the TestKit, not for the golden setups.
+    golden = [e for e in bundle.evidence if e.source != "public_warning"]
+    verified = {e.account_no for e in golden if e.status == "verified"}
+    unverified = {e.account_no for e in golden if e.status == "unverified"}
+    warned = {e.account_no for e in bundle.evidence if e.source == "public_warning"}
+    assert warned == {"9990000000501", "9990000000502"} and not warned & set(ACCOUNT.values())
     declared = {a.account_no for g in bundle.groups for a in g.fund_accounts}
     seeded = official | verified | unverified | declared
 
@@ -192,7 +196,7 @@ def test_seed_creates_the_expected_rows(clean_db: Engine, bundle, hmac_key: byte
         "groups": 1,
         "group_anchors": 2,
         "group_fund_accounts": 1,
-        "evidence": 3,
+        "evidence": 5,
     }
 
 
@@ -268,7 +272,11 @@ def test_reseeding_refreshes_expiry_but_keeps_first_seen(clean_db, bundle, hmac_
     _seed(clean_db, bundle, hmac_key, later)
 
     with Session(clean_db) as session:
-        rows = session.scalars(select(Evidence).where(Evidence.status == "verified")).all()
+        rows = session.scalars(
+            select(Evidence).where(
+                Evidence.status == "verified", Evidence.source != "public_warning"
+            )
+        ).all()
     assert rows
     assert all(r.first_seen == NOW and r.last_seen == later for r in rows)
     assert all(r.expires_at == later + timedelta(days=180) for r in rows)
@@ -283,7 +291,8 @@ def test_expiry_follows_the_status_ttl(clean_db: Engine, bundle, hmac_key: bytes
     _seed(clean_db, with_simulation, hmac_key)
 
     with Session(clean_db) as session:
-        expiry = {r.status: r.expires_at for r in session.scalars(select(Evidence))}
+        fresh = select(Evidence).where(Evidence.source != "public_warning")
+        expiry = {r.status: r.expires_at for r in session.scalars(fresh)}
     assert expiry["simulation"] == SIMULATION_EXPIRES_AT
     assert expiry["unverified"] == NOW + timedelta(days=30)
     assert expiry["verified"] == NOW + timedelta(days=180)
@@ -322,3 +331,20 @@ def test_seed_refuses_to_overwrite_a_real_org_or_group(clean_db: Engine, bundle,
 
     with Session(clean_db) as session:
         assert session.get(Group, "g_demo_lop5a").is_synthetic is False  # untouched
+
+
+def test_the_two_synthetic_warnings_are_one_active_and_one_historical(
+    clean_db: Engine, bundle, hmac_key: bytes
+) -> None:
+    _seed(clean_db, bundle, hmac_key)
+
+    with Session(clean_db) as session:
+        warnings = session.scalars(
+            select(Evidence).where(Evidence.source == "public_warning")
+        ).all()
+
+    assert len(warnings) == 2
+    assert sorted(w.expires_at > NOW for w in warnings) == [False, True]
+    assert all(w.status == "verified" and w.is_synthetic for w in warnings)
+    assert all(w.source_url.startswith("https://example.invalid/") for w in warnings)
+    assert all(NOW - w.first_seen < timedelta(days=730) for w in warnings)

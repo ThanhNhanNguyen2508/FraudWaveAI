@@ -15,12 +15,25 @@ dependencies = [
     "uvicorn>=0.30",
 ]
 
+[project.optional-dependencies]
+deploy = [
+    "cryptography>=43",
+]
+release = [
+    "openpyxl>=3.1",
+    "qrcode>=8.2",
+    "reportlab>=4.2",
+]
+
 [dependency-groups]
 dev = [
+    "cryptography>=43",
     "httpx2>=2.16",  # starlette.testclient deprecates httpx in favour of httpx2
+    "openpyxl>=3.1",
     "psutil>=7.2.2",  # tests: prove a timed-out decode worker process was really killed (T-12)
     "pytest>=8.0",
     "qrcode>=8.2",  # renders the demo VietQR payloads to images (T-11); not used by the API
+    "reportlab>=4.2",
     "ruff>=0.6",
 ]
 

@@ -1,0 +1,41 @@
+# Applies to deploy/Dockerfile (build context = monorepo root). BuildKit reads this file.
+# Deny everything, then allow only what the image needs.
+*
+!safetransfer
+!guardian
+
+# Secrets and local environment
+**/.env
+**/.env.*
+!**/.env.example
+
+# Virtualenvs, caches, build output
+**/.venv
+**/venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/*.egg-info
+**/node_modules
+**/.cache
+**/out
+**/tmp
+**/.tmp
+**/*.log
+
+# Datasets, release archives, database dumps, models
+safetransfer/data/local
+safetransfer/data/tmp
+**/*.zip
+**/*.dump
+**/*.sql.gz
+**/*.sqlite3
+**/payload.bin
+**/Data_staging
+**/*Dataset*_Handoff*
+**/FraudWeave_T43*
+**/models
+**/*.safetensors
+**/*.onnx

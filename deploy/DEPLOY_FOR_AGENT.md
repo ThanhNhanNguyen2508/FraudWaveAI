@@ -1,5 +1,7 @@
 # FraudWaveAI Backend + Guardian Deployment Guide (No Docker, 2GB RAM Server)
 
+> **Alternative path.** The primary path is Docker Compose: `safetransfer/README_DEPLOY.md`. This systemd guide is kept for low-RAM servers; it has not been re-verified end to end for this release. For it, set `DATABASE_URL` to `127.0.0.1`, `FW_GUARDIAN_MODEL_DIR=/opt/FraudWaveAI/models/visobert-v2`, add `www-data` as the only group of the socket directory (see the service file), and load real data with `scripts/deploy_bootstrap.py` (not `seed_db.py` alone).
+
 This guide is for an AI agent or operator deploying **SafeTransfer (TV3) + Guardian (TV1)** directly on a **2GB RAM Linux VPS** (Ubuntu/Debian) using `uv` + `systemd` + existing host **PostgreSQL** + **Nginx/Certbot** under `<app-name>.anh2english.com`.
 
 ## Resource Notes (2GB RAM, No Docker)

@@ -8,13 +8,16 @@ Type=simple
 User=www-data
 Group=www-data
 RuntimeDirectory=fraudweave
-RuntimeDirectoryMode=0755
+# Only www-data (the app and nginx) may reach the socket: the app believes X-Forwarded-For from
+# whoever connects to it (a Unix socket has no client address to check).
+RuntimeDirectoryMode=0750
+UMask=0007
 WorkingDirectory=/opt/FraudWaveAI/safetransfer
 EnvironmentFile=/opt/FraudWaveAI/deploy/.env
 Environment="HF_HOME=/opt/FraudWaveAI/.cache/huggingface"
 Environment="OMP_NUM_THREADS=1"
 Environment="MKL_NUM_THREADS=1"
-ExecStart=/opt/FraudWaveAI/.venv/bin/uvicorn fraudweave_guardian.app:app --uds /run/fraudweave/api.sock --workers 1 --no-access-log --no-proxy-headers
+ExecStart=/opt/FraudWaveAI/.venv/bin/uvicorn fraudweave_guardian.app:app --uds /run/fraudweave/api.sock --workers 1 --no-access-log --proxy-headers --forwarded-allow-ips "*"
 Restart=always
 RestartSec=5
 

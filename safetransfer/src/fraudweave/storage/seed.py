@@ -9,7 +9,7 @@ deletes anything that is not in the files.
 """
 
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -105,6 +105,8 @@ class SeedEvidence(SeedAccount):
     source_url: str | None = None
     distinct_reporters: Annotated[int, Field(ge=0)] = 1
     synthetic: Literal[True]
+    # How long ago the record was first seen: lets the seed hold an expired (historical) warning.
+    age_days: Annotated[int, Field(ge=0, le=3650)] = 0
 
     @model_validator(mode="after")
     def _status_follows_source(self) -> "SeedEvidence":
@@ -206,6 +208,7 @@ def _apply_evidence(session: Session, item: SeedEvidence, hmac_key: bytes, now: 
     )
     if real is not None:
         raise SeedConflictError("seed would overwrite a non-synthetic evidence row")
+    seen = now - timedelta(days=item.age_days)
     values = {
         "indicator_type": "account",
         "indicator_key": key,
@@ -215,9 +218,9 @@ def _apply_evidence(session: Session, item: SeedEvidence, hmac_key: bytes, now: 
         "status": item.status,
         "source_url": item.source_url,
         "distinct_reporters": item.distinct_reporters,
-        "first_seen": now,
-        "last_seen": now,
-        "expires_at": expires_at(item.status, now),
+        "first_seen": seen,
+        "last_seen": seen,
+        "expires_at": expires_at(item.status, seen),
         "is_synthetic": True,
     }
     refresh = {
