@@ -9,6 +9,7 @@ def _set_required_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DISCORD_BOT_TOKEN", "test-token")
     monkeypatch.setenv("API_BASE_URL", "http://localhost:8000")
     monkeypatch.setenv("API_KEY", "test-api-key")
+    monkeypatch.setenv("FW_IDENTITY_HMAC_KEY", "test-identity-key-at-least-32-chars")
     monkeypatch.setenv("DISCORD_GUILD_IDS", "123456789012345678")
     monkeypatch.setenv("DISCORD_CHANNEL_IDS", "234567890123456789")
 
@@ -18,8 +19,10 @@ def test_settings_hide_secrets_from_repr(monkeypatch: pytest.MonkeyPatch) -> Non
     settings = Settings.from_env()
     assert "test-token" not in repr(settings)
     assert "test-api-key" not in repr(settings)
+    assert "test-identity-key-at-least-32-chars" not in repr(settings)
     assert settings.guild_ids == frozenset({123456789012345678})
     assert not settings.delete_tier3_messages
+    assert settings.safe_transfer_mode == "live"
 
 
 def test_settings_require_allowlists(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -54,4 +57,28 @@ def test_settings_reject_invalid_boolean_without_echoing_secrets(
     _set_required_env(monkeypatch)
     monkeypatch.setenv("DELETE_TIER3_MESSAGES", "maybe")
     with pytest.raises(SettingsError, match="DELETE_TIER3_MESSAGES"):
+        Settings.from_env()
+
+
+@pytest.mark.parametrize("value", ["", "short"])
+def test_settings_require_identity_key(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("FW_IDENTITY_HMAC_KEY", value)
+    with pytest.raises(SettingsError, match="FW_IDENTITY_HMAC_KEY"):
+        Settings.from_env()
+
+
+@pytest.mark.parametrize(("value", "expected"), [("demo", "demo"), ("live", "live")])
+def test_settings_accept_transfer_mode(
+    monkeypatch: pytest.MonkeyPatch, value: str, expected: str
+) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("SAFE_TRANSFER_MODE", value)
+    assert Settings.from_env().safe_transfer_mode == expected
+
+
+def test_settings_reject_unknown_transfer_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("SAFE_TRANSFER_MODE", "staging")
+    with pytest.raises(SettingsError, match="SAFE_TRANSFER_MODE"):
         Settings.from_env()
