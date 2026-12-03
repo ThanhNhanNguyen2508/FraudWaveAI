@@ -27,9 +27,11 @@ from fraudweave_tv2.flows import (
     build_user_report,
 )
 from fraudweave_tv2.identity import ContractPendingError, IdentityProvider, MessageIdentity
-from fraudweave_tv2.limits import QrQueueFull
+from fraudweave_tv2.limits import QrQueueFull, SlidingWindowLimiter
 from fraudweave_tv2.rendering import guardian_embed, transfer_embed, warning_action
 from fraudweave_tv2.services import BotServices
+from fraudweave_tv2.simulator.cog import SimulatorCog
+from fraudweave_tv2.simulator.outcomes import OutcomeBoard, ScreenOutcome
 
 logger = logging.getLogger(__name__)
 _HASH_PATTERNS = {
@@ -59,9 +61,14 @@ class FraudWeaveBot(commands.Bot):
         super().__init__(command_prefix=commands.when_mentioned, intents=intents)
         self.services = services
         self._pending_notice_sent = False
+        self.npc_outcomes = OutcomeBoard()
+        # NPCs have their own budget so a scenario never spends a real user's quota.
+        self.npc_limiter = SlidingWindowLimiter(30, 60)
 
     async def setup_hook(self) -> None:
         await self.add_cog(SafeTransferCommands(self))
+        if self.services.settings.simulator is not None:
+            await self.add_cog(SimulatorCog(self, self.services.settings, self.npc_outcomes))
         for guild_id in self.services.settings.guild_ids:
             guild = discord.Object(id=guild_id)
             self.tree.copy_global_to(guild=guild)
@@ -84,15 +91,17 @@ class FraudWeaveBot(commands.Bot):
         await self._screen_message(after, edited=True)
 
     async def _screen_message(self, message: discord.Message, *, edited: bool) -> None:
+        npc = _is_npc(self.services.settings, message)
+        is_demo_webhook = not npc and _is_allowed_demo_webhook(message, self.services.settings)
         bot_user = getattr(self, "user", None)
         is_self = bot_user is not None and message.author.id == bot_user.id
-        is_demo_webhook = _is_allowed_demo_webhook(message, self.services.settings)
         if (
             message.guild is None
             or is_self
-            or (message.author.bot and not is_demo_webhook)
+            or (message.author.bot and not (npc or is_demo_webhook))
             or message.guild.id not in self.services.settings.guild_ids
-            or message.channel.id not in self.services.settings.channel_ids
+            or not _screens_channel(self.services.settings, message.channel.id)
+            or (npc and edited)
         ):
             return
         event_id = message.id
@@ -101,11 +110,16 @@ class FraudWeaveBot(commands.Bot):
             event_id = hash((message.id, edited_at))
         if not self.services.duplicate_guard.first_seen(event_id):
             return
-        permitted, _ = self.services.user_limiter.consume(message.author.id)
+        limiter = self.npc_limiter if npc else self.services.user_limiter
+        permitted, _ = limiter.consume(message.author.id)
         if not permitted:
+            _record_npc(self, message, npc, ScreenOutcome("error", error="bot_rate_limited"))
             return
         permitted, retry_after = self.services.global_limiter.consume("api")
         if not permitted:
+            if npc:
+                _record_npc(self, message, npc, ScreenOutcome("error", error="bot_rate_limited"))
+                return
             await _safe_reply(
                 message,
                 f"Bot đang giới hạn yêu cầu. Thử lại sau {retry_after} giây.",
@@ -117,11 +131,13 @@ class FraudWeaveBot(commands.Bot):
                 self.services.identity,
                 edited=edited,
                 allow_webhook=is_demo_webhook,
+                npc=npc,
             )
             result = await self.services.api.screen(request)
         except ContractPendingError as exc:
             logger.warning("Guardian adapter unavailable: contract=%s", exc.contract_id)
-            if not self._pending_notice_sent:
+            _record_npc(self, message, npc, ScreenOutcome("error", error="not_configured"))
+            if not npc and not self._pending_notice_sent:
                 self._pending_notice_sent = True
                 await _safe_reply(
                     message,
@@ -135,17 +151,32 @@ class FraudWeaveBot(commands.Bot):
                 exc.code,
                 exc.request_id,
             )
-            if exc.status_code in {None, 429, 503} or exc.code == "engine_unavailable":
+            error = f"{exc.code}, HTTP {exc.status_code or 'không phản hồi'}"
+            _record_npc(self, message, npc, ScreenOutcome("error", error=error))
+            if npc or exc.status_code in {None, 429, 503} or exc.code == "engine_unavailable":
                 return
             await _safe_reply(message, exc.user_message)
             return
         except (ValidationError, ValueError):
             logger.warning("Guardian request or response did not match the draft contract")
-            await _safe_reply(
-                message,
-                "Bot chưa thể kiểm tra theo contract hiện tại; không có kết quả đánh giá.",
-            )
+            _record_npc(self, message, npc, ScreenOutcome("error", error="contract_mismatch"))
+            if not npc:
+                await _safe_reply(
+                    message,
+                    "Bot chưa thể kiểm tra theo contract hiện tại; không có kết quả đánh giá.",
+                )
             return
+        _record_npc(
+            self,
+            message,
+            npc,
+            ScreenOutcome(
+                "ok",
+                tier=result.tier,
+                codes=tuple(item.code for item in result.contradictions),
+                screening_id=result.screening_id,
+            ),
+        )
         await self._present_screening(message, result)
 
     async def _present_screening(self, message: discord.Message, result: ScreeningResponse) -> None:
@@ -610,6 +641,37 @@ class EvidenceModal(discord.ui.Modal):
         await interaction.response.send_message(f"Báo cáo {status}.", ephemeral=True)
 
 
+def _channel_allowed(settings: object, channel_id: int | None) -> bool:
+    """Commands and buttons. The guild allowlist is checked separately and always applies."""
+    return getattr(settings, "all_channels", False) or channel_id in settings.channel_ids
+
+
+def _screens_channel(settings: object, channel_id: int) -> bool:
+    """With `*`, the moderator channel is still not screened: alerts are discussed there."""
+    if getattr(settings, "all_channels", False):
+        return channel_id != getattr(settings, "mod_channel_id", None)
+    return channel_id in settings.channel_ids
+
+
+def _is_npc(settings: object, message: discord.Message) -> bool:
+    """True only for the approved webhook in the approved demo guild and channel."""
+    simulator = getattr(settings, "simulator", None)
+    return (
+        simulator is not None
+        and message.guild is not None
+        and message.webhook_id == simulator.webhook_id
+        and message.guild.id == simulator.guild_id
+        and message.channel.id == simulator.channel_id
+    )
+
+
+def _record_npc(
+    bot: FraudWeaveBot, message: discord.Message, npc: bool, outcome: ScreenOutcome
+) -> None:
+    if npc:
+        bot.npc_outcomes.record(message.id, outcome)
+
+
 async def _safe_reply(
     message: discord.Message,
     content: str | None = None,
@@ -688,8 +750,10 @@ def _screening_request(
     *,
     edited: bool,
     allow_webhook: bool = False,
+    npc: bool = False,
 ) -> ScreeningRequest:
-    if allow_webhook:
+    """`npc` is the simulator webhook (SIM_*); `allow_webhook` is DISCORD_DEMO_WEBHOOK_IDS."""
+    if allow_webhook or npc:
         if message.guild is None or message.webhook_id is None:
             raise ValueError("A guild webhook message is required")
     elif message.guild is None or not isinstance(message.author, discord.Member):
@@ -698,16 +762,23 @@ def _screening_request(
         message.guild.id, message.channel.id, message.author.id
     )
     _validate_identity(identity)
-    now = datetime.now(UTC)
-    created_at = getattr(message.author, "created_at", None)
-    account_age_days = max(0, (now - created_at).days) if created_at is not None else 0
-    if allow_webhook:
-        joined_age_days = 0
-    else:
-        joined_at = message.author.joined_at
-        if joined_at is None:
-            raise ContractPendingError("K08 missing member join metadata")
-        joined_age_days = max(0, (now - joined_at).days)
+    sender: dict[str, object] = {
+        "sender_hash": identity.sender_hash,
+        "is_anchor": False if npc else identity.is_anchor,
+    }
+    if not npc:  # the simulator webhook has no account or join age; none is invented
+        now = datetime.now(UTC)
+        created_at = getattr(message.author, "created_at", None)
+        sender["account_age_days"] = (
+            max(0, (now - created_at).days) if created_at is not None else 0
+        )
+        if allow_webhook:
+            sender["joined_age_days"] = 0
+        else:
+            joined_at = message.author.joined_at
+            if joined_at is None:
+                raise ContractPendingError("K08 missing member join metadata")
+            sender["joined_age_days"] = max(0, (now - joined_at).days)
     return ScreeningRequest(
         guild_hash=identity.guild_hash,
         channel_hash=identity.channel_hash,
@@ -717,12 +788,7 @@ def _screening_request(
             "qr_payloads": [],
             "has_attachments": bool(message.attachments),
         },
-        sender={
-            "sender_hash": identity.sender_hash,
-            "is_anchor": identity.is_anchor,
-            "account_age_days": account_age_days,
-            "joined_age_days": joined_age_days,
-        },
+        sender=sender,
     )
 
 
@@ -791,9 +857,8 @@ def _image_content_type(image: bytes) -> str | None:
 async def _require_allowed_interaction(
     interaction: discord.Interaction, services: BotServices
 ) -> bool:
-    if (
-        interaction.guild_id in services.settings.guild_ids
-        and interaction.channel_id in services.settings.channel_ids
+    if interaction.guild_id in services.settings.guild_ids and _channel_allowed(
+        services.settings, interaction.channel_id
     ):
         return True
     if interaction.response.is_done():

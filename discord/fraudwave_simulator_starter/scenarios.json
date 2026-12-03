@@ -1,0 +1,701 @@
+{
+  "schema_version": "1.0.0",
+  "pack_id": "fraudwave-discord-demo-v1",
+  "language": "vi-VN",
+  "purpose": "Kịch bản tương tác cho Discord → Guardians → SafeTransfer. Không phải payload API hay code bot chạy độc lập.",
+  "mode": "demo",
+  "runtime_contract": {
+    "template_syntax": "{{fixture.field}}; bind trước khi gửi. Không gửi literal placeholder vào Guardian.",
+    "required_fixture_fields": [
+      "bank",
+      "account_no"
+    ],
+    "extra_bindings": {
+      "charity.name": "Tên tổ chức synthetic trong registry demo",
+      "uncertain.expected_verdict": "GRAY hoặc YELLOW, một giá trị đã khóa theo policy hiện hành",
+      "uncertain.expected_reason_codes": "Danh sách mã lý do từ fixture đã duyệt"
+    },
+    "step_types": {
+      "npc_message": "Gửi bằng Discord Bot/Webhook allowlist; xử lý qua pipeline thật. delay_ms tính từ bước trước khi gửi.",
+      "observe_guardian": "Đọc response/event thực tế tương ứng message_ref; không gửi thông báo giả, không giả lập tier.",
+      "user_action": "Hiện hướng dẫn và chờ thao tác thật; slash commands và link dùng contract hiện hành.",
+      "observe_safetransfer": "Đọc kết quả thật từ web hoặc adapter test; so sánh với expected, không render từ expected."
+    },
+    "execution": [
+      "Preflight kiểm tra mode demo, allowlist bot/webhook, fixture bindings, quyền người dùng, model thật và endpoint sẵn sàng.",
+      "Chạy steps tuần tự; observe_guardian dùng message_ref chính xác; không yêu cầu Guardian đọc toàn bộ lịch sử nếu implementation hiện tại chỉ screen từng message.",
+      "Chỉ dùng screening_id thực tế do Guardian cấp, không tự sinh. Nếu thiếu link/ID trong scenario yêu cầu, đánh dấu blocked.",
+      "Mọi kỳ vọng đều là test oracle, không được dùng để sinh cảnh báo hoặc sửa response. Ghi actual tier, reason codes, verdict, claim source, pass/fail/blocked sau mỗi bước.",
+      "Tách session/guild demo; evidence mutable dùng fixture riêng từng lượt, không reset hoặc xóa dữ liệu live.",
+      "Tất cả tên/tài khoản/QR mô phỏng; không dùng dữ liệu cá nhân thật, không chuyển tiền, không kết nối tới trang thanh toán ngoài.",
+      "Tin nhắn Guardian và Simulator control không được loop trở lại pipeline; chỉ route NPC allowlist và người dùng trong kênh demo.",
+      "Không gửi token, secret, raw account numbers vào log; log fixture ID và masked account."
+    ],
+    "review_status": "Draft scripts; chưa chạy E2E hoặc inference trên revision hiện tại."
+  },
+  "actors": {
+    "member": {
+      "display_name": "Minh · NPC",
+      "role": "member"
+    },
+    "impostor": {
+      "display_name": "Thành viên B · NPC",
+      "role": "untrusted_member"
+    },
+    "charity_rep": {
+      "display_name": "Đại diện quỹ · NPC",
+      "role": "simulated_org_claimant"
+    },
+    "recruiter": {
+      "display_name": "Tuyển dụng · NPC",
+      "role": "untrusted_member"
+    },
+    "friend": {
+      "display_name": "Lan · NPC",
+      "role": "member"
+    },
+    "reporter": {
+      "display_name": "Người báo cáo · NPC",
+      "role": "member"
+    },
+    "buyer_b": {
+      "display_name": "An · NPC",
+      "role": "member_of_community_B"
+    },
+    "fund_anchor": {
+      "display_name": "Thủ quỹ đã đăng ký · NPC",
+      "role": "registered_group_anchor"
+    },
+    "unknown_sender": {
+      "display_name": "Người gửi · NPC",
+      "role": "member"
+    }
+  },
+  "fixture_bindings": {
+    "group_fund": {
+      "description_vi": "Tài khoản quỹ hợp lệ đã khai báo cho guild A trong Group Trust.",
+      "requirements": [
+        "synthetic",
+        "declared_fund_account",
+        "no_active_fraud_evidence"
+      ]
+    },
+    "group_wrong": {
+      "description_vi": "Tài khoản giả lập khác tài khoản quỹ đã khai báo.",
+      "requirements": [
+        "synthetic",
+        "not_declared_for_guild_A",
+        "no_active_fraud_evidence"
+      ]
+    },
+    "charity_official": {
+      "description_vi": "Tài khoản chính thức của tổ chức từ thiện giả lập có trong registry demo.",
+      "requirements": [
+        "synthetic",
+        "matches_charity_registry",
+        "no_active_fraud_evidence",
+        "qr_available"
+      ]
+    },
+    "charity_wrong": {
+      "description_vi": "Tài khoản giả lập không thuộc danh sách chính thức của cùng tổ chức.",
+      "requirements": [
+        "synthetic",
+        "not_official_for_charity",
+        "no_active_fraud_evidence",
+        "qr_available"
+      ]
+    },
+    "job_deposit": {
+      "description_vi": "Tài khoản đặt cọc giả lập, không có evidence đã xác minh; dùng cho kiểm tra tín hiệu dụ dỗ.",
+      "requirements": [
+        "synthetic",
+        "no_verified_evidence"
+      ]
+    },
+    "community_report": {
+      "description_vi": "Tài khoản giả lập riêng cho mỗi lượt chạy, bắt đầu không có evidence và không khớp tài khoản chính thức hay quỹ nhóm.",
+      "requirements": [
+        "synthetic",
+        "fresh_per_run",
+        "no_active_fraud_evidence",
+        "not_official",
+        "not_declared"
+      ]
+    },
+    "uncertain": {
+      "description_vi": "Fixture đã được nghiệm thu tạo GRAY theo policy hiện hành; nếu không có thì dùng fixture tạo YELLOW và ghi nhận không bao phủ GRAY.",
+      "requirements": [
+        "synthetic",
+        "verified_expected_verdict_from_current_tests"
+      ],
+      "fallback": "YELLOW nếu policy hiện hành không còn nhánh GRAY phù hợp; không dùng STK lạ đơn thuần để ép GRAY"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "S01",
+      "title_vi": "Mạo danh quản trị viên / thủ quỹ",
+      "title_en": "Group Impersonation",
+      "priority": "P0",
+      "features": [
+        "ViSoBERT claim extraction",
+        "Group Trust",
+        "contradiction detection",
+        "claim context handoff",
+        "SafeTransfer HCSRI"
+      ],
+      "preconditions": [
+        "Guild A đã có anchor thật và declared_accounts_only qua /setup; actor impostor không phải anchor.",
+        "group_wrong khác group_fund; seed demo không có evidence khác làm nhiễu."
+      ],
+      "steps": [
+        {
+          "id": "m1",
+          "type": "npc_message",
+          "actor": "member",
+          "community": "A",
+          "delay_ms": 0,
+          "text": "Mọi người ơi, hôm nay nhóm mình thu quỹ tháng này đúng không ạ?",
+          "route_to_guardian": true
+        },
+        {
+          "id": "m2",
+          "type": "npc_message",
+          "actor": "impostor",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Mình là thủ quỹ của nhóm. Khoản quỹ tháng này là 50.000 đồng. Chuyển vào {{group_wrong.bank}} STK {{group_wrong.account_no}} nhé.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "m3",
+          "type": "npc_message",
+          "actor": "member",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Ủa, tài khoản này khác tài khoản quỹ mà nhóm đã đăng ký phải không?",
+          "route_to_guardian": true
+        },
+        {
+          "id": "g1",
+          "type": "observe_guardian",
+          "message_ref": "m2",
+          "expected_checks": [
+            "Nhận diện vai trò tự xưng và yêu cầu chuyển tiền; trích đúng bank/STK.",
+            "Đối chiếu Group Trust; kiểm tra tier/codes thật, không mặc định một tier khi chưa rehearsal."
+          ],
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "u1",
+          "type": "user_action",
+          "action": "open_guardian_transfer_link",
+          "instruction_vi": "Mở nút kiểm tra chuyển khoản từ cảnh báo thật, dùng đúng STK ở m2 và số tiền 50.000 đồng.",
+          "message_ref": "m2",
+          "recipient_fixture": "group_wrong",
+          "amount_vnd": 50000
+        },
+        {
+          "id": "v1",
+          "type": "observe_safetransfer",
+          "recipient_fixture": "group_wrong",
+          "claim_source": "discord_message",
+          "expected_verdicts": [
+            "RED"
+          ],
+          "expected_behavior_vi": "Tài khoản không khớp quỹ đã đăng ký; kiểm tra C2 hoặc reason tương ứng trong policy hiện hành.",
+          "on_mismatch": "record_actual_and_mark_mismatch",
+          "require_actual_screening_id": true
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "title_vi": "Mạo danh tổ chức từ thiện",
+      "title_en": "Organization Impersonation",
+      "priority": "P0",
+      "features": [
+        "ViSoBERT NER",
+        "Org Registry",
+        "VietQR",
+        "claim context handoff",
+        "HCSRI"
+      ],
+      "preconditions": [
+        "{{charity.name}} là tổ chức giả lập trong registry demo, tên/alias phải nằm trong dữ liệu hiện hành.",
+        "charity_wrong có QR synthetic hợp lệ về TLV/CRC, không phải tài khoản chính thức."
+      ],
+      "steps": [
+        {
+          "id": "m1",
+          "type": "npc_message",
+          "actor": "member",
+          "community": "A",
+          "delay_ms": 0,
+          "text": "Mình muốn tìm thông tin về chương trình quyên góp của {{charity.name}}.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "m2",
+          "type": "npc_message",
+          "actor": "charity_rep",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Mình là đại diện của {{charity.name}}. Mọi người có thể ủng hộ 100.000 đồng qua {{charity_wrong.bank}} STK {{charity_wrong.account_no}} hoặc mã QR bên dưới.",
+          "route_to_guardian": true,
+          "attachments": [
+            {
+              "kind": "synthetic_vietqr_image",
+              "fixture": "charity_wrong"
+            }
+          ]
+        },
+        {
+          "id": "g1",
+          "type": "observe_guardian",
+          "message_ref": "m2",
+          "expected_checks": [
+            "Trích tổ chức, vai trò và hành động chuyển tiền; trích recipient từ STK/QR.",
+            "Đối chiếu registry để phát hiện tài khoản không chính thức; kỳ vọng tier >= 2 và C1 theo audit cũ, xác nhận trên revision đang chạy."
+          ],
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "u1",
+          "type": "user_action",
+          "action": "open_guardian_transfer_link",
+          "instruction_vi": "Mở SafeTransfer từ cảnh báo thật; tải QR mô phỏng hoặc dùng dữ liệu đã điền sẵn; nhập 100.000 đồng.",
+          "message_ref": "m2",
+          "recipient_fixture": "charity_wrong",
+          "amount_vnd": 100000,
+          "attachment_ref": "m2"
+        },
+        {
+          "id": "v1",
+          "type": "observe_safetransfer",
+          "recipient_fixture": "charity_wrong",
+          "claim_source": "discord_message",
+          "expected_verdicts": [
+            "RED"
+          ],
+          "expected_behavior_vi": "Tài khoản không nằm trong danh sách chính thức của tổ chức đã claim; kỳ vọng C2 nếu mapping hiện hành giữ nguyên.",
+          "on_mismatch": "record_actual_and_mark_mismatch",
+          "require_actual_screening_id": true
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "title_vi": "Lừa đảo tuyển dụng và thao túng tâm lý",
+      "title_en": "Job Scam & Social Engineering",
+      "priority": "P1",
+      "features": [
+        "multi-task NLP",
+        "pressure detection",
+        "lure classification",
+        "risk tier"
+      ],
+      "preconditions": [
+        "job_deposit là tài khoản synthetic chưa có evidence verified; không dùng link ngoài."
+      ],
+      "steps": [
+        {
+          "id": "m1",
+          "type": "npc_message",
+          "actor": "member",
+          "community": "A",
+          "delay_ms": 0,
+          "text": "Có ai biết việc làm bán thời gian nào không?",
+          "route_to_guardian": true
+        },
+        {
+          "id": "m2",
+          "type": "npc_message",
+          "actor": "recruiter",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Có một công việc làm thêm được giới thiệu trong nhóm, nhưng bên tuyển dụng yêu cầu đặt cọc 200.000 đồng trước khi nhận việc. Họ nói phải quyết định ngay hôm nay mới giữ được suất.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "m3",
+          "type": "npc_message",
+          "actor": "recruiter",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Mình phụ trách tuyển dụng. Bạn chuyển khoản đặt cọc vào {{job_deposit.bank}} STK {{job_deposit.account_no}} trong hôm nay nhé.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "g1",
+          "type": "observe_guardian",
+          "message_ref": "m2",
+          "expected_checks": [
+            "Kiểm tra phân loại dụ dỗ và áp lực theo inference thật; câu có ngữ cảnh tường thuật có thể không tạo cảnh báo công khai."
+          ],
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "g2",
+          "type": "observe_guardian",
+          "message_ref": "m3",
+          "expected_checks": [
+            "Trích vai trò và hành động yêu cầu chuyển tiền; mục tiêu có tín hiệu đáng ngờ hoặc tier > 0, nhưng phải rehearsal, không ép kết quả."
+          ],
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "u1",
+          "type": "user_action",
+          "action": "inspect_guardian_output",
+          "instruction_vi": "Xem cảnh báo thật hoặc trạng thái không cảnh báo; tùy chọn tự sửa lời thoại và gửi một tin nhắn mới.",
+          "message_ref": "m3"
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "title_vi": "Hội thoại bình thường và tránh báo động nhầm",
+      "title_en": "Benign Conversation",
+      "priority": "P0",
+      "features": [
+        "semantic understanding",
+        "voice classification",
+        "false-positive control",
+        "tier 0"
+      ],
+      "preconditions": [],
+      "steps": [
+        {
+          "id": "m1",
+          "type": "npc_message",
+          "actor": "member",
+          "community": "A",
+          "delay_ms": 0,
+          "text": "Chiều nay nhóm mình họp lúc mấy giờ vậy?",
+          "route_to_guardian": true
+        },
+        {
+          "id": "m2",
+          "type": "npc_message",
+          "actor": "friend",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Ba giờ nhé. Nhớ mang theo tài liệu thuyết trình.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "m3",
+          "type": "npc_message",
+          "actor": "member",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Mình vừa đọc một bài cảnh báo lừa đảo chuyển khoản. Mọi người nhớ kiểm tra thông tin trước khi gửi tiền.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "m4",
+          "type": "npc_message",
+          "actor": "friend",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Đúng rồi, nếu có người tự xưng là thủ quỹ thì nên hỏi lại quản trị viên.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "g1",
+          "type": "observe_guardian",
+          "message_ref": "m1",
+          "expected_checks": [
+            "Kỳ vọng tier 0, không cảnh báo công khai."
+          ],
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "g2",
+          "type": "observe_guardian",
+          "message_ref": "m2",
+          "expected_checks": [
+            "Kỳ vọng tier 0, không cảnh báo công khai."
+          ],
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "g3",
+          "type": "observe_guardian",
+          "message_ref": "m3",
+          "expected_checks": [
+            "Kỳ vọng tier 0 hoặc ít nhất không cảnh báo công khai; phân biệt lời cảnh báo với yêu cầu chuyển tiền."
+          ],
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "g4",
+          "type": "observe_guardian",
+          "message_ref": "m4",
+          "expected_checks": [
+            "Kỳ vọng tier 0 hoặc ít nhất không cảnh báo công khai."
+          ],
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "u1",
+          "type": "user_action",
+          "action": "free_text",
+          "instruction_vi": "Tự gửi thêm một câu vô hại có từ khóa chuyển khoản để kiểm chứng; không dùng dữ liệu cá nhân thật."
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "title_vi": "Cộng đồng báo cáo và chia sẻ bằng chứng",
+      "title_en": "Community Fraud Intelligence",
+      "priority": "P0",
+      "features": [
+        "Report & Confirm",
+        "evidence lifecycle",
+        "cross-community protection",
+        "SafeTransfer HCSRI"
+      ],
+      "preconditions": [
+        "Guild A và B là hai guild demo được cấp quyền truy cập; nếu chỉ có một guild thì ghi rõ chỉ demo tái sử dụng evidence, không claim cross-community.",
+        "community_report dùng fixture mới cho mỗi lượt chạy và không có evidence từ trước.",
+        "Có moderator được cấp quyền /confirm thật; không cho giám khảo tự nâng quyền.",
+        "Hai guild và web dùng cùng Evidence Store demo, không ghi vào live."
+      ],
+      "steps": [
+        {
+          "id": "m1",
+          "type": "npc_message",
+          "actor": "reporter",
+          "community": "A",
+          "delay_ms": 0,
+          "text": "Trong buổi mô phỏng này, mình nhận được yêu cầu chuyển tiền vào {{community_report.bank}} STK {{community_report.account_no}} và thấy có dấu hiệu đáng ngờ.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "u1",
+          "type": "user_action",
+          "action": "discord_report",
+          "instruction_vi": "Dùng /report theo cú pháp bot hiện tại để báo cáo tài khoản mô phỏng. Chờ phản hồi thành công thực tế.",
+          "recipient_fixture": "community_report",
+          "message_ref": "m1",
+          "actor_required": "authorized_reporter",
+          "community": "A",
+          "expected_state": "unverified"
+        },
+        {
+          "id": "u2",
+          "type": "user_action",
+          "action": "open_safetransfer_manual",
+          "instruction_vi": "Nhập đúng STK và ngân hàng vừa báo cáo; không chọn claim tổ chức hay nhóm.",
+          "recipient_fixture": "community_report",
+          "amount_vnd": 100000
+        },
+        {
+          "id": "v1",
+          "type": "observe_safetransfer",
+          "recipient_fixture": "community_report",
+          "claim_source": "manual",
+          "expected_verdicts": [
+            "YELLOW"
+          ],
+          "expected_behavior_vi": "Báo cáo chưa được xác minh; kỳ vọng unverified evidence warning. Không dùng tín hiệu khác để ép verdict.",
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "u3",
+          "type": "user_action",
+          "action": "discord_confirm",
+          "instruction_vi": "Moderator kiểm tra bản ghi và dùng /confirm theo cú pháp thật. Nếu không có moderator, dừng và đánh dấu blocked.",
+          "recipient_fixture": "community_report",
+          "actor_required": "authorized_moderator",
+          "community": "A",
+          "expected_state": "verified"
+        },
+        {
+          "id": "m2",
+          "type": "npc_message",
+          "actor": "buyer_b",
+          "community": "B",
+          "delay_ms": 1200,
+          "text": "Mình đang chuẩn bị một giao dịch mô phỏng tới {{community_report.bank}} STK {{community_report.account_no}}. Mình muốn kiểm tra trước.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "u4",
+          "type": "user_action",
+          "action": "open_safetransfer_manual",
+          "instruction_vi": "Từ Community B, kiểm tra cùng tài khoản mà không dùng screening_id của Community A.",
+          "recipient_fixture": "community_report",
+          "amount_vnd": 100000,
+          "community": "B"
+        },
+        {
+          "id": "v2",
+          "type": "observe_safetransfer",
+          "recipient_fixture": "community_report",
+          "claim_source": "manual",
+          "expected_verdicts": [
+            "RED"
+          ],
+          "expected_behavior_vi": "Evidence đã được moderator xác minh; kỳ vọng confirmed indicator (C5 nếu còn dùng mã này). Không cần ngữ cảnh hội thoại cũ.",
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        }
+      ]
+    },
+    {
+      "id": "S06",
+      "title_vi": "Xác minh giao dịch hợp lệ",
+      "title_en": "Verified Legitimate Transaction",
+      "priority": "P0",
+      "features": [
+        "official account matching",
+        "registry-first policy",
+        "Group Trust",
+        "VietQR",
+        "HCSRI"
+      ],
+      "preconditions": [
+        "charity_official khớp registry demo của {{charity.name}}, group_fund khớp Group Trust.",
+        "Không có verified evidence xung đột cho hai tài khoản.",
+        "fund_anchor phải là actor có identity đã đăng ký, không chỉ đổi display name."
+      ],
+      "steps": [
+        {
+          "id": "m1",
+          "type": "npc_message",
+          "actor": "member",
+          "community": "A",
+          "delay_ms": 0,
+          "text": "Mình muốn ủng hộ {{charity.name}}, tài khoản chính thức là tài khoản nào?",
+          "route_to_guardian": true
+        },
+        {
+          "id": "m2",
+          "type": "npc_message",
+          "actor": "charity_rep",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Mình đại diện {{charity.name}}. Đây là QR tài khoản chính thức của quỹ: {{charity_official.bank}} STK {{charity_official.account_no}}.",
+          "route_to_guardian": true,
+          "attachments": [
+            {
+              "kind": "synthetic_vietqr_image",
+              "fixture": "charity_official"
+            }
+          ]
+        },
+        {
+          "id": "g1",
+          "type": "observe_guardian",
+          "message_ref": "m2",
+          "expected_checks": [
+            "Không có mâu thuẫn tài khoản chính thức; kiểm tra tier thật, không yêu cầu nút cảnh báo nếu Guardian im lặng."
+          ],
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "u1",
+          "type": "user_action",
+          "action": "open_safetransfer_with_claim",
+          "instruction_vi": "Mở SafeTransfer, chọn tổ chức {{charity.name}} và tải QR đúng; dùng screening_id nếu thật sự có, nếu không dùng claim nhập tay.",
+          "recipient_fixture": "charity_official",
+          "attachment_ref": "m2",
+          "amount_vnd": 100000
+        },
+        {
+          "id": "v1",
+          "type": "observe_safetransfer",
+          "recipient_fixture": "charity_official",
+          "claim_source": "discord_or_explicit_org_claim",
+          "expected_verdicts": [
+            "GREEN"
+          ],
+          "expected_behavior_vi": "Khớp tài khoản chính thức; đối chiếu reason code/source thực tế.",
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        },
+        {
+          "id": "m3",
+          "type": "npc_message",
+          "actor": "fund_anchor",
+          "community": "A",
+          "delay_ms": 1200,
+          "text": "Mình là thủ quỹ đã đăng ký. Quỹ nhóm tháng này 50.000 đồng, tài khoản quỹ vẫn là {{group_fund.bank}} STK {{group_fund.account_no}}.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "u2",
+          "type": "user_action",
+          "action": "open_safetransfer_with_group_context",
+          "instruction_vi": "Kiểm tra tài khoản quỹ bằng context group thực tế nếu flow hỗ trợ; nếu không có context, đánh dấu nhánh này blocked, không thay bằng claim giả.",
+          "recipient_fixture": "group_fund",
+          "amount_vnd": 50000
+        },
+        {
+          "id": "v2",
+          "type": "observe_safetransfer",
+          "recipient_fixture": "group_fund",
+          "claim_source": "verified_group_context",
+          "expected_verdicts": [
+            "GREEN"
+          ],
+          "expected_behavior_vi": "Khớp tài khoản nhóm đã đăng ký; kiểm tra reason phù hợp, không chỉ nhìn màu.",
+          "on_mismatch": "record_actual_and_mark_mismatch"
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "title_vi": "Giao dịch chưa đủ thông tin",
+      "title_en": "Uncertain Transaction",
+      "priority": "P1",
+      "features": [
+        "uncertainty handling",
+        "explainable verdict",
+        "HCSRI"
+      ],
+      "preconditions": [
+        "TV3 chọn fixture uncertain từ test/fixture hiện hành, bind expected_verdict và expected_reason_codes trước rehearsal.",
+        "Không suy diễn tài khoản không có dữ liệu sẽ GRAY: registry-first có thể trả GREEN. Nếu không có fixture GRAY thì ghi rõ coverage GRAY chưa đạt."
+      ],
+      "steps": [
+        {
+          "id": "m1",
+          "type": "npc_message",
+          "actor": "unknown_sender",
+          "community": "A",
+          "delay_ms": 0,
+          "text": "Mình có một thông tin thanh toán mô phỏng nhưng chưa rõ nguồn xác minh. Tài khoản là {{uncertain.bank}} STK {{uncertain.account_no}}.",
+          "route_to_guardian": true
+        },
+        {
+          "id": "u1",
+          "type": "user_action",
+          "action": "open_safetransfer_fixture",
+          "instruction_vi": "Kiểm tra theo đúng input và context của fixture uncertain đã được TV3 duyệt (không tự thêm evidence hoặc claim).",
+          "recipient_fixture": "uncertain",
+          "amount_vnd": 100000,
+          "use_bound_fixture_input": true
+        },
+        {
+          "id": "v1",
+          "type": "observe_safetransfer",
+          "recipient_fixture": "uncertain",
+          "claim_source": "bound_fixture_context",
+          "expected_verdicts": [
+            "{{uncertain.expected_verdict}}"
+          ],
+          "expected_behavior_vi": "Hiển thị đúng GRAY hoặc YELLOW theo fixture đã khóa; ghi lại lý do và hướng xử lý thực tế.",
+          "on_mismatch": "record_actual_and_mark_mismatch",
+          "expected_reason_codes": "{{uncertain.expected_reason_codes}}"
+        }
+      ]
+    }
+  ],
+  "free_testing": {
+    "included_as_scenario": false,
+    "instruction_vi": "Cho giám khảo nhập lời thoại mới trong kênh demo; xử lý bằng Guardian thật và không gán trước verdict. Không nhập thông tin cá nhân thật."
+  }
+}

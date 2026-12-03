@@ -47,6 +47,25 @@ The starter `.venv` in this checkout was created with Python 3.14 because Python
 installed on the development machine. CI and production should use Python 3.11; the project
 declares `requires-python >=3.11`.
 
+## NPC scenario simulator
+
+Off by default. When `SIMULATOR_ENABLED=true` the bot adds `/demo`, `/demo_next` and `/demo_stop`
+and screens messages from one allowlisted webhook in one guild and channel. Set `SIM_GUILD_A_ID`,
+`SIM_CHANNEL_A_ID` (both must also be in the `DISCORD_*_IDS` lists), `SIM_WEBHOOK_A_URL` (secret)
+and optionally `SIM_SESSION_TIMEOUT_SECONDS` (default 600). One session runs at a time.
+
+`/demo` uses the same pack and fixtures as `npc_runner` (`fraudwave_discord_scenarios_v1.json`,
+`demo_fixtures.json`; `999000` accounts only). QR images are in
+`src/fraudweave_tv2/simulator/assets/` and must be regenerated if those accounts change. Expected results are shown only for
+comparison. A public Web Check does not read synthetic data without a test session, so those
+checkpoints are reported as BLOCKED.
+
+## Listening to every channel
+
+`DISCORD_CHANNEL_IDS=*` screens and accepts commands in every channel and thread of the allowed
+guilds that the bot can view. The moderator channel is not screened. All message text in those
+channels is sent to Guardian, and the global limit of 60 screenings per minute is shared.
+
 ## Implemented behavior
 
 - Guild/channel allowlists, bot/self-message filtering, in-memory duplicate suppression, and
