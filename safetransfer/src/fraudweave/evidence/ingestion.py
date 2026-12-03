@@ -27,7 +27,6 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from urllib.parse import urlsplit
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -43,8 +42,9 @@ from fraudweave.common.contracts import (
     RecipientInput,
 )
 from fraudweave.common.normalize import InvalidRecipientError, normalize_account_number
+from fraudweave.common.urls import is_acceptable_public_url
 from fraudweave.common.vietqr.parse import vietqr_account_number
-from fraudweave.evidence.lifecycle import expires_at
+from fraudweave.evidence.lifecycle import HISTORY_WINDOW, expires_at
 from fraudweave.safetransfer.service import (
     Clock,
     normalize_recipient,
@@ -70,38 +70,17 @@ def status_for(source: EvidenceSource) -> EvidenceStatus:
     return "unverified"  # user_report
 
 
-_MAX_SOURCE_URL = 2048
-
-
 def _check_source_url(source: EvidenceSource, source_url: str | None) -> None:
     """Accept a plain http(s) link or reject it; messages are fixed so the URL is never echoed.
 
-    Rejected: credentials, query string, fragment, whitespace/control characters, a missing
-    host. Those are the parts that most often carry tokens or personal data. The path is kept
-    because it is the provenance of the evidence. LIMITATION: a path can still hold an
-    identifier (for example a profile id), and URL parsing cannot find every kind of personal
-    data, so callers must still send public warning pages only.
+    The rules live in `common.urls.is_acceptable_public_url`.
     """
     if source_url is None:
         if source == "public_warning":
             raise ApiError(400, ErrorCode.BAD_REQUEST, "source_url is required for public_warning")
         return
-    invalid = ApiError(400, ErrorCode.BAD_REQUEST, "source_url is not an acceptable public link")
-    # printable ASCII only: no control, format (RTL override, zero-width) or look-alike
-    # characters that would make the shown link differ from the real one
-    if len(source_url) > _MAX_SOURCE_URL or not all(33 <= ord(c) < 127 for c in source_url):
-        raise invalid
-    try:
-        parts = urlsplit(source_url)
-        host, _port = parts.hostname, parts.port  # `port` raises ValueError when not a number
-    except ValueError:
-        raise invalid from None
-    if parts.scheme not in ("http", "https") or not host:
-        raise invalid
-    # a query or fragment always shows up as "?" or "#", even when empty, so checking the raw text
-    # is enough and cannot be bypassed by how urlsplit reads it
-    if {"@", "\\", "%"} & set(parts.netloc) or "?" in source_url or "#" in source_url:
-        raise invalid
+    if not is_acceptable_public_url(source_url):
+        raise ApiError(400, ErrorCode.BAD_REQUEST, "source_url is not an acceptable public link")
 
 
 def _check_synthetic_account(recipient: RecipientInput) -> None:
@@ -134,6 +113,30 @@ def _recipient_is_synthetic(recipient: RecipientInput) -> bool:
     else:
         account = normalize_account_number(recipient.account_no or "")
     return account.startswith(SYNTHETIC_ACCOUNT_PREFIX)
+
+
+def _is_official_warning(row: Evidence) -> bool:
+    """A verified `public_warning` row, i.e. an imported authority warning (T-43, D-123)."""
+    return row.source == "public_warning" and row.status == "verified"
+
+
+def _official_warning_is_protected(
+    row: Evidence, request: EvidenceCreateRequest, now: datetime
+) -> bool:
+    """True when a report must only touch reporters and last_seen on an official warning row.
+
+    R1: while the warning is active, no API report changes it (also not `mod_confirmed`).
+    R2: after it expired but inside the history window, a `user_report` must not revive it, or
+    the history (policy rule 3b) would be replaced by a 30-day unverified row.
+    Past the window a `user_report` revives as before (R2'); a `mod_confirmed` report on an
+    expired row revives as before too (R3) and becomes a moderator period, never a new warning.
+    """
+    if row.expires_at > now:
+        return True
+    if request.source != "user_report":
+        return False
+    history_end = max(row.expires_at, row.verified_history_until or row.expires_at)
+    return now < history_end + HISTORY_WINDOW
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,6 +317,11 @@ class EvidenceIngestionService:
             raise ApiError(
                 400, ErrorCode.BAD_REQUEST, "Simulation evidence cannot merge with other rows"
             )
+        if _is_official_warning(row) and _official_warning_is_protected(row, request, now):
+            # D-123 R1/R2: the authority's warning is never replaced, extended or downgraded by an
+            # API report. Only the reporter list and last_seen move.
+            EvidenceIngestionService._touch(session, row, request, now)
+            return
         if row.expires_at <= now and row.status != "simulation":
             # An expired row is invisible to lookups, so a fresh report must start it again.
             # A verified period that ends here must stay visible as history (D-110): without
@@ -361,6 +369,20 @@ class EvidenceIngestionService:
         as_trusted = row.status == "simulation" or _RANK[status] >= _RANK[row.status]
         if row.source_url is None and request.source_url is not None and as_trusted:
             row.source_url = request.source_url
+        session.flush()
+
+    @staticmethod
+    def _touch(
+        session: Session, row: Evidence, request: EvidenceCreateRequest, now: datetime
+    ) -> None:
+        if request.reporter_hash is not None and (
+            session.get(EvidenceReporter, (row.evidence_id, request.reporter_hash)) is None
+        ):
+            session.add(
+                EvidenceReporter(evidence_id=row.evidence_id, reporter_hash=request.reporter_hash)
+            )
+            row.distinct_reporters += 1
+        row.last_seen = max(row.last_seen, now)
         session.flush()
 
     @staticmethod

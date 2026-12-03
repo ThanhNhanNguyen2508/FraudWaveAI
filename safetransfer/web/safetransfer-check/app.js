@@ -370,6 +370,9 @@
         const labels = payload.evidence_source_labels_vi || {};
         parts.push(el("ul", { class: "evidence-list" }, ...records.map((record) => evidenceItem(record, labels))));
       }
+      if (payload.public_warning_note_vi) {
+        parts.push(el("p", { class: "public-warning-note" }, payload.public_warning_note_vi));
+      }
       card.append(section("Báo cáo về tài khoản này", ...parts));
     }
     showResult(card);

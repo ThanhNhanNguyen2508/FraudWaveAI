@@ -120,6 +120,10 @@ GREEN_DISCLAIMER_VI = (
     "Kết quả không đảm bảo giao dịch an toàn tuyệt đối. "
     "Vui lòng kiểm tra người nhận trước khi chuyển tiền."
 )
+# Shown on the web page next to any public-warning evidence (T-43, D-122 Q6).
+PUBLIC_WARNING_DISCLAIMER_VI = (
+    "Cảnh báo công khai của cơ quan chức năng không phải là kết luận pháp lý về chủ tài khoản."
+)
 # Where an evidence record came from, in words the page can show next to its date (T-42).
 EVIDENCE_SOURCE_LABELS_VI = MappingProxyType(
     {

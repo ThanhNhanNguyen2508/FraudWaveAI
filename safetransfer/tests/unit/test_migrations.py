@@ -394,3 +394,74 @@ def test_every_check_constraint_in_the_models_exists_in_the_database(engine: Eng
 
     assert expected  # the models do declare CHECK constraints
     assert expected == actual
+
+
+# --- 0003: provenance columns (T-43) -----------------------------------------------------------
+
+PROVENANCE_COLUMNS = {
+    "dataset_id",
+    "dataset_record_id",
+    "dataset_source_url",
+    "authority",
+    "published_on",
+}
+
+
+def _evidence_columns(engine: Engine) -> set[str]:
+    return {column["name"] for column in inspect(engine).get_columns("evidence")}
+
+
+def test_provenance_columns_are_added_and_old_rows_keep_their_data(
+    db_url: str, alembic_config: Config
+) -> None:
+    command.upgrade(alembic_config, "0002")
+    engine = create_engine(db_url)
+    assert not PROVENANCE_COLUMNS & _evidence_columns(engine)
+    _insert_evidence(engine, source="mod_confirmed", status="verified")
+
+    command.upgrade(alembic_config, "head")
+
+    with engine.connect() as connection:
+        row = connection.execute(
+            text(
+                "SELECT source, status, dataset_id, dataset_record_id, authority, published_on "
+                "FROM evidence"
+            )
+        ).one()
+    assert _evidence_columns(engine) >= PROVENANCE_COLUMNS
+    assert (row.source, row.status) == ("mod_confirmed", "verified")
+    assert (row.dataset_id, row.dataset_record_id, row.authority, row.published_on) == (
+        None,
+        None,
+        None,
+        None,
+    )
+    engine.dispose()
+
+
+def test_provenance_downgrade_drops_the_columns_and_keeps_the_rows(
+    engine: Engine, alembic_config: Config
+) -> None:
+    _insert_evidence(engine, source="mod_confirmed", status="verified")
+
+    command.downgrade(alembic_config, "0002")
+
+    assert not PROVENANCE_COLUMNS & _evidence_columns(engine)
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT count(*) FROM evidence")).scalar() == 1
+
+
+def test_dataset_id_and_record_id_go_together(engine: Engine) -> None:
+    link = "https://example.invalid/n"
+    _insert_evidence(engine, dataset_id="ds-1", dataset_record_id="R-1", dataset_source_url=link)
+    _insert_evidence(engine, indicator_key="rk_" + "1" * 32)  # all null is fine
+    with pytest.raises(IntegrityError):
+        _insert_evidence(engine, indicator_key="rk_" + "2" * 32, dataset_id="ds-1")
+    with pytest.raises(IntegrityError):
+        _insert_evidence(engine, indicator_key="rk_" + "3" * 32, dataset_record_id="R-1")
+    with pytest.raises(IntegrityError):  # the link is part of the group too
+        _insert_evidence(
+            engine, indicator_key="rk_" + "4" * 32, dataset_id="ds-1", dataset_record_id="R-2"
+        )
+    with pytest.raises(IntegrityError):
+        _insert_evidence(engine, indicator_key="rk_" + "5" * 32, dataset_source_url=link)

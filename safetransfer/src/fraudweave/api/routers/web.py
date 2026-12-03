@@ -58,6 +58,7 @@ from fraudweave.common.reasons import (
     EVIDENCE_SOURCE_LABELS_VI,
     GREEN_DISCLAIMER_VI,
     NO_KNOWN_RISK_LABEL_VI,
+    PUBLIC_WARNING_DISCLAIMER_VI,
     REGISTRY_OFFICIAL_LABEL_VI,
     VERDICT_LABELS_VI,
     reason_messages_vi,
@@ -307,6 +308,11 @@ def post_check(
             for source in dict.fromkeys(record.source for record in result.evidence)
             if source in EVIDENCE_SOURCE_LABELS_VI
         },
+        public_warning_note_vi=(
+            PUBLIC_WARNING_DISCLAIMER_VI
+            if any(record.source == "public_warning" for record in result.evidence)
+            else None
+        ),
     )
 
 

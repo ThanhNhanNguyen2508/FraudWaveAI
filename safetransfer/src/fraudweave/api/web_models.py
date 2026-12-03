@@ -62,6 +62,8 @@ class WebCheckResponse(ResponseModel):
     holder_name: str | None = Field(default=None, repr=False)
     disclaimer_vi: str | None = None  # shown with every green
     evidence_source_labels_vi: dict[str, str] = Field(default_factory=dict)
+    # Set when any shown evidence record is a public warning (T-43); this page only, never /v1.
+    public_warning_note_vi: str | None = None
 
 
 class WebBank(ResponseModel):

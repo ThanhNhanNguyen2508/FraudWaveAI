@@ -185,9 +185,10 @@ def _resolve_inside(root: Path, relative: str) -> Path:
     return path
 
 
-def _verify_checksums(root: Path, manifest: Manifest) -> None:
+def verify_checksums(root: Path, files_sha256: Mapping[str, str]) -> None:
+    """Check every listed file's SHA-256 and refuse any file the manifest does not list."""
     mismatched = []
-    for relative, expected in sorted(manifest.files_sha256.items()):
+    for relative, expected in sorted(files_sha256.items()):
         path = _resolve_inside(root, relative)
         if not path.is_file():
             raise DatasetError(f"file listed in manifest is missing: {relative}")
@@ -195,7 +196,7 @@ def _verify_checksums(root: Path, manifest: Manifest) -> None:
             mismatched.append(relative)
     if mismatched:
         raise DatasetError(f"SHA-256 mismatch: {', '.join(mismatched)}")
-    listed = set(manifest.files_sha256) | {MANIFEST_FILE}
+    listed = set(files_sha256) | {MANIFEST_FILE}
     unlisted = sorted(
         p.relative_to(root).as_posix()
         for p in root.rglob("*")
@@ -233,7 +234,7 @@ def load_handoff(root: Path) -> Handoff:
     if not root.is_dir():
         raise DatasetError("staging directory does not exist")
     manifest: Manifest = parse_model(Manifest, read_json(root, MANIFEST_FILE), MANIFEST_FILE)
-    _verify_checksums(root, manifest)
+    verify_checksums(root, manifest.files_sha256)
     for required in (
         ORGS_FILE,
         RECORDS_FILE,

@@ -5,7 +5,8 @@ The checks against real data (golden G2 green, R3 red) are in tests/golden/test_
 """
 
 import logging
-from datetime import date
+from datetime import UTC, date, datetime
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,6 +16,8 @@ from fraudweave.api.main import create_app
 from fraudweave.api.web_guard import WEB_REQUEST_HEADER, WEB_REQUEST_HEADER_VALUE
 from fraudweave.common.contracts import (
     ClaimUsed,
+    EvidenceRecord,
+    Indicator,
     NameInquiry,
     NormalizedRecipient,
     OfficialAlternative,
@@ -22,6 +25,7 @@ from fraudweave.common.contracts import (
     RegistryOrgsResponse,
     TransferRiskResponse,
 )
+from fraudweave.common.reasons import PUBLIC_WARNING_DISCLAIMER_VI
 from fraudweave.common.vietqr.decode_image import decode_qr_image
 from fraudweave.common.vietqr.encode import encode_vietqr
 from fraudweave.config import Settings, WebSettings
@@ -368,6 +372,57 @@ def test_the_answer_carries_labels_and_reasons_from_reasons_py() -> None:
     assert "Gọi kiểm tra" in body["action_label_vi"]
     assert "không có nghĩa là an toàn" in body["reason_messages_vi"]["no_data"]
     assert body["result"]["verdict"] == "grey"
+
+
+def _evidence(source: str) -> EvidenceRecord:
+    now = datetime(2026, 12, 1, tzinfo=UTC)
+    return EvidenceRecord(
+        evidence_id=uuid4(),
+        indicator=Indicator(type="account", key="rk_" + "0" * 32, display="*********0001"),
+        scam_type="other",
+        source=source,  # type: ignore[arg-type]
+        status="verified",
+        source_url="https://example.invalid/notice" if source == "public_warning" else None,
+        distinct_reporters=0,
+        first_seen=now,
+        last_seen=now,
+        expires_at=now,
+    )
+
+
+def test_a_public_warning_record_carries_the_non_legal_note() -> None:
+    service = StubService(
+        _response(
+            "red",
+            "cancel",
+            reason_codes=["confirmed_indicator"],
+            evidence=[_evidence("public_warning")],
+        )
+    )
+
+    body = _client("live", service=service).post("/web/api/check", json=CHECK_BODY).json()
+
+    assert body["public_warning_note_vi"] == PUBLIC_WARNING_DISCLAIMER_VI
+    assert "không phải là kết luận pháp lý" in body["public_warning_note_vi"]
+
+
+def test_no_public_warning_record_means_no_note() -> None:
+    service = StubService(
+        _response(
+            "red",
+            "cancel",
+            reason_codes=["confirmed_indicator"],
+            evidence=[_evidence("mod_confirmed")],
+        )
+    )
+
+    body = _client("live", service=service).post("/web/api/check", json=CHECK_BODY).json()
+
+    assert body["public_warning_note_vi"] is None
+    assert (
+        _client("live").post("/web/api/check", json=CHECK_BODY).json()["public_warning_note_vi"]
+        is None
+    )
 
 
 def test_green_never_says_an_toan() -> None:

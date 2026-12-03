@@ -1,6 +1,8 @@
 """Shared test fixtures. Keys here are fake and must never be reused outside tests."""
 
+import hashlib
 import io
+import json
 import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -411,9 +413,6 @@ def _handoff_content(qr_png: Callable[[str], bytes], prefix: str = "999000") -> 
 
 def write_handoff(root: Path, content: dict[str, object]) -> Path:
     """Write handoff files plus a manifest that matches them."""
-    import hashlib
-    import json
-
     root.mkdir(parents=True, exist_ok=True)
     files: dict[str, bytes] = {
         name: json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8")
@@ -461,3 +460,69 @@ def synthetic_handoff(tmp_path: Path, handoff_content) -> Path:
 @pytest.fixture
 def handoff_writer() -> Callable[[Path, dict[str, object]], Path]:
     return write_handoff
+
+
+# --- public-warning staging (T-43) -----------------------------------------------------------
+
+WARNING_VERSION = "warnings-synthetic-test"
+WARNING_APPROVED_AT = "2026-12-01"
+
+
+def warning_record(record_id: str, account: str, **overrides: object) -> dict[str, object]:
+    """One synthetic record in the warning staging format (accounts in the 999100 range)."""
+    record: dict[str, object] = {
+        "record_id": record_id,
+        "group": "F01",
+        "bank_label": "Vietcombank",
+        "bank_bin": "970436",
+        "account_number": account,
+        "published_on": "2026-11-01",
+        "authority": "Synthetic Authority",
+        "publisher": None,
+        "official_notice": None,
+        "scam_category_candidate": "investment_fraud",
+        "source_urls": [f"https://example.invalid/notice/{record_id}"],
+        "import_target": "evidence",
+        "approval_status": "pending",
+        "bank_resolved": True,
+        "bank_resolution": "exact",
+        "account_valid": True,
+    }
+    record.update(overrides)
+    return record
+
+
+def write_warning_staging(
+    root: Path, records: list[dict[str, object]], *, version: str = WARNING_VERSION
+) -> Path:
+    """Write warning_records.json, the files that are only hashed, and a matching manifest."""
+    root.mkdir(parents=True, exist_ok=True)
+    files = {
+        "warning_records.json": json.dumps(records, indent=1).encode("utf-8"),
+        "source_manifest.json": b"{}",
+        "validation_report.json": b"{}",
+        "original_section6.md": b"synthetic\n",
+        "README.md": b"synthetic\n",
+    }
+    for name, data in files.items():
+        (root / name).write_bytes(data)
+    manifest = {
+        "dataset_version": version,
+        "status": "candidate_not_approved",
+        "extracted_on": "2026-12-01",
+        "source": {"note": "synthetic"},
+        "record_count": len(records),
+        "unique_pairs": len(records),
+        "files_sha256": {n: hashlib.sha256(d).hexdigest() for n, d in sorted(files.items())},
+    }
+    (root / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    return root
+
+
+def warning_approval(*record_ids: str, version: str = WARNING_VERSION) -> dict[str, object]:
+    return {
+        "dataset_version": version,
+        "approved_by": "TV3",
+        "approved_at": WARNING_APPROVED_AT,
+        "records": [{"record_id": i} for i in record_ids],
+    }

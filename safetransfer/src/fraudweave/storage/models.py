@@ -185,9 +185,20 @@ class Evidence(Base):
     # Set when a verified row that expired is restarted by a weaker report: the verified period
     # then ended here, and it still counts as history for 730 days (T-41, D-110). Null otherwise.
     verified_history_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Provenance of rows imported from a public-warning dataset (T-43, D-122 Q2); null otherwise.
+    dataset_id: Mapped[str | None] = mapped_column(String(64))
+    dataset_record_id: Mapped[str | None] = mapped_column(String(64))
+    dataset_source_url: Mapped[str | None] = mapped_column(Text)
+    authority: Mapped[str | None] = mapped_column(Text)
+    published_on: Mapped[date | None] = mapped_column(Date)
 
     __table_args__ = (
         UniqueConstraint("indicator_key", "scam_type", name="uq_evidence_dedup"),
+        CheckConstraint(
+            "(dataset_id IS NULL) = (dataset_record_id IS NULL)"
+            " AND (dataset_id IS NULL) = (dataset_source_url IS NULL)",
+            name="dataset_provenance_pair",
+        ),
         CheckConstraint(_in("indicator_type", INDICATOR_TYPES), name="indicator_type_values"),
         CheckConstraint(_in("scam_type", SCAM_TYPES), name="scam_type_values"),
         CheckConstraint(_in("source", EVIDENCE_SOURCES), name="source_values"),

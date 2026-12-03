@@ -360,6 +360,11 @@ def test_green_shows_the_server_disclaimer_and_the_page_adds_no_safety_claim() -
     assert "an toàn" not in LOGIC.lower() and "an toàn" not in CSS.lower()
 
 
+def test_the_page_shows_the_public_warning_note_from_the_server() -> None:
+    assert "payload.public_warning_note_vi" in JS
+    assert "an toàn" not in JS[JS.index("public_warning_note_vi") :][:200].lower()
+
+
 def test_the_test_session_code_is_never_kept() -> None:
     body = JS[JS.index("async function onSessionSubmit") : JS.index("async function onSessionExit")]
 
