@@ -83,7 +83,7 @@ set -a; source /opt/FraudWaveAI/deploy/.env; set +a
 # Run Alembic migrations
 /opt/FraudWaveAI/.venv/bin/alembic upgrade head
 
-# (Only if APP_MODE=demo) Load synthetic demo data
+# (Only if APP_MODE=demo and starting from an empty DB) Load synthetic demo data
 /opt/FraudWaveAI/.venv/bin/python scripts/seed_db.py
 
 # Pre-download ViSoBERT Claim Frame V2 (~388 MB)
@@ -91,6 +91,21 @@ mkdir -p /opt/FraudWaveAI/models/visobert-v2 /opt/FraudWaveAI/.cache/huggingface
 cd /opt/FraudWaveAI/guardian
 /opt/FraudWaveAI/.venv/bin/python scripts/download_model.py
 ```
+
+### Option 4b: Replace Database Using `FraudWave_Full_Database.dump`
+If replacing the database with a provided PostgreSQL custom-format dump (`FraudWave_Full_Database.dump`, `pg_dump -Fc`):
+1. **CRITICAL**: `FW_HMAC_KEY` in `deploy/.env` **MUST** match the exact `FW_HMAC_KEY` that was used to generate the dump (otherwise `recipient_key` lookups will mismatch!).
+2. Stop the API, recreate the database, restore the dump, and ensure migrations are at head:
+   ```bash
+   sudo systemctl stop fraudweave-api || true
+   sudo -u postgres psql -c "DROP DATABASE IF EXISTS fraudweave;"
+   sudo -u postgres psql -c "CREATE DATABASE fraudweave OWNER fraudweave;"
+   sudo -u postgres pg_restore -d fraudweave --no-owner --role=fraudweave /path/to/FraudWave_Full_Database.dump
+   cd /opt/FraudWaveAI/safetransfer
+   set -a; source /opt/FraudWaveAI/deploy/.env; set +a
+   /opt/FraudWaveAI/.venv/bin/alembic upgrade head
+   sudo systemctl start fraudweave-api
+   ```
 
 ---
 
