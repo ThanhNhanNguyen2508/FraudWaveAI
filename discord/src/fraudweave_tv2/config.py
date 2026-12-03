@@ -24,6 +24,7 @@ class Settings:
     safe_transfer_web_url: str | None
     delete_tier3_messages: bool = False
     safe_transfer_mode: Literal["live", "demo"] = "live"
+    demo_webhook_ids: frozenset[int] = frozenset()
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -47,6 +48,11 @@ class Settings:
         mode = os.environ.get("SAFE_TRANSFER_MODE", "live").strip()
         if mode not in {"live", "demo"}:
             raise SettingsError("SAFE_TRANSFER_MODE must be live or demo")
+        demo_webhook_ids = _parse_ids("DISCORD_DEMO_WEBHOOK_IDS", required=False)
+        if demo_webhook_ids and mode != "demo":
+            raise SettingsError(
+                "DISCORD_DEMO_WEBHOOK_IDS is only allowed when SAFE_TRANSFER_MODE=demo"
+            )
         return cls(
             discord_token=token,
             api_base_url=base_url,
@@ -58,6 +64,7 @@ class Settings:
             safe_transfer_web_url=web_url,
             delete_tier3_messages=delete_tier3,
             safe_transfer_mode=mode,
+            demo_webhook_ids=demo_webhook_ids,
         )
 
 

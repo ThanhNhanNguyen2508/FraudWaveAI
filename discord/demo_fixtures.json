@@ -1,0 +1,35 @@
+{
+  "charity": {
+    "name": "EVN-demo"
+  },
+  "group_fund": {
+    "bank": "MB",
+    "account_no": "9990000000002"
+  },
+  "group_wrong": {
+    "bank": "VCB",
+    "account_no": "9990000000099"
+  },
+  "charity_official": {
+    "bank": "VCB",
+    "account_no": "9990000000001"
+  },
+  "charity_wrong": {
+    "bank": "VCB",
+    "account_no": "9990000000088"
+  },
+  "job_deposit": {
+    "bank": "TCB",
+    "account_no": "9990000000077"
+  },
+  "community_report": {
+    "bank": "ACB",
+    "account_no": "9990000000066"
+  },
+  "uncertain": {
+    "bank": "BIDV",
+    "account_no": "9990000000055",
+    "expected_verdict": "YELLOW",
+    "expected_reason_codes": []
+  }
+}

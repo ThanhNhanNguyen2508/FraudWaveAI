@@ -82,3 +82,17 @@ def test_settings_reject_unknown_transfer_mode(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setenv("SAFE_TRANSFER_MODE", "staging")
     with pytest.raises(SettingsError, match="SAFE_TRANSFER_MODE"):
         Settings.from_env()
+
+
+def test_settings_allow_demo_webhook_ids_only_in_demo_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("SAFE_TRANSFER_MODE", "demo")
+    monkeypatch.setenv("DISCORD_DEMO_WEBHOOK_IDS", "999888777666555444")
+    settings = Settings.from_env()
+    assert settings.demo_webhook_ids == frozenset({999888777666555444})
+
+    monkeypatch.setenv("SAFE_TRANSFER_MODE", "live")
+    with pytest.raises(SettingsError, match="DISCORD_DEMO_WEBHOOK_IDS"):
+        Settings.from_env()
