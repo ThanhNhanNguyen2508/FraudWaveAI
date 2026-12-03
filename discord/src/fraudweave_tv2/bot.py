@@ -138,6 +138,12 @@ class FraudWeaveBot(commands.Bot):
 
     async def _present_screening(self, message: discord.Message, result: ScreeningResponse) -> None:
         action = warning_action(result.tier)
+        logger.info(
+            "screen result tier=%s action=%s text_len=%s",
+            result.tier,
+            action,
+            len(message.content),
+        )
         if action == "silent":
             return
         embed = guardian_embed(result)

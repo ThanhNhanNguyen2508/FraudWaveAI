@@ -1,0 +1,17 @@
+[Unit]
+Description=FraudWaveAI Discord Bot (TV2)
+After=network.target fraudweave-api.service
+Wants=fraudweave-api.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/FraudWaveAI/discord
+EnvironmentFile=/opt/FraudWaveAI/discord/.env
+ExecStart=/opt/FraudWaveAI/.venv/bin/python -m fraudweave_tv2.main
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+# Example Nginx site config for <app-name>.anh2english.com
+# Save to /etc/nginx/sites-available/fraudwave and symlink to sites-enabled, then run:
+#   sudo certbot --nginx -d <app-name>.anh2english.com
+
+server {
+    listen 80;
+    server_name <app-name>.anh2english.com;
+
+    # Allow QR image uploads up to 5 MiB + multipart overhead
+    client_max_body_size 10M;
+
+    location / {
+        proxy_pass http://unix:/run/fraudweave/api.sock;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}

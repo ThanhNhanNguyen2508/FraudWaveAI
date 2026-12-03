@@ -238,20 +238,31 @@ def decide(
         elif p >= P_PUBLIC and (soft or channel):
             tier = 2
         elif p >= P_MOD or (decision.has_claim and decision.asks_money and soft):
-            tier = 1
+            tier = 2
         if voice == "forwards_or_asks_verify":
             tier = min(tier, 2)  # never delete a member's own "is this real?" question
     elif voice == "mentions":
         if any(c.code == "C4" for c in contradictions) or (p >= P_PUBLIC and channel):
             tier = 1
-    elif actions and p >= 0.9:
-        tier = 1
+    elif (actions and p >= P_MOD) or ((actions & (MONEY_ACTIONS | SENSITIVE_ACTIONS)) and soft):
+        tier = 2
+
+    if (
+        tier == 0
+        and (not official_seen or extracted.unbanked_account)
+        and (actions & (MONEY_ACTIONS | SENSITIVE_ACTIONS))
+        and soft
+    ):
+        tier = 2
     decision.tier = tier
 
     hard_weight = 0.85 if hard else 0.0
     decision.risk_score = round(1 - (1 - p) * (1 - hard_weight) * (0.9 ** len(soft)), 4)
     if tier > 0 or decision.has_claim:
-        decision.scam_type = _scam_type(
-            frame.lure, org, claimed_role, fund=fund_claim and decision.asks_money
+        decision.scam_type = (
+            _scam_type(
+                frame.lure, org, claimed_role, fund=fund_claim and decision.asks_money
+            )
+            or "other"
         )
     return decision

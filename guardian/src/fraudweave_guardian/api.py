@@ -78,17 +78,36 @@ def _build_directory(request: Request, hmac_key: bytes) -> Directory:
     return SqlDirectory(make_session_factory(engine), include_synthetic=include_synthetic)
 
 
+class _ModeBoundScreeningWriter:
+    """Adapts Guardian's 3-arg `ScreeningWriter.put` to TV3's `mode`-scoped cache."""
+
+    def __init__(self, cache: object, mode: str) -> None:
+        self._cache = cache
+        self._mode = mode
+
+    def put(self, screening_id: str, context: object, now: object) -> None:
+        try:
+            self._cache.put(screening_id, context, now, mode=self._mode)  # type: ignore[attr-defined]
+        except TypeError:
+            self._cache.put(screening_id, context, now)  # type: ignore[attr-defined]
+
+
 def get_guardian(request: Request) -> GuardianEngine:
     state = request.app.state
     if state.guardian_engine is not None:
         return state.guardian_engine
     settings = get_settings(request)
     directory = _build_directory(request, settings.hmac_key)
+    writer = (
+        _ModeBoundScreeningWriter(state.screening_cache, _guardian_mode())
+        if state.screening_cache is not None
+        else None
+    )
     with state.guardian_lock:
         if state.guardian_engine is None:
             predictor = state.guardian_predictor or TorchClaimFramePredictor(model_dir_from_env())
             state.guardian_engine = GuardianEngine(
-                predictor, directory, settings.hmac_key, state.screening_cache
+                predictor, directory, settings.hmac_key, writer
             )
     return state.guardian_engine
 

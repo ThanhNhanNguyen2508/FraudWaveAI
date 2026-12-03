@@ -6,7 +6,11 @@ import httpx
 
 from fraudweave_tv2.api import ApiClient
 from fraudweave_tv2.config import Settings
-from fraudweave_tv2.identity import IdentityProvider, UnconfiguredIdentityProvider
+from fraudweave_tv2.identity import (
+    HmacIdentityProvider,
+    IdentityProvider,
+    UnconfiguredIdentityProvider,
+)
 from fraudweave_tv2.limits import DuplicateEventGuard, QrRequestGate, SlidingWindowLimiter
 
 
@@ -37,7 +41,7 @@ class BotServices:
                 timeout_seconds=5,
                 transport=transport,
             ),
-            identity=identity or UnconfiguredIdentityProvider(),
+            identity=identity or HmacIdentityProvider.from_env() or UnconfiguredIdentityProvider(),
             user_limiter=SlidingWindowLimiter(10, 60),
             qr_limiter=SlidingWindowLimiter(3, 60),
             global_limiter=SlidingWindowLimiter(60, 60),
