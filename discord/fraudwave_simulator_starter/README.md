@@ -1,0 +1,13 @@
+# FraudWave Discord Simulator — starter
+
+Separate Discord application. Manual checkpoints; not a production integration or an automated acceptance runner. Only use private, isolated demo guilds and a demo backend/database. The SIM_MODE flag does not configure or verify Guardian's backend mode.
+
+1. Create app/bot at Discord Developer Portal; install in demo guild A (and B for S05), scopes bot and applications.commands; allow View Channel, Send Messages and Read Message History. Create webhook in each designated channel. Copy IDs with Developer Mode enabled.
+2. Copy `.env.example` to `.env`, fill secrets and IDs. Never commit webhook URL or token. `uv venv` then `uv pip install -r requirements.txt` then `uv run --no-project python simulator.py` (or activate venv and run Python).
+3. Start existing Guardians backend/bot configured for demo. Modify its existing message filter to accept only approved webhook IDs in allowed demo guild/channel pairs; do not accept all bots. Exclude Simulator/Guardian control bot IDs. Ensure Message Content intent is enabled for Guardian.
+4. `/demo scenario:S04` works with empty fixtures; use `/demo_next` after each actual manual check, `/demo_stop` if blocked. S04 requires actual screening logs to distinguish Tier 0 from missed events.
+5. Fill fixtures.json with locally approved synthetic fixture bindings (see scenarios.json). Example shape: `{"charity":{"name":"<approved synthetic org alias>"},"charity_wrong":{"bank":"<fixture bank>","account_no":"<fixture account string>","qr_image":"assets/wrong.png"}}`. The example is not actual data; use real values from demo fixtures only. All attached QR images must be under assets/. S07 requires expected_verdict and expected_reason_codes in uncertain fixture.
+6. S01/S06 require actual Group Trust configuration. S06 uses a manual message by the real registered demo anchor, rather than spoofing an identity via webhook. S05 requires a fresh synthetic recipient with no evidence on each run (including across restarts), actual authorized moderator, two separate demo guilds sharing demo evidence store; in-memory reuse guard alone is not sufficient. Do not grant judge moderator rights in a real guild.
+7. `/demo_next` is manual advancement, not proof of an actual API result. Integrate Guardian result events keyed by Discord message ID and SafeTransfer response evidence if automatic assertion is required. No API calls or verdict fabrication in this starter. Single active session per process; no automatic expiry, no concurrent public-user isolation. Do not expose to public traffic without adding those safeguards.
+
+Python 3.11+ recommended. No live Discord credentials supplied; integration and inference not tested.
