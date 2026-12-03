@@ -121,7 +121,7 @@ FraudWaveAI/
 ├── guardian/                Guardians: /v1/screen, ViSoBERT Claim Frame, bộ luật B1–B5
 ├── discord/                 Discord Bot + trình mô phỏng NPC
 ├── deploy/                  Docker Compose, Dockerfile, nginx, systemd (xem mục 4.5)
-└── data/                    dữ liệu triển khai – KHÔNG commit (xem mục 5.1)
+└── data/                    dump database + catalog kiểm thử (xem mục 5.1)
 ```
 
 ---
@@ -211,12 +211,24 @@ Copy-Item .env.example .env          # DISCORD_BOT_TOKEN, API_BASE_URL, API_KEY,
 
 ## 5. Dữ liệu
 
-### 5.1 Thư mục `data/` (ngoài Git, chỉ dùng nội bộ)
+### 5.1 Thư mục `data/` (có trong repo)
 
 | File | Nội dung | Lưu ý |
 | --- | --- | --- |
-| `FraudWave_Full_Database.dump` | Bản `pg_dump` của database SafeTransfer (PostgreSQL 16, migration 0003): 40 tổ chức thật + 67 tài khoản chính thức, 69 cảnh báo công khai T-43 (33 còn hạn, 36 lịch sử tại 03/12/2026), 3 tổ chức và 6 evidence synthetic, nhóm demo Lớp 5A | STK chỉ ở dạng `recipient_key` + số che. Chỉ khôi phục được với đúng `FW_HMAC_KEY`. Có thể chứa `audit_log` của các lần chạy thử |
-| `FraudWave_Full_Database_Test_Catalog.md` | Audit database và catalog kiểm thử thủ công: inventory 145 dòng, 22 ca đề xuất cho BTC, kịch bản Discord, edge case Casso/QR | **Chứa STK thật đầy đủ. Chỉ dùng nội bộ, không commit, không gửi nguyên file.** Trích riêng phần ca synthetic khi gửi BTC |
+| `FraudWave_Full_Database.dump` | Bản `pg_dump` của database SafeTransfer (PostgreSQL 16, migration 0003): 40 tổ chức thật + 67 tài khoản chính thức, 69 cảnh báo công khai T-43 (33 còn hạn, 36 lịch sử tại 03/12/2026), 3 tổ chức và 6 evidence synthetic, nhóm demo Lớp 5A | STK chỉ ở dạng `recipient_key` + số che. Chỉ khôi phục được với đúng `FW_HMAC_KEY` (nhóm gửi riêng, không có trong repo). Có thể chứa `audit_log` của các lần chạy thử |
+| `FraudWave_Full_Database_Test_Catalog.md` | Audit database và catalog kiểm thử thủ công: inventory 145 dòng, 22 ca đề xuất cho BTC (G01–G22), kịch bản Discord, edge case Casso/QR | **Chứa STK thật đầy đủ** của tài khoản tổ chức (T-34) và tài khoản trong cảnh báo công khai (T-43), dùng để kiểm thử. Tài khoản cảnh báo chỉ là tài khoản *xuất hiện trong nguồn cảnh báo công khai*, không phải kết luận pháp lý về chủ tài khoản. Không dùng để chuyển tiền thật, không tạo QR thanh toán cho các tài khoản này |
+
+Khôi phục dump vào PostgreSQL local:
+
+```powershell
+docker compose -f safetransfer/docker-compose.yml up -d db
+$db = docker compose -f safetransfer/docker-compose.yml ps -q db
+docker cp data/FraudWave_Full_Database.dump "${db}:/tmp/fw.dump"
+docker exec $db pg_restore -U fraudweave -d fraudweave --clean --if-exists --no-owner /tmp/fw.dump
+docker exec $db rm /tmp/fw.dump
+```
+
+Sau đó chạy SafeTransfer với đúng `FW_HMAC_KEY` của dump (mục 4.2, bỏ bước `seed_db.py` vì dump đã có dữ liệu synthetic). Dùng sai khoá thì mọi tra cứu không khớp, và claim một tổ chức thật sẽ ra ĐỎ C2. Trên server, xem đường khôi phục nhanh trong `deploy/DEPLOY_FOR_AGENT.md`.
 
 ### 5.2 Dữ liệu trong repo
 
@@ -232,11 +244,11 @@ Copy-Item .env.example .env          # DISCORD_BOT_TOKEN, API_BASE_URL, API_KEY,
 | Tập kiểm thử Guardians V1 (40 + 44 tin) | `guardian/data/eval/` | Synthetic |
 | Kịch bản Discord + fixture | `discord/fraudwave_discord_scenarios_v1.json`, `discord/demo_fixtures.json` | Synthetic |
 
-### 5.3 Dữ liệu thật (không có trong Git)
+### 5.3 Dữ liệu thật
 
 - **T-34 – Org Registry:** 73 tài khoản công bố công khai của tổ chức (BHXH, quỹ từ thiện, Hội Chữ thập đỏ, trường học…); 67 được duyệt và import. Mỗi record có `source_url` tới trang chính thức.
 - **T-43 – Cảnh báo công khai:** 79 tài khoản từ thông báo của cơ quan chức năng (Bộ Công an, công an tỉnh…); 69 được duyệt và import. Đây là tài khoản *xuất hiện trong cảnh báo công khai*, không phải kết luận pháp lý về chủ tài khoản. Cảnh báo có hạn 180 ngày từ ngày công bố, sau đó còn 730 ngày ở dạng lịch sử.
-- STK gốc nằm ở staging ngoài repo. Gói triển khai (khi có) được mã hoá AES-256-GCM. **Duyệt import không đồng nghĩa với duyệt phân phối lại.**
+- Trong repo: database chỉ lưu `recipient_key` + số che (file dump); STK đầy đủ có trong `data/FraudWave_Full_Database_Test_Catalog.md` để kiểm thử. Bộ dataset gốc (file staging, file duyệt, ảnh QR của tổ chức) nằm ngoài repo.
 
 ---
 
