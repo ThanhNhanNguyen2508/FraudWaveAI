@@ -20,6 +20,7 @@ class Session:
     id: str = field(default_factory=lambda: secrets.token_hex(4))
     index: int = 0
     outcomes: dict[str, ScreenOutcome] = field(default_factory=dict)
+    attachments: dict[str, tuple[str, ...]] = field(default_factory=dict)
     task: asyncio.Task[None] | None = None
 
     @property

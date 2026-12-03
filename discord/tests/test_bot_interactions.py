@@ -66,19 +66,23 @@ def test_evidence_modal_reports_typed_api_success(merged: bool, expected_message
         modal.bank._value = "VCB"
         modal.account_no._value = "9990000000001"
         modal.scam_type._value = "impersonation_role"
-        response = SimpleNamespace(send_message=AsyncMock())
+        response = SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock())
+        followup = SimpleNamespace(send=AsyncMock())
         interaction = SimpleNamespace(
             user=_member(moderator=False),
             guild_id=1,
             channel_id=2,
             response=response,
+            followup=followup,
         )
 
         await modal.on_submit(interaction)
 
         api.submit_evidence.assert_awaited_once()
         assert api.submit_evidence.await_args.args[0].reporter_hash == "r_synthetic"
-        response.send_message.assert_awaited_once_with(expected_message, ephemeral=True)
+        # deferred before the API call, so a slow API cannot fail the interaction
+        response.defer.assert_awaited_once()
+        followup.send.assert_awaited_once_with(expected_message, ephemeral=True)
 
     asyncio.run(scenario())
 
@@ -121,12 +125,14 @@ def test_moderator_modal_submits_hashed_reporter_after_permission_check() -> Non
         modal.bank._value = "VCB"
         modal.account_no._value = "9990000000001"
         modal.scam_type._value = "impersonation_role"
-        response = SimpleNamespace(send_message=AsyncMock())
+        response = SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock())
+        followup = SimpleNamespace(send=AsyncMock())
         interaction = SimpleNamespace(
             user=_member(moderator=True),
             guild_id=1,
             channel_id=2,
             response=response,
+            followup=followup,
         )
 
         await modal.on_submit(interaction)
@@ -135,7 +141,25 @@ def test_moderator_modal_submits_hashed_reporter_after_permission_check() -> Non
         request = api.submit_evidence.await_args.args[0]
         assert request.source == "mod_confirmed"
         assert request.reporter_hash == "r_synthetic"
-        response.send_message.assert_awaited_once_with("Báo cáo đã được ghi nhận.", ephemeral=True)
+        followup.send.assert_awaited_once_with("Báo cáo đã được ghi nhận.", ephemeral=True)
+
+
+def test_evidence_modal_rejects_unknown_scam_type_before_api_write() -> None:
+    async def scenario() -> None:
+        api = SimpleNamespace(submit_evidence=AsyncMock())
+        modal = EvidenceModal(_services(api), "user_report")
+        modal.bank._value = "VCB"
+        modal.account_no._value = "9990000000001"
+        modal.scam_type._value = "lừa đảo"
+        response = SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock())
+        interaction = SimpleNamespace(
+            user=_member(moderator=False), guild_id=1, channel_id=2, response=response
+        )
+        await modal.on_submit(interaction)
+        api.submit_evidence.assert_not_awaited()
+        assert "other" in response.send_message.await_args.args[0]
+
+    asyncio.run(scenario())
 
     asyncio.run(scenario())
 

@@ -17,6 +17,7 @@ class ScreenOutcome:
     codes: tuple[str, ...] = ()
     screening_id: str | None = None
     error: str | None = None
+    scope: str | None = None  # "demo": synthetic data scope; "server": the server's own mode
 
 
 NOT_RECEIVED = ScreenOutcome("not_received")

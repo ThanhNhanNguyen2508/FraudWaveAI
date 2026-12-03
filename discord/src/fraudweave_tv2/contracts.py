@@ -82,6 +82,8 @@ class ScreeningRequest(RequestModel):
     channel_hash: str
     message: dict[str, object]
     sender: dict[str, object]
+    # PENDING-NEED-CONFIRM-CONTRACT(K08): data scope; None = the server's own Guardian mode.
+    mode: Literal["live", "demo"] | None = None
 
 
 class ScreeningResponse(ResponseModel):

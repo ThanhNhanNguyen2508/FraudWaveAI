@@ -9,10 +9,11 @@ from fraudweave.api.rate_limit import RateLimiter
 from fraudweave.config import Settings
 from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
 
-from fraudweave_guardian.api import install_guardian
+from fraudweave_guardian.api import _ModeBoundScreeningWriter, install_guardian
 from fraudweave_guardian.claim_frame import ModelUnavailableError
 from fraudweave_guardian.engine import GuardianEngine
-from tests.conftest import NOW, TEST_KEY, FakePredictor
+from fraudweave_guardian.registry import JsonDirectory
+from tests.conftest import NOW, ROOT, TEST_KEY, FakePredictor
 
 BOT_KEY = "test-bot-key-0000000000000000"
 SCAM = "Công an quận 1: chuyển tiền vào tài khoản tạm giữ MB 0912345678, giữ bí mật."
@@ -44,7 +45,7 @@ class BrokenPredictor:
 
 @pytest.fixture
 def make_client(directory):
-    def build(predictor=None, limit=100):  # noqa: ANN001
+    def build(predictor=None, limit=100, live_only=False):  # noqa: ANN001
         settings = Settings(
             database_url="postgresql://unused/unused",
             hmac_key=TEST_KEY,
@@ -62,9 +63,33 @@ def make_client(directory):
                 lure="authority_impersonation",
                 p_scam=0.99,
             )
-        engine = GuardianEngine(predictor, directory, TEST_KEY, cache, clock=lambda: NOW)
+        # The live server: synthetic registry rows hidden. Demo requests get their own engine.
+        live_directory = JsonDirectory.from_files(
+            ROOT / "data/registry/guardian-demo-orgs.json",
+            TEST_KEY,
+            include_synthetic=False,
+            groups_file=ROOT / "data/registry/guardian-demo-groups.json",
+        )
+        engine = GuardianEngine(
+            predictor,
+            live_directory if live_only else directory,
+            TEST_KEY,
+            _ModeBoundScreeningWriter(cache, "live"),
+            clock=lambda: NOW,
+        )
+        demo = GuardianEngine(
+            predictor,
+            directory,
+            TEST_KEY,
+            _ModeBoundScreeningWriter(cache, "demo"),
+            clock=lambda: NOW,
+        )
         install_guardian(
-            app, engine=engine, screening_cache=cache, rate_limiter=RateLimiter(limit=limit)
+            app,
+            engine=engine,
+            mode_engines={"demo": demo},
+            screening_cache=cache,
+            rate_limiter=RateLimiter(limit=limit),
         )
         return TestClient(app), cache
 
@@ -89,7 +114,7 @@ def test_screens_and_writes_the_shared_cache(make_client):
     assert response.headers["Cache-Control"] == "no-store"
     assert response.headers["X-Request-Id"]
     # SafeTransfer reads the same object with the same API (ScreeningLookup.get)
-    cached = cache.get(data["screening_id"], NOW)
+    cached = cache.get(data["screening_id"], NOW, mode="live")
     assert cached is not None and cached.claimed_org_id == "gd_cong_an"
 
 
@@ -155,3 +180,30 @@ def test_never_logs_message_text_or_names(make_client, caplog):
 def test_openapi_lists_the_screen_route(make_client):
     client, _ = make_client()
     assert "/v1/screen" in client.get("/openapi.json").json()["paths"]
+
+
+def test_demo_mode_sees_synthetic_rows_and_stays_in_its_own_cache_scope(make_client):
+    client, cache = make_client(live_only=True)
+    headers = {"X-API-Key": BOT_KEY}
+    live = client.post("/v1/screen", json=body(), headers=headers).json()
+    demo = client.post("/v1/screen", json=body(mode="demo"), headers=headers).json()
+    # the synthetic org exists only for the demo request
+    assert live["claim_context"]["claimed_org_id"] is None
+    assert demo["claim_context"]["claimed_org_id"] == "gd_cong_an"
+    # a demo screening_id is unknown to a live check, and the other way round
+    assert cache.get(demo["screening_id"], NOW, mode="live") is None
+    assert cache.get(demo["screening_id"], NOW, mode="demo") is not None
+    assert cache.get(live["screening_id"], NOW, mode="demo") is None
+
+
+def test_explicit_server_mode_is_the_default_engine(make_client):
+    client, cache = make_client(live_only=True)
+    data = client.post("/v1/screen", json=body(mode="live"), headers={"X-API-Key": BOT_KEY}).json()
+    assert data["claim_context"]["claimed_org_id"] is None
+    assert cache.get(data["screening_id"], NOW, mode="live") is not None
+
+
+def test_unknown_mode_is_rejected(make_client):
+    client, _ = make_client()
+    response = client.post("/v1/screen", json=body(mode="staging"), headers={"X-API-Key": BOT_KEY})
+    assert response.status_code in (400, 422)
