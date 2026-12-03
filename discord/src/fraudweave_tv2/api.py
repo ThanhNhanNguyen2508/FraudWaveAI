@@ -168,7 +168,10 @@ class ApiClient:
 
     async def screen(self, request: ScreeningRequest) -> ScreeningResponse:
         payload = await self.request_json(
-            "POST", "/v1/screen", body=request.model_dump(exclude_none=True)
+            "POST",
+            "/v1/screen",
+            body=request.model_dump(exclude_none=True),
+            timeout_seconds=15,
         )
         try:
             return ScreeningResponse.model_validate(payload)

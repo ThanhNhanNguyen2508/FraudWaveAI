@@ -64,7 +64,7 @@ class NormalizedRecipient(ResponseModel):
 
 class Contradiction(ResponseModel):
     code: str
-    message_vi: str = Field(max_length=500)
+    message_vi: str
 
 
 class TransferRiskResponse(ResponseModel):

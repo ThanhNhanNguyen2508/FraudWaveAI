@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 from fraudweave_tv2.contracts import (
     EvidenceCreateRequest,
@@ -59,23 +59,28 @@ class SafeTransferHandoff:
             "::1",
         }:
             raise ValueError("SafeTransfer Web Check URL must use HTTPS outside localhost")
+        fragment = ""
         if screening_id is not None:
-            # PENDING-NEED-CONFIRM-CONTRACT(K10): do not put screening IDs in a URL yet.
-            raise ContractPendingError("K07/K10")
-        return urlunsplit((parsed.scheme, parsed.netloc, parsed.path.rstrip("/"), "", ""))
+            if not screening_id:
+                raise ValueError("screening_id must not be empty")
+            fragment = f"sid={quote(screening_id, safe='')}"
+        return urlunsplit((parsed.scheme, parsed.netloc, parsed.path.rstrip("/"), "", fragment))
 
 
 def build_user_report(
     bank: str,
     account_no: str,
     scam_type: str,
+    reporter_hash: str,
 ) -> EvidenceCreateRequest:
+    _require_hash("r", reporter_hash)
     return EvidenceCreateRequest(
         indicator_input=EvidenceIndicatorInput(
             recipient=RecipientInput(bank=bank, account_no=account_no)
         ),
         scam_type=scam_type,
         source="user_report",
+        reporter_hash=reporter_hash,
     )
 
 
@@ -108,14 +113,14 @@ def build_group_trust_request(
     if len(anchors) > 20 or len(declared_fund_accounts) > 10:
         raise ValueError("Group Trust exceeds the provisional contract limits")
     guild_hash = _require_hash("g", identity.guild_hash(guild_id))
-    set_by_hash = _require_hash("m", identity.member_hash(actor_id))
+    set_by_hash = _require_hash("m", identity.member_hash(guild_id, actor_id))
     hashed_anchors: list[GroupAnchor] = []
     for member_id, role in anchors:
         if role not in _ALLOWED_ROLES:
             raise ValueError("Unsupported anchor role")
         hashed_anchors.append(
             GroupAnchor(
-                member_hash=_require_hash("m", identity.member_hash(member_id)),
+                member_hash=_require_hash("m", identity.member_hash(guild_id, member_id)),
                 role=role,
             )
         )

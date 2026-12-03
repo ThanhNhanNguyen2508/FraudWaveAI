@@ -22,7 +22,7 @@ class FakeIdentity:
     def guild_hash(self, guild_id: int) -> str:
         return "g_group"
 
-    def member_hash(self, user_id: int) -> str:
+    def member_hash(self, guild_id: int, user_id: int) -> str:
         return "m_member_hash"
 
     def reporter_hash(self, user_id: int) -> str:
@@ -71,12 +71,12 @@ def test_group_setup_rejects_invalid_hash_prefix() -> None:
         )
 
 
-def test_user_report_uses_unverified_source_and_never_accepts_status() -> None:
-    request = build_user_report("VCB", "9990000000001", "impersonation_role")
+def test_user_report_uses_hashed_reporter_and_never_accepts_status() -> None:
+    request = build_user_report("VCB", "9990000000001", "impersonation_role", "r_synthetic")
     body = request.model_dump(exclude_none=True)
     assert body["source"] == "user_report"
+    assert body["reporter_hash"] == "r_synthetic"
     assert "status" not in body
-    assert "reporter_hash" not in body
 
 
 def test_moderator_confirmation_requires_hashed_reporter() -> None:
@@ -90,11 +90,13 @@ def test_moderator_confirmation_requires_hashed_reporter() -> None:
     assert request.source == "mod_confirmed"
 
 
-def test_transfer_handoff_never_places_screening_id_in_url_before_k10() -> None:
+def test_transfer_handoff_places_screening_id_in_fragment_only() -> None:
     handoff = SafeTransferHandoff("https://check.example.test/web")
     assert handoff.build_url() == "https://check.example.test/web"
-    with pytest.raises(ContractPendingError, match="K07/K10"):
-        handoff.build_url("scr_sensitive")
+    assert handoff.build_url("scr_sensitive") == "https://check.example.test/web#sid=scr_sensitive"
+    assert handoff.build_url("scr/id?") == "https://check.example.test/web#sid=scr%2Fid%3F"
+    with pytest.raises(ValueError, match="must not be empty"):
+        handoff.build_url("")
 
 
 def test_transfer_handoff_rejects_query_or_credentials() -> None:
@@ -102,3 +104,10 @@ def test_transfer_handoff_rejects_query_or_credentials() -> None:
         SafeTransferHandoff("https://user:pass@check.example.test/web").build_url()
     with pytest.raises(ValueError):
         SafeTransferHandoff("https://check.example.test/web?token=x").build_url()
+
+
+def test_contradiction_accepts_message_longer_than_draft_limit() -> None:
+    from fraudweave_tv2.contracts import Contradiction
+
+    message = "cảnh báo " * 100
+    assert len(Contradiction(code="C2", message_vi=message).message_vi) > 500
