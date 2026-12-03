@@ -20,6 +20,8 @@ class SimulatorSettings:
     webhook_url: str = field(repr=False)
     webhook_id: int
     session_timeout_seconds: int = 600
+    # Synthetic group the NPC conversation takes place in (seeded Group Trust, never a real one).
+    demo_group_hash: str = "g_demo_lop5a"
 
 
 @dataclass(frozen=True)
@@ -36,7 +38,9 @@ class Settings:
     safe_transfer_mode: Literal["live", "demo"] = "live"
     demo_webhook_ids: frozenset[int] = frozenset()
     simulator: SimulatorSettings | None = None
-    all_channels: bool = False  # DISCORD_CHANNEL_IDS=* : every channel of the allowed guilds
+    all_channels: bool = False  # every channel of the allowed guilds (scope guild, or IDS=*)
+    screen_scope: Literal["guild", "channels"] = "channels"
+    mod_role_id: int | None = None  # pinged on Tier 2/3 alerts in the moderator channel
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -49,13 +53,23 @@ class Settings:
         base_url = _required("API_BASE_URL")
         _validate_url(base_url, "API_BASE_URL")
         guild_ids = _parse_ids("DISCORD_GUILD_IDS", required=True)
-        all_channels = os.environ.get("DISCORD_CHANNEL_IDS", "").strip() == "*"
+        scope = os.environ.get("DISCORD_SCREEN_SCOPE", "guild").strip().lower() or "guild"
+        if scope not in {"guild", "channels"}:
+            raise SettingsError("DISCORD_SCREEN_SCOPE must be guild or channels")
+        # guild: every channel of the allowed guilds, including channels created later. The
+        # channel list is then not used. channels: only DISCORD_CHANNEL_IDS (or * for all).
+        all_channels = scope == "guild" or os.environ.get("DISCORD_CHANNEL_IDS", "").strip() == "*"
         channel_ids = (
             frozenset() if all_channels else _parse_ids("DISCORD_CHANNEL_IDS", required=True)
         )
         mod_ids = _parse_ids("DISCORD_MOD_CHANNEL_ID", required=False)
         if len(mod_ids) > 1:
             raise SettingsError("DISCORD_MOD_CHANNEL_ID must contain one ID")
+        mod_roles = _parse_ids("DISCORD_MOD_ROLE_ID", required=False)
+        if len(mod_roles) > 1:
+            raise SettingsError("DISCORD_MOD_ROLE_ID must contain one ID")
+        if mod_roles and not mod_ids:
+            raise SettingsError("DISCORD_MOD_ROLE_ID needs DISCORD_MOD_CHANNEL_ID")
         web_url = os.environ.get("SAFE_TRANSFER_WEB_URL") or None
         if web_url:
             _validate_url(web_url, "SAFE_TRANSFER_WEB_URL")
@@ -85,9 +99,12 @@ class Settings:
             demo_webhook_ids=demo_webhook_ids,
             simulator=simulator,
             all_channels=all_channels,
+            screen_scope=scope,
+            mod_role_id=next(iter(mod_roles), None),
         )
 
 
+_GROUP_HASH = re.compile(r"g_[A-Za-z0-9_-]{1,62}")
 _WEBHOOK_URL = re.compile(
     r"https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/([0-9]{1,20})/[A-Za-z0-9_-]+"
 )
@@ -124,7 +141,10 @@ def _simulator_from_env(
     raw_timeout = os.environ.get("SIM_SESSION_TIMEOUT_SECONDS", "").strip() or "600"
     if not raw_timeout.isdigit() or not 60 <= int(raw_timeout) <= 3600:
         raise SettingsError("SIM_SESSION_TIMEOUT_SECONDS must be between 60 and 3600")
-    return SimulatorSettings(guild_id, channel_id, url, int(match[1]), int(raw_timeout))
+    group = os.environ.get("SIM_DEMO_GROUP_HASH", "").strip() or "g_demo_lop5a"
+    if not _GROUP_HASH.fullmatch(group):
+        raise SettingsError("SIM_DEMO_GROUP_HASH must look like g_...")
+    return SimulatorSettings(guild_id, channel_id, url, int(match[1]), int(raw_timeout), group)
 
 
 def _required(name: str) -> str:

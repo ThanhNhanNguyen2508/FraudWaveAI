@@ -27,7 +27,7 @@ from fraudweave_tv2.flows import (
     build_user_report,
 )
 from fraudweave_tv2.identity import ContractPendingError, IdentityProvider, MessageIdentity
-from fraudweave_tv2.limits import QrQueueFull, SlidingWindowLimiter
+from fraudweave_tv2.limits import DuplicateEventGuard, QrQueueFull, SlidingWindowLimiter
 from fraudweave_tv2.rendering import guardian_embed, transfer_embed, warning_action
 from fraudweave_tv2.services import BotServices
 from fraudweave_tv2.simulator.cog import SimulatorCog
@@ -64,6 +64,11 @@ class FraudWeaveBot(commands.Bot):
         self.npc_outcomes = OutcomeBoard()
         # NPCs have their own budget so a scenario never spends a real user's quota.
         self.npc_limiter = SlidingWindowLimiter(30, 60)
+        # One moderator alert per message (edits are screened again), and no ping storm.
+        self.mod_alerted = DuplicateEventGuard(ttl_seconds=3600)
+        self.mod_alert_limiter = SlidingWindowLimiter(20, 60)
+        # None until the backend first answers a demo-scope NPC screening.
+        self.demo_scope_supported: bool | None = None
 
     async def setup_hook(self) -> None:
         await self.add_cog(SafeTransferCommands(self))
@@ -82,6 +87,22 @@ class FraudWeaveBot(commands.Bot):
 
     async def on_ready(self) -> None:
         logger.info("Discord bot connected")
+        settings = self.services.settings
+        for guild_id in settings.guild_ids:
+            guild = self.get_guild(guild_id)
+            if guild is None:
+                logger.warning("Configured guild is not available to the bot")
+                continue
+            channels = [c for c in guild.text_channels if c.permissions_for(guild.me).view_channel]
+            screened = [c for c in channels if _screens_channel(settings, c.id)]
+            mute = [c for c in screened if not c.permissions_for(guild.me).send_messages]
+            logger.info(
+                "Guardian scope=%s visible_text_channels=%s screened=%s cannot_reply=%s",
+                getattr(settings, "screen_scope", "channels"),
+                len(channels),
+                len(screened),
+                len(mute),
+            )
 
     async def on_message(self, message: discord.Message) -> None:
         await self._screen_message(message, edited=False)
@@ -100,9 +121,14 @@ class FraudWeaveBot(commands.Bot):
             or is_self
             or (message.author.bot and not (npc or is_demo_webhook))
             or message.guild.id not in self.services.settings.guild_ids
-            or not _screens_channel(self.services.settings, message.channel.id)
             or (npc and edited)
         ):
+            return
+        if not _screens_channel(self.services.settings, message.channel.id):
+            # Logged so "not screened" can never be mistaken for Tier 0. No IDs, no text.
+            mod = message.channel.id == getattr(self.services.settings, "mod_channel_id", None)
+            if not mod:
+                logger.info("screen skipped reason=channel_out_of_scope")
             return
         event_id = message.id
         if edited:
@@ -113,6 +139,7 @@ class FraudWeaveBot(commands.Bot):
         limiter = self.npc_limiter if npc else self.services.user_limiter
         permitted, _ = limiter.consume(message.author.id)
         if not permitted:
+            logger.info("screen skipped reason=sender_rate_limited")
             _record_npc(self, message, npc, ScreenOutcome("error", error="bot_rate_limited"))
             return
         permitted, retry_after = self.services.global_limiter.consume("api")
@@ -132,8 +159,13 @@ class FraudWeaveBot(commands.Bot):
                 edited=edited,
                 allow_webhook=is_demo_webhook,
                 npc=npc,
+                qr_payloads=await self._npc_qr_payloads(message) if npc else (),
             )
-            result = await self.services.api.screen(request)
+            scope = None
+            if npc:
+                result, scope = await self._screen_npc(request)
+            else:
+                result = await self.services.api.screen(request)
         except ContractPendingError as exc:
             logger.warning("Guardian adapter unavailable: contract=%s", exc.contract_id)
             _record_npc(self, message, npc, ScreenOutcome("error", error="not_configured"))
@@ -175,11 +207,97 @@ class FraudWeaveBot(commands.Bot):
                 tier=result.tier,
                 codes=tuple(item.code for item in result.contradictions),
                 screening_id=result.screening_id,
+                scope=scope,
             ),
         )
-        await self._present_screening(message, result)
+        await self._present_screening(message, result, npc=npc)
 
-    async def _present_screening(self, message: discord.Message, result: ScreeningResponse) -> None:
+    async def _screen_npc(self, request: ScreeningRequest) -> tuple[ScreeningResponse, str]:
+        """Screen an NPC line in the synthetic data scope, never in the live one.
+
+        The synthetic group stands in for the guild, so the seeded Group Trust and registry apply
+        and nothing real is read or written. A backend that does not know `mode` yet (HTTP 400)
+        is detected once; NPCs are then screened as before and the card says so.
+        """
+        simulator = self.services.settings.simulator
+        if self.demo_scope_supported is not False:
+            demo = request.model_copy(
+                update={"mode": "demo", "guild_hash": simulator.demo_group_hash}
+            )
+            try:
+                result = await self.services.api.screen(demo)
+            except ApiFailure as exc:
+                if not (
+                    self.demo_scope_supported is None
+                    and exc.status_code in {400, 422}
+                    and exc.code == "bad_request"
+                ):
+                    raise
+                self.demo_scope_supported = False
+                logger.warning("Guardian backend has no demo scope yet; NPCs use the server mode")
+            else:
+                self.demo_scope_supported = True
+                return result, "demo"
+        return await self.services.api.screen(request), "server"
+
+    async def _npc_qr_payloads(self, message: discord.Message) -> tuple[str, ...]:
+        """Decode VietQR images an NPC attached, through the backend decoder (memory only)."""
+        payloads: list[str] = []
+        for attachment in message.attachments[:5]:
+            if attachment.size > 5 * 1024 * 1024:
+                continue
+            try:
+                image = await attachment.read()
+                content_type = _image_content_type(image)
+                if content_type is None:
+                    continue
+                async with self.services.qr_gate.slot():
+                    decoded = await self.services.api.decode_qr(image, content_type)
+            except (discord.HTTPException, ApiFailure, QrQueueFull, ValueError):
+                logger.info("NPC QR attachment could not be decoded")
+                continue
+            payload = decoded.get("vietqr_payload")
+            if isinstance(payload, str) and 0 < len(payload) <= 512:
+                payloads.append(payload)
+        return tuple(payloads)
+
+    async def _alert_moderators(
+        self, message: discord.Message, result: ScreeningResponse, embed: discord.Embed
+    ) -> None:
+        """Post one alert per message to the moderator channel, pinging the moderator role."""
+        settings = self.services.settings
+        channel_id = settings.mod_channel_id
+        if channel_id is None or not self.mod_alerted.first_seen(message.id):
+            return
+        permitted, _ = self.mod_alert_limiter.consume("mod")
+        if not permitted:
+            logger.warning("Guardian moderation alert suppressed: alert rate limit")
+            return
+        channel = self.get_channel(channel_id)
+        if not isinstance(channel, discord.TextChannel):
+            logger.warning("Guardian moderation alert not routed: mod channel unavailable")
+            return
+        role_id = getattr(settings, "mod_role_id", None)
+        ping = f"<@&{role_id}> " if role_id and result.tier >= 2 else ""
+        mentions = (
+            discord.AllowedMentions(everyone=False, users=False, roles=[discord.Object(role_id)])
+            if ping
+            else discord.AllowedMentions.none()
+        )
+        try:
+            await channel.send(
+                f"{ping}Guardian cảnh báo mức {result.tier} trong <#{message.channel.id}>: "
+                f"{message.jump_url}",
+                embed=embed,
+                view=WarningView(self.services, result.screening_id),
+                allowed_mentions=mentions,
+            )
+        except discord.HTTPException:
+            logger.warning("Guardian moderation alert could not be delivered")
+
+    async def _present_screening(
+        self, message: discord.Message, result: ScreeningResponse, *, npc: bool = False
+    ) -> None:
         action = warning_action(result.tier)
         logger.info(
             "screen result tier=%s action=%s text_len=%s",
@@ -190,19 +308,12 @@ class FraudWeaveBot(commands.Bot):
         if action == "silent":
             return
         embed = guardian_embed(result)
-        view = WarningView(self.services, result.screening_id)
+        # An NPC's screening_id belongs to the synthetic scope; the public live page cannot read
+        # it, so the warning links the plain page and the simulator offers its own check.
+        view = WarningView(self.services, None if npc else result.screening_id)
         if action == "moderator":
-            channel_id = self.services.settings.mod_channel_id
-            channel = self.get_channel(channel_id) if channel_id is not None else None
-            if not isinstance(channel, discord.TextChannel):
-                logger.warning("Guardian moderation alert not routed: mod channel unavailable")
-                return
-            try:
-                await channel.send(
-                    embed=embed, view=view, allowed_mentions=discord.AllowedMentions.none()
-                )
-            except discord.HTTPException:
-                logger.warning("Guardian moderation alert could not be delivered")
+            if not npc:
+                await self._alert_moderators(message, result, embed)
             return
         if action == "delete_and_reply" and self.services.settings.delete_tier3_messages:
             bot_member = message.guild.me
@@ -215,6 +326,8 @@ class FraudWeaveBot(commands.Bot):
                 except discord.HTTPException:
                     logger.warning("Tier 3 message deletion failed; warning remains visible")
         await _safe_reply(message, embed=embed, view=view)
+        if not npc:  # simulated conversations do not page real moderators
+            await self._alert_moderators(message, result, embed)
 
 
 class SafeTransferCommands(commands.Cog):
@@ -586,7 +699,12 @@ class EvidenceModal(discord.ui.Modal):
         self.source = source
         self.bank = discord.ui.TextInput(label="Ngân hàng", max_length=40)
         self.account_no = discord.ui.TextInput(label="Số tài khoản", max_length=19)
-        self.scam_type = discord.ui.TextInput(label="Loại lừa đảo", max_length=40)
+        self.scam_type = discord.ui.TextInput(
+            label="Loại lừa đảo",
+            max_length=40,
+            default="other",
+            placeholder=", ".join(_SCAM_TYPES)[:100],
+        )
         self.add_item(self.bank)
         self.add_item(self.account_no)
         self.add_item(self.scam_type)
@@ -616,13 +734,20 @@ class EvidenceModal(discord.ui.Modal):
                 f"Bot đang giới hạn yêu cầu. Thử lại sau {retry_after} giây.", ephemeral=True
             )
             return
+        if self.scam_type.value.strip() not in _SCAM_TYPES:
+            await interaction.response.send_message(
+                "Loại lừa đảo phải là một trong: " + ", ".join(_SCAM_TYPES), ephemeral=True
+            )
+            return
+        # The API call can take longer than Discord's 3-second answer window.
+        await interaction.response.defer(ephemeral=True, thinking=True)
         try:
             if self.source == "user_report":
                 reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
                 request = build_user_report(
                     self.bank.value,
                     self.account_no.value,
-                    self.scam_type.value,
+                    self.scam_type.value.strip(),
                     reporter_hash,
                 )
             else:
@@ -630,7 +755,7 @@ class EvidenceModal(discord.ui.Modal):
                 request = build_moderator_confirmation(
                     self.bank.value,
                     self.account_no.value,
-                    self.scam_type.value,
+                    self.scam_type.value.strip(),
                     reporter_hash,
                 )
             response = await self.services.api.submit_evidence(request)
@@ -638,7 +763,7 @@ class EvidenceModal(discord.ui.Modal):
             await _send_failure(interaction, exc)
             return
         status = "đã được gộp" if response.merged else "đã được ghi nhận"
-        await interaction.response.send_message(f"Báo cáo {status}.", ephemeral=True)
+        await interaction.followup.send(f"Báo cáo {status}.", ephemeral=True)
 
 
 def _channel_allowed(settings: object, channel_id: int | None) -> bool:
@@ -751,6 +876,7 @@ def _screening_request(
     edited: bool,
     allow_webhook: bool = False,
     npc: bool = False,
+    qr_payloads: tuple[str, ...] = (),
 ) -> ScreeningRequest:
     """`npc` is the simulator webhook (SIM_*); `allow_webhook` is DISCORD_DEMO_WEBHOOK_IDS."""
     if allow_webhook or npc:
@@ -785,7 +911,7 @@ def _screening_request(
         message={
             "text": message.content,
             "edited": edited,
-            "qr_payloads": [],
+            "qr_payloads": list(qr_payloads),
             "has_attachments": bool(message.attachments),
         },
         sender=sender,

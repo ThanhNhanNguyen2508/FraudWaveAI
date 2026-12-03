@@ -8,15 +8,19 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlsplit
 
 import discord
 from discord import app_commands
 from discord.ext import commands
+from pydantic import ValidationError
 
+from fraudweave_tv2.api import ApiFailure
 from fraudweave_tv2.config import Settings, SimulatorSettings
-from fraudweave_tv2.flows import SafeTransferHandoff
+from fraudweave_tv2.contracts import RecipientInput, TransferRiskRequest
+from fraudweave_tv2.limits import QrQueueFull
+from fraudweave_tv2.rendering import transfer_embed
 from fraudweave_tv2.simulator.dispatcher import DispatchError, WebhookDispatcher
 from fraudweave_tv2.simulator.loader import (
     ScenarioError,
@@ -31,59 +35,85 @@ logger = logging.getLogger(__name__)
 
 # Must exceed the screening request timeout (15 s in api.py), or a slow answer looks lost.
 OUTCOME_TIMEOUT_SECONDS = 20.0
-_LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
-# Scenarios whose SafeTransfer result depends on synthetic data or on a demo-mode screening ID.
-_NEEDS_SYNTHETIC_WEB = frozenset({"S01", "S02", "S05", "S06"})
+# Every simulator check runs in the synthetic data scope: it can read only seeded registry rows,
+# groups and evidence on 999000 accounts, and a live check never sees what it touches.
+CHECK_MODE = "demo"
 
 _PREREQUISITES = {
-    "S01": "Cần admin chạy `/setup` khai báo tài khoản quỹ {group_fund}.",
-    "S02": "Backend cần có tổ chức synthetic EVN-demo và Guardian ở chế độ demo.",
-    "S05": "Cần moderator thật bấm `/confirm`. Chỉ có một server: chưa chứng minh liên cộng đồng.",
+    "S01": (
+        "Bối cảnh: nhóm mô phỏng **Lớp 5A (demo)**, tài khoản quỹ đã khai báo {group_fund}. "
+        "Không cần `/setup`; Group Trust thật của server không bị đọc hay ghi."
+    ),
+    "S02": "Tổ chức mô phỏng **EVN-demo** trong registry synthetic.",
+    "S05": (
+        "Cần một moderator thật bấm **Moderator xác nhận** hoặc `/confirm`. Tài khoản báo cáo "
+        "được tạo mới cho lượt này. Chỉ có một server: chưa chứng minh liên cộng đồng."
+    ),
     "S06": (
-        "Cần EVN-demo (Guardian demo) và `/setup` tài khoản quỹ {group_fund}. "
-        "NPC thủ quỹ chỉ là mô phỏng, không phải danh tính đã xác thực."
+        "Tổ chức mô phỏng **EVN-demo** và nhóm mô phỏng **Lớp 5A (demo)**, quỹ {group_fund}. "
+        "NPC thủ quỹ chỉ là nhân vật mô phỏng, không phải danh tính đã xác thực."
     ),
 }
+_SAFETRANSFER_ACTIONS = frozenset(
+    {
+        "open_guardian_transfer_link",
+        "open_safetransfer_manual",
+        "open_safetransfer_with_claim",
+        "open_safetransfer_with_group_context",
+        "open_safetransfer_fixture",
+        "discord_report",
+        "discord_confirm",
+    }
+)
 
 
-def web_blocker(settings: Settings, scenario_id: str) -> str | None:
-    """Why the public Web Check cannot verify a synthetic scenario for an ordinary visitor."""
-    url = settings.safe_transfer_web_url
-    if not url:
-        return "BLOCKED: chưa cấu hình SAFE_TRANSFER_WEB_URL."
-    if scenario_id not in _NEEDS_SYNTHETIC_WEB or urlsplit(url).hostname in _LOOPBACK:
-        return None
-    return (
-        "BLOCKED trên web công khai: dữ liệu synthetic và screening_id demo chỉ được đọc trong "
-        "phiên kiểm thử có mã truy cập. Kết quả web ở bước này không dùng để nghiệm thu."
-    )
+@dataclass(frozen=True)
+class SafeCheck:
+    """One SafeTransfer request the simulator may send. Built from the scenario, never typed."""
+
+    bank: str
+    account_no: str
+    amount_band: str
+    screening_id: str | None = None
+    claim: dict[str, str] | None = None
+    qr_fixture: str | None = None
+    note: str = ""
+
+
+def amount_band(amount_vnd: int | None) -> str:
+    amount = amount_vnd or 0
+    if amount < 1_000_000:
+        return "lt_1m"
+    if amount < 10_000_000:
+        return "1m_10m"
+    return "10m_50m" if amount < 50_000_000 else "gt_50m"
 
 
 def describe_outcome(outcome: ScreenOutcome) -> str:
     if outcome.status == "ok":
         codes = ", ".join(outcome.codes) or "không có"
         label = "Tier 0 (không cảnh báo)" if outcome.tier == 0 else f"Tier {outcome.tier}"
-        return f"Guardian đã phân tích: **{label}** · mã: {codes}"
+        scope = " · phạm vi dữ liệu mô phỏng" if outcome.scope == "demo" else ""
+        return f"Guardian đã phân tích: **{label}** · mã: {codes}{scope}"
     if outcome.status == "error":
         return f"⚠️ **KHÔNG KIỂM TRA ĐƯỢC** ({outcome.error}). Đây không phải Tier 0."
     return "⚠️ **KHÔNG NHẬN ĐƯỢC KẾT QUẢ** từ pipeline của bot. Đây không phải Tier 0."
 
 
-def _handoff_url(settings: Settings, screening_id: str | None) -> str | None:
-    try:
-        return SafeTransferHandoff(settings.safe_transfer_web_url).build_url(screening_id)
-    except ValueError:
-        return None
-
-
 class CheckpointView(discord.ui.View):
-    def __init__(self, cog: SimulatorCog, session: Session, url: str | None) -> None:
+    def __init__(self, cog: SimulatorCog, session: Session, check: SafeCheck | None) -> None:
         super().__init__(timeout=cog.simulator.session_timeout_seconds)
         self.cog = cog
         self.session_id = session.id
         self.index = session.index
-        if url:
-            self.add_item(discord.ui.Button(label="Mở SafeTransfer Check", url=url))
+        self.check = check
+        if check is None:
+            self.remove_item(self.run_check)
+
+    @discord.ui.button(label="Kiểm tra SafeTransfer", style=discord.ButtonStyle.success)
+    async def run_check(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        del button
+        await self.cog.handle_check(interaction, self.session_id, self.check)
 
     @discord.ui.button(label="Tiếp tục", style=discord.ButtonStyle.primary)
     async def proceed(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
@@ -246,11 +276,10 @@ class SimulatorCog(commands.Cog):
         note = _PREREQUISITES.get(scenario.id)
         if note:
             lines.append(note.format(group_fund=self._account(session, "group_fund")))
-        blocker = web_blocker(self.settings, scenario.id)
-        if blocker:
-            lines.append(blocker)
-        if self.settings.safe_transfer_mode != "demo" and scenario.id in _NEEDS_SYNTHETIC_WEB:
-            lines.append("SAFE_TRANSFER_MODE đang là `live`: `/check-qr` bỏ qua dữ liệu synthetic.")
+        lines.append(
+            "Guardian và SafeTransfer chạy thật trên backend, trong **phạm vi dữ liệu mô phỏng**: "
+            "không đọc hay thay đổi dữ liệu và giao dịch thật."
+        )
         return "\n".join(lines)
 
     async def _advance(self, session: Session, channel: Any) -> None:
@@ -278,12 +307,8 @@ class SimulatorCog(commands.Cog):
         message_id = await self.dispatcher.send(scenario.actors[step["actor"]], step["text"], files)
         outcome = await self.board.wait(message_id, OUTCOME_TIMEOUT_SECONDS)
         session.outcomes[step["id"]] = outcome
-        url = _handoff_url(self.settings, outcome.screening_id) if outcome.screening_id else None
-        view = None
-        if url:
-            view = discord.ui.View(timeout=self.simulator.session_timeout_seconds)
-            view.add_item(discord.ui.Button(label="SafeTransfer (kèm ngữ cảnh)", url=url))
-        await self._post(channel, f"`{step['id']}` {describe_outcome(outcome)}", view=view)
+        session.attachments[step["id"]] = tuple(a["fixture"] for a in step.get("attachments", []))
+        await self._post(channel, f"`{step['id']}` {describe_outcome(outcome)}")
 
     def _observation(self, session: Session, step: dict[str, Any]) -> str:
         outcome = session.outcomes.get(step["message_ref"])
@@ -294,10 +319,73 @@ class SimulatorCog(commands.Cog):
             f"Kỳ vọng (chỉ để đối chiếu):\n{expected}"
         )
 
+    def _safe_check(
+        self, session: Session, step: dict[str, Any], lines: list[str]
+    ) -> SafeCheck | None:
+        """The check a SafeTransfer step asks for, from the scenario and real Guardian output."""
+        action = step.get("action", "")
+        key = step.get("recipient_fixture")
+        if action not in _SAFETRANSFER_ACTIONS or not key:
+            return None
+        recipient = session.scenario.fixtures.get(key, {})
+        reference = step.get("message_ref") or step.get("attachment_ref")
+        if action == "open_safetransfer_with_group_context":
+            # The group claim must come from the fund holder's own message (m3), never be typed.
+            reference = "m3"
+        if action in {"open_safetransfer_manual", "open_safetransfer_fixture", "discord_report"}:
+            reference = None  # the scenario asks for a check without conversation context
+        if action == "discord_confirm":
+            return None
+        outcome = session.outcomes.get(reference) if reference else None
+        screening_id = None
+        if outcome is not None and outcome.scope == "demo":
+            screening_id = outcome.screening_id
+        claim = None
+        note = ""
+        if reference and screening_id:
+            note = f"Ngữ cảnh: screening_id thật Guardian cấp cho `{reference}`."
+        elif reference and outcome is not None and outcome.scope == "server":
+            lines.append(
+                "Backend Guardian chưa hỗ trợ phạm vi dữ liệu mô phỏng: kiểm tra này không kèm "
+                "ngữ cảnh hội thoại (cập nhật backend để có ngữ cảnh)."
+            )
+            if action == "open_safetransfer_with_group_context":
+                return None
+        elif reference:
+            if action == "open_safetransfer_with_group_context":
+                lines.append(
+                    "BLOCKED nhánh này: Guardian không cấp ngữ cảnh nhóm cho `m3`; "
+                    "không thay bằng claim tự nhập."
+                )
+                return None
+            if action == "open_safetransfer_with_claim":
+                claim = {
+                    "source": "user_declared",
+                    "claimed_org_raw": session.scenario.fixtures["charity"]["name"],
+                }
+                note = "Không có screening_id: dùng claim tổ chức nhập tay như kịch bản mô tả."
+            else:
+                note = (
+                    f"Guardian không cấp screening_id cho `{reference}`: "
+                    "kiểm tra không kèm ngữ cảnh."
+                )
+        elif action == "discord_report":
+            note = "Kiểm tra trước khi báo cáo, để so sánh với sau khi báo cáo và xác nhận."
+        attachments = session.attachments.get(step.get("attachment_ref") or "", ())
+        return SafeCheck(
+            bank=str(recipient.get("bank")),
+            account_no=str(recipient.get("account_no")),
+            amount_band=amount_band(step.get("amount_vnd")),
+            screening_id=screening_id,
+            claim=claim,
+            qr_fixture=attachments[0] if attachments else None,
+            note=note,
+        )
+
     async def _checkpoint(self, session: Session, channel: Any, step: dict[str, Any]) -> None:
         steps = session.scenario.steps
         lines = ["**Đến lượt bạn**"]
-        url = None
+        check = None
         if step["type"] == "user_action":
             lines.append(step["instruction_vi"])
             if step.get("community") == "B":
@@ -307,18 +395,14 @@ class SimulatorCog(commands.Cog):
                 lines.append(f"Tài khoản mô phỏng: {account}")
             if step.get("amount_vnd"):
                 lines.append(f"Số tiền mô phỏng: {step['amount_vnd']:,} đồng")
-            action = step.get("action", "")
-            if "safetransfer" in action or "transfer_link" in action:
-                reference = step.get("message_ref") or step.get("attachment_ref")
-                if action == "open_safetransfer_with_group_context":
-                    reference = "m3"
-                outcome = session.outcomes.get(reference) if reference else None
-                screening_id = outcome.screening_id if outcome else None
-                url = _handoff_url(self.settings, screening_id)
-                if reference and not screening_id:
-                    lines.append(
-                        "Guardian không cấp screening_id cho tin này: link không kèm ngữ cảnh."
-                    )
+            if step.get("action") == "discord_report":
+                lines.append(
+                    "Bấm **Báo cáo** dưới cảnh báo của Guardian (nếu có) hoặc dùng `/report` với "
+                    "tài khoản trên, loại `other`."
+                )
+            check = self._safe_check(session, step, lines)
+            if check is not None and check.note:
+                lines.append(check.note)
             session.index += 1
         following = steps[session.index] if session.index < len(steps) else None
         if following and following["type"] == "observe_safetransfer":
@@ -326,12 +410,78 @@ class SimulatorCog(commands.Cog):
             lines.append(
                 f"Kỳ vọng (chỉ để đối chiếu): {verdicts}. {following['expected_behavior_vi']}"
             )
-            blocker = web_blocker(self.settings, session.scenario.id)
-            if blocker:
-                lines.append(blocker)
             session.index += 1
+        if check is not None:
+            lines.append("Bấm **Kiểm tra SafeTransfer** để xem kết quả thật.")
         lines.append("Bấm **Tiếp tục** (hoặc `/demo_next`) khi xong.")
-        await self._post(channel, "\n".join(lines), view=CheckpointView(self, session, url))
+        await self._post(channel, "\n".join(lines), view=CheckpointView(self, session, check))
+
+    async def handle_check(
+        self, interaction: discord.Interaction, session_id: str, check: SafeCheck | None
+    ) -> None:
+        if not await self._in_demo_channel(interaction):
+            return
+        session = self.sessions.current()
+        permissions = getattr(interaction.user, "guild_permissions", None)
+        moderator = bool(permissions and permissions.manage_messages)
+        if check is None or session is None or session.id != session_id:
+            await interaction.response.send_message("Phiên này đã kết thúc.", ephemeral=True)
+            return
+        if interaction.user.id != session.owner_id and not moderator:
+            await interaction.response.send_message(
+                "Chỉ người bắt đầu phiên hoặc moderator được kiểm tra.", ephemeral=True
+            )
+            return
+        services = self.bot.services
+        for limiter, key in (
+            (services.user_limiter, interaction.user.id),
+            (services.global_limiter, "api"),
+        ):
+            allowed, retry_after = limiter.consume(key)
+            if not allowed:
+                await interaction.response.send_message(
+                    f"Đang giới hạn yêu cầu. Thử lại sau {retry_after} giây.", ephemeral=True
+                )
+                return
+        self.sessions.touch(session)
+        await interaction.response.defer(thinking=True)
+        try:
+            result, via_qr = await self._run_check(services, check)
+        except (ApiFailure, ValidationError, ValueError, QrQueueFull) as exc:
+            message = exc.user_message if isinstance(exc, ApiFailure) else "Không kiểm tra được."
+            await interaction.followup.send(
+                f"⚠️ **KHÔNG KIỂM TRA ĐƯỢC**: {message} Đây không phải kết quả đánh giá."
+            )
+            return
+        source = "mã VietQR" if via_qr else "số tài khoản"
+        context = "có screening_id" if check.screening_id else "không có screening_id"
+        await interaction.followup.send(
+            f"Kết quả SafeTransfer thật · phạm vi dữ liệu mô phỏng · "
+            f"nhập bằng {source} · {context}",
+            embed=transfer_embed(result),
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+    async def _run_check(self, services: Any, check: SafeCheck) -> tuple[Any, bool]:
+        recipient = None
+        if check.qr_fixture:
+            image = asset_path(check.qr_fixture).read_bytes()
+            async with services.qr_gate.slot():
+                decoded = await services.api.decode_qr(image, "image/png")
+            payload = decoded.get("vietqr_payload")
+            if isinstance(payload, str) and payload:
+                recipient = RecipientInput(vietqr_payload=payload)
+        via_qr = recipient is not None
+        if recipient is None:
+            recipient = RecipientInput(bank=check.bank, account_no=check.account_no)
+        request = TransferRiskRequest(
+            recipient=recipient,
+            amount_band=check.amount_band,
+            screening_id=check.screening_id,
+            claim_context=check.claim,
+            mode=CHECK_MODE,
+        )
+        return await services.api.transfer_risk(request), via_qr
 
     def _summary(self, session: Session) -> str:
         outcomes = session.outcomes.values()

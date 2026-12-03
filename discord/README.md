@@ -60,11 +60,28 @@ and optionally `SIM_SESSION_TIMEOUT_SECONDS` (default 600). One session runs at 
 comparison. A public Web Check does not read synthetic data without a test session, so those
 checkpoints are reported as BLOCKED.
 
-## Listening to every channel
+## Screening scope and moderator alerts
 
-`DISCORD_CHANNEL_IDS=*` screens and accepts commands in every channel and thread of the allowed
-guilds that the bot can view. The moderator channel is not screened. All message text in those
-channels is sent to Guardian, and the global limit of 60 screenings per minute is shared.
+`DISCORD_SCREEN_SCOPE=guild` (the default) screens every channel and thread of the allowed guilds
+that the bot can view, including channels created later; `DISCORD_CHANNEL_IDS` is then not used.
+`DISCORD_SCREEN_SCOPE=channels` restores the explicit list (`*` = all). The moderator channel is
+never screened. A message that is not screened is logged as `screen skipped reason=...` (no IDs,
+no text), so it cannot be mistaken for Tier 0. At start-up the bot logs how many channels it
+screens.
+
+Tier 1 is posted to the moderator channel; Tier 2/3 is answered in the channel and also posted to
+the moderator channel, pinging `DISCORD_MOD_ROLE_ID` if set. Each message alerts at most once
+(edits do not alert again) and alerts are capped at 20 per minute. NPC messages never page
+moderators.
+
+## Simulated data scope
+
+NPC messages are screened with `mode=demo` inside the synthetic group `SIM_DEMO_GROUP_HASH`, so
+Guardian sees the seeded EVN-demo organisation and the Lớp 5A fund, and its `screening_id` is
+readable only by a `demo` SafeTransfer check. The simulator's **Kiểm tra SafeTransfer** button
+calls `/v1/transfer-risk` with `mode=demo` for the scenario's synthetic account only (`999000`),
+optionally through the scenario's VietQR image. A live check never counts synthetic data. If the
+Guardian backend does not accept `mode` yet, the bot detects it once and screens NPCs as before.
 
 ## Implemented behavior
 

@@ -54,6 +54,10 @@ class ScreenRequest(RequestModel):
     channel_hash: str = Field(pattern=CHANNEL_HASH_PATTERN)
     message: ScreenMessage
     sender: ScreenSender
+    # PENDING-NEED-CONFIRM-CONTRACT(K08): optional data scope, like `mode` on transfer-risk.
+    # Absent = the server's FW_GUARDIAN_MODE (unchanged behaviour). `demo` only adds synthetic
+    # registry rows and groups, and its screening_id is readable only by a `demo` transfer-risk.
+    mode: Literal["live", "demo"] | None = None
 
 
 class EvidenceCandidate(ResponseModel):

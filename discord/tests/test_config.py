@@ -27,6 +27,7 @@ def test_settings_hide_secrets_from_repr(monkeypatch: pytest.MonkeyPatch) -> Non
 
 def test_settings_require_allowlists(monkeypatch: pytest.MonkeyPatch) -> None:
     _set_required_env(monkeypatch)
+    monkeypatch.setenv("DISCORD_SCREEN_SCOPE", "channels")
     monkeypatch.setenv("DISCORD_CHANNEL_IDS", "")
     with pytest.raises(SettingsError, match="DISCORD_CHANNEL_IDS"):
         Settings.from_env()
@@ -95,4 +96,31 @@ def test_settings_allow_demo_webhook_ids_only_in_demo_mode(
 
     monkeypatch.setenv("SAFE_TRANSFER_MODE", "live")
     with pytest.raises(SettingsError, match="DISCORD_DEMO_WEBHOOK_IDS"):
+        Settings.from_env()
+
+
+def test_guild_scope_is_the_default_and_needs_no_channel_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.delenv("DISCORD_SCREEN_SCOPE", raising=False)
+    monkeypatch.setenv("DISCORD_CHANNEL_IDS", "")
+    settings = Settings.from_env()
+    assert settings.screen_scope == "guild" and settings.all_channels
+
+
+def test_moderator_role_requires_a_moderator_channel(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("DISCORD_MOD_ROLE_ID", "345678901234567890")
+    monkeypatch.setenv("DISCORD_MOD_CHANNEL_ID", "")
+    with pytest.raises(SettingsError, match="DISCORD_MOD_ROLE_ID"):
+        Settings.from_env()
+    monkeypatch.setenv("DISCORD_MOD_CHANNEL_ID", "456789012345678901")
+    assert Settings.from_env().mod_role_id == 345678901234567890
+
+
+def test_unknown_screen_scope_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_required_env(monkeypatch)
+    monkeypatch.setenv("DISCORD_SCREEN_SCOPE", "everything")
+    with pytest.raises(SettingsError, match="DISCORD_SCREEN_SCOPE"):
         Settings.from_env()

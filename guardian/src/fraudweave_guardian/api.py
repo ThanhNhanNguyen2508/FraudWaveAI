@@ -15,7 +15,6 @@ SafeTransfer (K11: one process, one worker).
 import logging
 import os
 from pathlib import Path
-from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fraudweave.api.deps import get_settings, require_api_key
@@ -57,8 +56,8 @@ def _guardian_mode() -> str:
     return mode
 
 
-def _build_directory(request: Request, hmac_key: bytes) -> Directory:
-    include_synthetic = _guardian_mode() == "demo"
+def _build_directory(request: Request, hmac_key: bytes, mode: str | None = None) -> Directory:
+    include_synthetic = (mode or _guardian_mode()) == "demo"
     source = os.environ.get(REGISTRY_ENV, "db").strip() or "db"
     if source != "db":
         groups = os.environ.get(GROUPS_ENV, "").strip()
@@ -106,10 +105,37 @@ def get_guardian(request: Request) -> GuardianEngine:
     with state.guardian_lock:
         if state.guardian_engine is None:
             predictor = state.guardian_predictor or TorchClaimFramePredictor(model_dir_from_env())
-            state.guardian_engine = GuardianEngine(
-                predictor, directory, settings.hmac_key, writer
-            )
+            state.guardian_predictor = predictor  # one model in memory, shared by every mode
+            state.guardian_engine = GuardianEngine(predictor, directory, settings.hmac_key, writer)
     return state.guardian_engine
+
+
+def engine_for_mode(request: Request, mode: str | None) -> GuardianEngine:
+    """The engine for a request's data scope. No mode, or the server's own, is `get_guardian`.
+
+    Another mode gets its own engine (registry view and cache mode) but the same predictor, so a
+    `demo` request never changes what a `live` one sees, and the model is loaded once.
+    """
+    if mode is None or mode == _guardian_mode():
+        return get_guardian(request)
+    state = request.app.state
+    engines = state.guardian_mode_engines
+    if mode in engines:
+        return engines[mode]
+    get_guardian(request)  # make sure the shared predictor exists first
+    settings = get_settings(request)
+    directory = _build_directory(request, settings.hmac_key, mode)
+    writer = (
+        _ModeBoundScreeningWriter(state.screening_cache, mode)
+        if state.screening_cache is not None
+        else None
+    )
+    with state.guardian_lock:
+        if mode not in engines:
+            engines[mode] = GuardianEngine(
+                state.guardian_predictor, directory, settings.hmac_key, writer
+            )
+    return engines[mode]
 
 
 def enforce_screen_rate_limit(request: Request, client: str = Depends(require_api_key)) -> str:
@@ -138,18 +164,18 @@ def post_screen(
     body: ScreenRequest,
     request: Request,
     response: Response,
-    engine: Annotated[GuardianEngine, Depends(get_guardian)],
 ) -> ScreenResponse:
     request_id = get_request_id(request)
     try:
-        result = engine.screen(body)
+        result = engine_for_mode(request, body.mode).screen(body)
     except ModelUnavailableError as error:
         logger.warning("Guardian model unavailable request_id=%s", request_id)
         raise ApiError(503, ErrorCode.ENGINE_UNAVAILABLE, "Guardian engine unavailable") from error
     # Log only what is safe: no text, no names, no account or phone numbers.
     logger.info(
-        "screen request_id=%s tier=%s codes=%s latency_ms=%s",
+        "screen request_id=%s mode=%s tier=%s codes=%s latency_ms=%s",
         request_id,
+        body.mode or _guardian_mode(),
         result.tier,
         ",".join(c.code for c in result.contradictions),
         result.latency_ms,
@@ -163,6 +189,7 @@ def install_guardian(
     app: FastAPI,
     *,
     engine: GuardianEngine | None = None,
+    mode_engines: dict[str, GuardianEngine] | None = None,
     screening_cache: InMemoryScreeningCache | None = None,
     rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
@@ -179,6 +206,7 @@ def install_guardian(
     elif getattr(state, "screening_cache", None) is None:
         state.screening_cache = InMemoryScreeningCache()
     state.guardian_engine = engine
+    state.guardian_mode_engines = dict(mode_engines or {})
     state.guardian_predictor = getattr(state, "guardian_predictor", None)
     state.guardian_lock = Lock()
     if rate_limiter is None:
