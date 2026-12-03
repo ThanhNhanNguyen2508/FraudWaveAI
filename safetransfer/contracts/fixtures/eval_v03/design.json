@@ -828,5 +828,161 @@
    "account_spaces"
   ],
   "intent": "valid sid wins over form claim; empty context -> grey"
+ },
+ {
+  "id": "S3-O01",
+  "group": "O",
+  "noise": [],
+  "intent": "R1 manual, unique official, no claim -> 4b, no lookup"
+ },
+ {
+  "id": "S3-O02",
+  "group": "O",
+  "noise": [],
+  "intent": "R1 static QR, unique official -> 4b"
+ },
+ {
+  "id": "S3-O03",
+  "group": "O",
+  "noise": [
+   "qr_dynamic"
+  ],
+  "intent": "R1 manual/QR parity with O01"
+ },
+ {
+  "id": "S3-O04",
+  "group": "O",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "R10 /v1 live 4b without lookup"
+ },
+ {
+  "id": "S3-O05",
+  "group": "O",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "lookup result irrelevant when 4b matches"
+ },
+ {
+  "id": "S3-O06",
+  "group": "O",
+  "noise": [],
+  "intent": "R5 active verified beats 4b (EV-162 shape)"
+ },
+ {
+  "id": "S3-O07",
+  "group": "O",
+  "noise": [],
+  "intent": "R5 historical beats 4b"
+ },
+ {
+  "id": "S3-O08",
+  "group": "O",
+  "noise": [],
+  "intent": "R5 unverified active: rule 5 before 4b (D-119b)"
+ },
+ {
+  "id": "S3-O09",
+  "group": "O",
+  "noise": [],
+  "intent": "expired unverified ignored -> 4b"
+ },
+ {
+  "id": "S3-O10",
+  "group": "O",
+  "noise": [],
+  "intent": "R3 claim other org -> C2"
+ },
+ {
+  "id": "S3-O11",
+  "group": "O",
+  "noise": [],
+  "intent": "R2 claim same org -> rule 4"
+ },
+ {
+  "id": "S3-O12",
+  "group": "O",
+  "noise": [],
+  "intent": "R4 ambiguous owner -> as 0.3, 5b"
+ },
+ {
+  "id": "S3-O13",
+  "group": "O",
+  "noise": [],
+  "intent": "R4 ambiguous + lookup failed -> grey"
+ },
+ {
+  "id": "S3-O14",
+  "group": "O",
+  "noise": [],
+  "intent": "R4 ambiguous on /v1 -> grey"
+ },
+ {
+  "id": "S3-O15",
+  "group": "O",
+  "noise": [],
+  "intent": "R6 invalid screening blocks 4b"
+ },
+ {
+  "id": "S3-O16",
+  "group": "O",
+  "noise": [],
+  "intent": "R6 valid screening without claim blocks 4b"
+ },
+ {
+  "id": "S3-O17",
+  "group": "O",
+  "noise": [],
+  "intent": "A09 guild_hash only stays claim_absent -> 4b"
+ },
+ {
+  "id": "S3-O18",
+  "group": "O",
+  "noise": [],
+  "intent": "P8 role other is a claim -> no 4b"
+ },
+ {
+  "id": "S3-O19",
+  "group": "O",
+  "noise": [],
+  "intent": "R7 synthetic org account in real scope -> invisible, grey"
+ },
+ {
+  "id": "S3-O20",
+  "group": "O",
+  "noise": [],
+  "intent": "R7 synthetic scope sees synthetic org -> 4b"
+ },
+ {
+  "id": "S3-O21",
+  "group": "O",
+  "noise": [],
+  "intent": "never_asks org, no claim -> 4b (C6 needs claim)"
+ },
+ {
+  "id": "S3-O22",
+  "group": "O",
+  "noise": [],
+  "intent": "simulation evidence in demo beats 4b"
+ },
+ {
+  "id": "S3-O23",
+  "group": "O",
+  "noise": [],
+  "intent": "group fund account is not registry -> 5b as 0.3"
+ },
+ {
+  "id": "S3-O24",
+  "group": "O",
+  "noise": [],
+  "intent": "retracted verified ignored -> 4b"
+ },
+ {
+  "id": "S3-O25",
+  "group": "O",
+  "noise": [],
+  "intent": "claim org vs ambiguous owner -> C2"
  }
 ]

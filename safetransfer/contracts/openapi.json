@@ -972,6 +972,29 @@
         "title": "RecipientInput",
         "type": "object"
       },
+      "RegistryMatch": {
+        "properties": {
+          "org_id": {
+            "title": "Org Id",
+            "type": "string"
+          },
+          "org_name": {
+            "title": "Org Name",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "org_id",
+          "org_name",
+          "source_url"
+        ],
+        "title": "RegistryMatch",
+        "type": "object"
+      },
       "RegistryOrg": {
         "description": "One Org Registry record (contract s5.5); `is_synthetic` marks demo data (privacy rule).",
         "properties": {
@@ -1216,6 +1239,16 @@
             ],
             "title": "Recommended Action",
             "type": "string"
+          },
+          "registry_match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistryMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "verdict": {
             "enum": [

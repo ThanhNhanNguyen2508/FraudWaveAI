@@ -66,3 +66,19 @@ class NameInquiryMock:
 
     def lookup(self, recipient_key: str) -> NameInquiry:
         return self._holders.get(recipient_key, UNKNOWN_HOLDER)
+
+
+def mock_lookup_entries(path: Path) -> dict[tuple[str, str], str]:
+    """`(bank_bin, account_no) -> masked holder name` for the synthetic account lookup (T-42).
+
+    Same file and validation as `NameInquiryMock`. The keys are raw synthetic account numbers
+    (`999000` range only, enforced by the file model), so they are safe to hold in memory.
+    """
+    data = _HolderFile.model_validate(json.loads(path.read_text(encoding="utf-8")))
+    return {
+        (
+            resolve_bank(h.bank).bank_bin,
+            normalize_account_number(h.account_no),
+        ): h.holder_name_masked
+        for h in data.holders
+    }

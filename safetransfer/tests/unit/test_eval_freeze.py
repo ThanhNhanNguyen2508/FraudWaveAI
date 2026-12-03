@@ -203,7 +203,7 @@ def test_a_different_running_policy_is_refused_before_any_database_access(
 def test_the_live_policy_is_newer_than_the_0_2_eval_so_the_runner_refuses_it(
     tmp_path: Path,
 ) -> None:
-    """T-41: the frozen 0.2 set must not be scored against st-policy-0.3 by accident."""
+    """T-41/T-42: the frozen 0.2 set must not be scored against the live policy by accident."""
     from sqlalchemy import create_engine
 
     from fraudweave.eval.runner import run_eval
@@ -211,7 +211,7 @@ def test_the_live_policy_is_newer_than_the_0_2_eval_so_the_runner_refuses_it(
 
     engine = create_engine("postgresql+psycopg://u:p@127.0.0.1:1/never_used_test")
 
-    assert POLICY_VERSION == "st-policy-0.3"
+    assert POLICY_VERSION == "st-policy-0.4"
     with pytest.raises(FreezeError, match="frozen for st-policy-0.2"):
         run_eval(engine, _make_set(tmp_path))
     with pytest.raises(FreezeError, match="frozen for st-policy-0.2"):

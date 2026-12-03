@@ -9,6 +9,7 @@ Request bodies (account number, QR payload, memo) are never logged; only excepti
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -23,6 +24,7 @@ from fraudweave.common.contracts import (
     NormalizedRecipient,
     OfficialAlternative,
     RecipientInput,
+    RegistryMatch,
     TransferRiskRequest,
     TransferRiskResponse,
 )
@@ -35,6 +37,7 @@ from fraudweave.common.normalize import (
 from fraudweave.common.reasons import build_contradiction
 from fraudweave.common.vietqr.parse import InvalidQrError, parse_vietqr, vietqr_account_number
 from fraudweave.evidence.repository import EvidenceLookup, lookup_account_evidence
+from fraudweave.registry.repository import OrgRecord, find_orgs_by_official_account
 from fraudweave.safetransfer.account_lookup import AccountLookup
 from fraudweave.safetransfer.claim_providers import (
     ResolvedClaim,
@@ -48,6 +51,7 @@ from fraudweave.safetransfer.policy import (
     PolicyLookupStatus,
     c2_uses_group_fund_wording,
     decide,
+    lookup_may_change,
     never_asks_transfer,
 )
 from fraudweave.storage.models import AuditLog
@@ -101,14 +105,48 @@ def _raw_account_number(recipient: RecipientInput) -> str:
     return normalize_account_number(recipient.account_no or "")
 
 
-def _policy_input(
-    claim: ResolvedClaim,
-    lookup: EvidenceLookup,
-    key: str,
-    holder_type: str,
-    lookup_status: PolicyLookupStatus,
-) -> PolicyInput:
+def may_reach_rule_5b(request: TransferRiskRequest) -> bool:
+    """Can this request ever reach rule 5b (no claim at all)? Only then is a lookup worth its cost.
+
+    Any non-blank `screening_id` (valid, unknown, expired or malformed), a claimed organisation or
+    a claimed role means the request is not a "no claim" case, so the lookup could not make it
+    green and would only spend quota (SPEC s4c.1, Q5, D-116.1). The gate never reads the screening
+    cache. A `guild_hash` alone is a group context, not a claim, so it does not stop the lookup
+    (A09, D-112).
+    """
+    if (request.screening_id or "").strip():
+        return False
+    claim = request.claim_context
+    if claim is None:
+        return True
+    if claim.claimed_role is not None:
+        return False
+    return not ((claim.claimed_org_id or "").strip() or (claim.claimed_org_raw or "").strip())
+
+
+@dataclass(frozen=True, slots=True)
+class AssessOutcome:
+    """A verdict plus what the lookup said; the holder name is for the web page alone."""
+
+    response: TransferRiskResponse
+    lookup_status: PolicyLookupStatus
+    holder_name: str | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class _Facts:
+    """Everything one read session gathers; the policy input is built from it."""
+
+    claim: ResolvedClaim
+    evidence: EvidenceLookup
+    holder: NameInquiry
+    registry_orgs: tuple[OrgRecord, ...]
+
+
+def _policy_input(facts: _Facts, key: str, lookup_status: PolicyLookupStatus) -> PolicyInput:
+    claim, lookup, holder_type = facts.claim, facts.evidence, facts.holder.holder_type
     org, group = claim.org, claim.group
+    count = len(facts.registry_orgs)
     return PolicyInput(
         org_claim=claim.org_claim,
         org_never_asks_transfer=org is not None and never_asks_transfer(org.never_asks),
@@ -121,6 +159,7 @@ def _policy_input(
         unverified_evidence=lookup.unverified,
         historical_verified=lookup.historical_verified,
         screening_state=claim.screening_state,
+        registry_match="none" if count == 0 else "unique" if count == 1 else "ambiguous",
         lookup_status=lookup_status,
     )
 
@@ -146,10 +185,19 @@ def _contradictions(
     return result
 
 
-def _demo_data_used(claim: ResolvedClaim, lookup: EvidenceLookup, holder: NameInquiry) -> bool:
-    """True when synthetic data actually shaped the answer (D-062), not merely `mode=demo`."""
+def _demo_data_used(
+    claim: ResolvedClaim,
+    lookup: EvidenceLookup,
+    holder: NameInquiry,
+    registry_org: OrgRecord | None = None,
+) -> bool:
+    """True when synthetic data actually shaped the answer (D-062), not merely `mode=demo`.
+
+    `registry_org` is the single registry owner named in the response (rule 4b), if any.
+    """
     return (
         lookup.demo_data_used
+        or (registry_org is not None and registry_org.is_synthetic)
         or (claim.org is not None and claim.org.is_synthetic)
         or (claim.group is not None and claim.group.is_synthetic)
         or holder.holder_type != "unknown"  # every holder comes from the mock today
@@ -175,6 +223,15 @@ def _official_alternative(claim: ResolvedClaim) -> OfficialAlternative | None:
     )
 
 
+def _registry_match(orgs: tuple[OrgRecord, ...]) -> RegistryMatch | None:
+    """Named only when exactly one org in scope owns the account (D-118); else nothing."""
+    if len(orgs) != 1:
+        return None
+    return RegistryMatch(
+        org_id=orgs[0].org_id, org_name=orgs[0].name, source_url=orgs[0].source_url
+    )
+
+
 class TransferRiskService:
     def __init__(
         self,
@@ -193,33 +250,56 @@ class TransferRiskService:
         self._clock = clock
         self._timer = timer
 
-    @staticmethod
     def _lookup_account(
+        self,
         request: TransferRiskRequest,
         recipient: NormalizedRecipient,
-        account_lookup: AccountLookup | None,
+        account_lookup: AccountLookup,
         lookup_client: str | None,
-    ) -> PolicyLookupStatus:
-        """Ask the provider who holds the account, once, and keep only its status.
+    ) -> tuple[PolicyLookupStatus, str | None]:
+        """Ask the provider who holds the account, once; returns its status and the name (if ok).
 
-        No provider means `not_attempted` (the `/v1` path). A live request on the synthetic
-        range never leaves the process (SPEC s4b.2). A provider that raises is `unavailable`:
-        the check still gets a verdict, it just cannot reach rule 5b. The account digits and the
-        holder name stay in memory; the name is dropped here and never reaches the response.
+        The caller has already decided a lookup is worth its cost. A provider that raises is
+        `unavailable`: the check still gets a verdict, it just cannot reach rule 5b. The account
+        digits and the holder name stay in memory; the name goes back only to the caller of
+        `assess_with_lookup`, never into the audit row, a log line or `/v1`.
         """
-        if account_lookup is None:
-            return "not_attempted"
         account_no = _raw_account_number(request.recipient)
-        if request.mode == "live" and account_no.startswith(SYNTHETIC_ACCOUNT_PREFIX):
-            return "not_attempted"
         try:
             result = account_lookup.lookup(
                 bank_by_bin(recipient.bank_bin), account_no, client=lookup_client or "unknown"
             )
         except Exception as exc:  # noqa: BLE001  (any provider failure must not change the verdict)
             logger.warning("account lookup failure %s", type(exc).__name__)
-            return "unavailable"
-        return result.status
+            return "unavailable", None
+        return result.status, result.holder_name
+
+    @staticmethod
+    def _storage_unavailable(exc: SQLAlchemyError, request_id: str) -> ApiError:
+        # Never fall back to a verdict without the data behind it.
+        logger.error(
+            "transfer-risk storage failure %s request_id=%s", type(exc).__name__, request_id
+        )
+        return ApiError(503, ErrorCode.INTERNAL_ERROR, "The check is temporarily unavailable")
+
+    def _lookup_wanted(
+        self,
+        request: TransferRiskRequest,
+        recipient: NormalizedRecipient,
+        now: datetime,
+        request_id: str,
+    ) -> bool:
+        """Database-first gate (SPEC s4d.4): read once, then ask whether a lookup could matter.
+
+        The read session closes before this returns, so no connection is held while a provider
+        runs. A storage failure is the same 503 as the final read, and no provider is called.
+        """
+        try:
+            with self._sessions() as session:
+                facts = self._gather(session, request, recipient, now)
+        except SQLAlchemyError as exc:
+            raise self._storage_unavailable(exc, request_id) from exc
+        return lookup_may_change(_policy_input(facts, recipient.recipient_key, "not_attempted"))
 
     def assess(
         self,
@@ -231,14 +311,44 @@ class TransferRiskService:
     ) -> TransferRiskResponse:
         """Return the verdict for one payee; raises ApiError for bad input or a failed lookup.
 
-        `account_lookup` is the name-inquiry provider (T-41); the `/v1` router passes none, so it
-        never reaches rule 5b. It is called before the database session opens, so a slow provider
-        never holds a connection, and its failure never turns into a 5xx.
+        The `/v1` router passes no provider, so it never reaches rule 5b.
+        """
+        return self.assess_with_lookup(
+            request, request_id, account_lookup=account_lookup, lookup_client=lookup_client
+        ).response
+
+    def assess_with_lookup(
+        self,
+        request: TransferRiskRequest,
+        request_id: str,
+        *,
+        account_lookup: AccountLookup | None = None,
+        lookup_client: str | None = None,
+    ) -> AssessOutcome:
+        """Like `assess`, but also returns the lookup status and holder name (the web page, T-42).
+
+        `account_lookup` is the name-inquiry provider (T-41). It is called only when the request
+        can reach rule 5b and a short preflight read says the answer is still open; no database
+        session is open while it runs, and its failure never turns into a 5xx.
         """
         started = self._timer()
         recipient = normalize_recipient(request.recipient, self._hmac_key)
-        lookup_status = self._lookup_account(request, recipient, account_lookup, lookup_client)
         now = self._clock()
+        lookup_status: PolicyLookupStatus = "not_attempted"
+        holder_name: str | None = None
+        if (
+            account_lookup is not None
+            and may_reach_rule_5b(request)
+            # A live request on the synthetic range never leaves the process (SPEC s4b.2).
+            and not (
+                request.mode == "live"
+                and _raw_account_number(request.recipient).startswith(SYNTHETIC_ACCOUNT_PREFIX)
+            )
+            and self._lookup_wanted(request, recipient, now, request_id)
+        ):
+            lookup_status, holder_name = self._lookup_account(
+                request, recipient, account_lookup, lookup_client
+            )
         try:
             with self._sessions() as session:
                 response = self._assess_in_session(
@@ -246,14 +356,39 @@ class TransferRiskService:
                 )
                 session.commit()
         except SQLAlchemyError as exc:
-            # Never fall back to a verdict without the data behind it.
-            logger.error(
-                "transfer-risk storage failure %s request_id=%s", type(exc).__name__, request_id
-            )
-            raise ApiError(
-                503, ErrorCode.INTERNAL_ERROR, "The check is temporarily unavailable"
-            ) from exc
-        return response
+            raise self._storage_unavailable(exc, request_id) from exc
+        return AssessOutcome(response, lookup_status, holder_name)
+
+    def _gather(
+        self,
+        session: Session,
+        request: TransferRiskRequest,
+        recipient: NormalizedRecipient,
+        now: datetime,
+    ) -> _Facts:
+        """Read-only: claim, registry reverse lookup, evidence and holder for one payee."""
+        claim = resolve_claim(
+            session,
+            claim_context=request.claim_context,
+            screening_id=request.screening_id,
+            screening=self._screening,
+            now=now,
+            mode=request.mode,
+        )
+        evidence = lookup_account_evidence(
+            session, recipient.recipient_key, mode=request.mode, now=now
+        )
+        registry_orgs = find_orgs_by_official_account(
+            session, recipient.recipient_key, include_synthetic=request.mode == "demo"
+        )
+        # The mock only knows synthetic accounts, so it is a demo-only source; a live verdict
+        # has no holder data until a real name inquiry exists (SPEC s2) and never fires C3.
+        holder = (
+            self._name_inquiry.lookup(recipient.recipient_key)
+            if request.mode == "demo"
+            else UNKNOWN_HOLDER
+        )
+        return _Facts(claim, evidence, holder, registry_orgs)
 
     def _assess_in_session(
         self,
@@ -265,31 +400,14 @@ class TransferRiskService:
         started: float,
         lookup_status: PolicyLookupStatus,
     ) -> TransferRiskResponse:
-        claim = resolve_claim(
-            session,
-            claim_context=request.claim_context,
-            screening_id=request.screening_id,
-            screening=self._screening,
-            now=now,
-            mode=request.mode,
-        )
-        lookup = lookup_account_evidence(
-            session, recipient.recipient_key, mode=request.mode, now=now
-        )
-        # The mock only knows synthetic accounts, so it is a demo-only source; a live verdict
-        # has no holder data until a real name inquiry exists (SPEC s2) and never fires C3.
-        holder = (
-            self._name_inquiry.lookup(recipient.recipient_key)
-            if request.mode == "demo"
-            else UNKNOWN_HOLDER
-        )
-        policy_input = _policy_input(
-            claim, lookup, recipient.recipient_key, holder.holder_type, lookup_status
-        )
+        facts = self._gather(session, request, recipient, now)
+        claim, lookup, holder = facts.claim, facts.evidence, facts.holder
+        policy_input = _policy_input(facts, recipient.recipient_key, lookup_status)
         decision = decide(policy_input)
 
         contradictions = _contradictions(decision, policy_input, claim, lookup)
         reason_codes = list(decision.reason_codes)  # screening_expired comes from the policy
+        registry = _registry_match(facts.registry_orgs)
         latency_ms = max(0, int((self._timer() - started) * 1000))
 
         response = TransferRiskResponse(
@@ -302,8 +420,11 @@ class TransferRiskService:
             evidence_summary=lookup.summary(),
             evidence=list(lookup.records),
             official_alternative=_official_alternative(claim),
+            registry_match=registry,
             reason_codes=reason_codes,
-            demo_data_used=_demo_data_used(claim, lookup, holder),
+            demo_data_used=_demo_data_used(
+                claim, lookup, holder, facts.registry_orgs[0] if registry is not None else None
+            ),
             policy_version=decision.policy_version,
             latency_ms=latency_ms,
         )

@@ -483,7 +483,12 @@ def test_a_valid_qr_payload_alone_is_resolved(service) -> None:
 
     assert response.recipient.source == "vietqr"
     assert response.recipient.account_masked == "*********0001"
-    assert response.verdict == "grey"
+    # Intended drift under st-policy-0.4 (D-118): Q01's account is the synthetic evn_demo official
+    # account, so with no claim rule 4b answers green instead of the 0.3 grey.
+    assert response.verdict == "green"
+    assert response.reason_codes == ["registry_official_account"]
+    assert response.registry_match is not None and response.registry_match.org_id == "evn_demo"
+    assert response.demo_data_used is True
 
 
 def test_a_storage_failure_is_a_503_never_a_verdict(hmac_key: bytes, caplog) -> None:

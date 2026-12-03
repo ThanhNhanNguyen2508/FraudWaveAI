@@ -61,6 +61,11 @@ MESSAGES_VI = MappingProxyType(
         # green (never "an toàn")
         "matches_official_account": "Khớp tài khoản chính thức của {subject} (nguồn: {source}).",
         "matches_declared_account": "Khớp tài khoản quỹ mà nhóm đã khai báo.",
+        # rule 4b (SPEC s4d.2): the payee is the one official account of a registry org
+        "registry_official_account": (
+            "Đây là tài khoản chính thức của {subject} theo danh sách tổ chức của SafeTransfer "
+            "(nguồn: {source}). Hãy chắc chắn bạn đang muốn chuyển cho {subject}."
+        ),
         # rule 5b: no claim, lookup succeeded, nothing found; never "an toàn" (D-104)
         "no_known_risk": (
             "Chưa phát hiện dấu hiệu lừa đảo. "
@@ -108,10 +113,22 @@ VERDICT_LABELS_VI = MappingProxyType(
 )
 # Rule 5b has its own label: nothing matched, nothing was found (SPEC s4b.4).
 NO_KNOWN_RISK_LABEL_VI = "Xanh: chưa phát hiện dấu hiệu lừa đảo"
+# Rule 4b has its own label too (D-118).
+REGISTRY_OFFICIAL_LABEL_VI = "Xanh: tài khoản chính thức của tổ chức"
 # Shown with every green (D-104).
 GREEN_DISCLAIMER_VI = (
     "Kết quả không đảm bảo giao dịch an toàn tuyệt đối. "
     "Vui lòng kiểm tra người nhận trước khi chuyển tiền."
+)
+# Where an evidence record came from, in words the page can show next to its date (T-42).
+EVIDENCE_SOURCE_LABELS_VI = MappingProxyType(
+    {
+        "public_warning": "Cảnh báo công khai của cơ quan chức năng",
+        "mod_confirmed": "Moderator đã xác nhận",
+        "curated_feed": "Nguồn tổng hợp đã kiểm duyệt",
+        "user_report": "Báo cáo của người dùng (chưa xác minh)",
+        "simulation": "Dữ liệu mô phỏng",
+    }
 )
 ACTION_LABELS_VI = MappingProxyType(
     {

@@ -9,6 +9,7 @@ from fraudweave.common.reasons import (
     GROUP_FUND_MESSAGES_VI,
     MESSAGES_VI,
     NO_KNOWN_RISK_LABEL_VI,
+    REGISTRY_OFFICIAL_LABEL_VI,
     VERDICT_LABELS_VI,
     build_contradiction,
     message_vi,
@@ -27,6 +28,8 @@ POLICY_REASON_CODES = {
     "no_known_risk",
     "account_lookup_invalid",
     "account_lookup_failed",
+    # st-policy-0.4 (SPEC s4d.2)
+    "registry_official_account",
 }
 
 
@@ -244,3 +247,16 @@ def test_no_user_copy_calls_a_green_safe_or_confirms_no_fraud() -> None:
     for text in green_copy:
         assert not any(phrase in text.casefold() for phrase in forbidden), text
         assert "an toàn" not in text.casefold(), text
+
+
+def test_registry_official_account_copy_names_the_org_and_the_source_without_an_safe_claim() -> (
+    None
+):
+    text = message_vi("registry_official_account", subject="Công ty X", source="trang chủ")
+
+    assert text == (
+        "Đây là tài khoản chính thức của Công ty X theo danh sách tổ chức của SafeTransfer "
+        "(nguồn: trang chủ). Hãy chắc chắn bạn đang muốn chuyển cho Công ty X."
+    )
+    assert "an toàn" not in text and "an toàn" not in REGISTRY_OFFICIAL_LABEL_VI
+    assert REGISTRY_OFFICIAL_LABEL_VI == "Xanh: tài khoản chính thức của tổ chức"

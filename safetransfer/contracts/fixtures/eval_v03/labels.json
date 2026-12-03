@@ -1,7 +1,40 @@
 {
- "policy_version": "st-policy-0.3",
+ "policy_version": "st-policy-0.4",
  "evaluation_instant": "2026-12-10T03:00:00Z",
- "provenance": "Synthetic supplemental set, AI-assisted labels (L1 Opus, L2 Sonnet, sequential, fresh context, spec-only), TV3 adjudication D-111. Not a held-out benchmark; not a measure of real-world accuracy.",
+ "provenance": "Synthetic supplemental set, AI-assisted labels (L1 Opus, L2 Sonnet, sequential, fresh context, spec-only), TV3 adjudication D-111. Not a held-out benchmark; not a measure of real-world accuracy. Revision 2 (D-116.1, TV3 02/12): S3-F07 reason codes changed by human adjudication (intentional drift, labelers not re-run); revision 1 is kept unchanged in contracts/fixtures/eval_history/v03-r1-d111/. Revision 3 (D-118, D-119, D-120; TV3 03/12): policy st-policy-0.4; group O (25 registry-first cases) added with L1 Opus / L2 Sonnet labels and TV3 adjudication; the 118 earlier labels are unchanged; revision 2 is kept unchanged in contracts/fixtures/eval_history/v03-r2-d117/.",
+ "revision": 3,
+ "changes": [
+  {
+   "id": "S3-F07",
+   "decision": "D-116.1",
+   "before": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "account_lookup_invalid",
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "after": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "reason": "TV3 approved intentional drift (D-116.1, 2026-12-02): the web lookup gate skips the name inquiry whenever a screening_id is present, valid or not, since rule 5b is then unreachable (SPEC s4b.2, s4c.1). Only the lookup reason disappears; the grey verdict and screening_expired stay. Not changed to match an observed result: decided before the code change."
+  }
+ ],
  "labels": [
   {
    "id": "S3-A01",
@@ -1507,7 +1540,6 @@
     "error_code": null,
     "contradiction_codes": [],
     "reason_codes": [
-     "account_lookup_invalid",
      "no_data",
      "screening_expired"
     ],
@@ -1527,7 +1559,7 @@
      "spec_gap": null
     }
    },
-   "adjudication": "L1 = L2, no adjudication needed"
+   "adjudication": "L1 = L2 at revision 1. Revision 2: TV3 human adjudication D-116.1 (2026-12-02), intentional drift: no account lookup when the request carries any screening_id (valid, invalid or expired), because such a request can never reach rule 5b; with no lookup, rule 6 adds no lookup reason. Verdict, action, contradictions and rule unchanged."
   },
   {
    "id": "S3-F08",
@@ -3445,6 +3477,767 @@
     }
    },
    "adjudication": "P5 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-O01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Real scope, no claim, no screening_id; BIDV 9991002000002 is official account of exactly one visible org (rt_bhxh) so registry_match=unique; no evidence -> rule 4b (§4d.2). Lookup cannot change the result, so not called.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Real scope, no claim, no screening_id; BIDV account is the unique official account of rt_bhxh, no evidence, so rule 4b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Static VietQR decodes to VCB 9991002000001 = rt_bhxh official (unique, non-synthetic); claim_absent, no evidence -> rule 4b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "QR decodes to VCB 9991002000001, unique rt_bhxh official account, no claim, no evidence: rule 4b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Dynamic QR (amount + memo) decodes to BIDV 9991002000002 = rt_bhxh official; memo is not a claim and amount does not change verdict; claim_absent + unique -> rule 4b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "QR decodes to BIDV 9991002000002 (rt_bhxh unique); amount/memo do not affect verdict; rule 4b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live; account normalises (whitespace removed) to 9991002000001 at VCB = rt_bhxh official; rule 4b applies on /v1 too (§4d.5) and does not need lookup.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Account normalises to 9991002000001 (rt_bhxh unique); 4b does not read lookup so /v1 without lookup is still green.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Bank '970422' matches MB BIN; MB 9991002000011 = rt_truong official, unique; rule 4b fires before 5b/6 and ignores lookup_status, so account_invalid is never requested/attached (§4d.2, §4d.4 step 4).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "BIN 970422 = MB; account is rt_truong unique official; 4b does not use lookup and lookup would not be called, so account_invalid is irrelevant.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active verified mod_confirmed evidence (expires now+10d) on the official account with no claim -> rule 3 red C5; registry match does not override (4b is after rule 3). C5 only in contradictions (P1).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active verified evidence (mod_confirmed, expires in 10 days) with no claim: rule 3 red, C5 only in contradictions (P1); registry match does not override.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Verified public_warning expired 20 days ago (within 730-day window) -> historical_verified=1 -> rule 3b before 4b; no claim so no matches_*.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Verified public_warning expired 20 days ago is within the 730-day window; rule 3b precedes 4b; no claim so no matches_* reason.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "unverified_reports"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active unverified user_report -> rule 5 amber; rule 4b is placed after rule 5 so registry match does not bypass it (§4d.2).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active unverified report triggers rule 5, which is evaluated before 4b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O09",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Unverified report expired 10 days ago: not active and unverified has no history -> ignored; official unique, claim_absent -> rule 4b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Unverified evidence expired 10 days ago is ignored (no history for unverified), so 4b applies.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O10",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C2"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Claim 'Trường Thử Nghiệm' resolves to rt_truong; BIDV 9991002000002 is rt_bhxh's account, not rt_truong's -> C2 (D-048: only the claimed org's official match confirms) -> rule 1 red. Registry match to another org does not help.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Claim resolves to rt_truong but the account is rt_bhxh's, not rt_truong's official account: C2 red; registry_match does not depend on claim.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O11",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Alias 'BHXH TN' resolves to rt_bhxh and VCB 9991002000001 is its official account -> claim confirmed -> rule 4 green (4b requires claim_absent).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Claim BHXH TN resolves to rt_bhxh and the account is its official account: rule 4; 4b not applicable since claim present.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O12",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "ACB 9991002000031 is official for two orgs -> registry_match=ambiguous -> same as 0.3. claim_absent, real non-synthetic account, lookup_may_change true so provider called -> ok -> rule 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Account is official for two orgs (ambiguous) so 4b skipped, same as 0.3; no claim, lookup would be called (may change result), returns ok: rule 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O13",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "account_lookup_failed"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Ambiguous registry match behaves like 0.3; lookup called but times out -> no 5b -> rule 6 grey with account_lookup_failed.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Ambiguous registry gives 0.3 behaviour; lookup is attempted and times out, so no 5b: grey with account_lookup_failed.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O14",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live, ambiguous registry match (two orgs) -> 4b not applicable; /v1 never looks up (not_attempted) -> rule 6 grey no_data.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "/v1 never does lookup and registry is ambiguous so 4b not met; grey no_data.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O15",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "screening_id unknown -> screening_state=invalid -> claim_absent false, so neither 4b nor 5b (§4d.3.2, P6); no lookup; no other claim/evidence -> rule 6 grey + screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Unknown screening_id means screening_state invalid so claim_absent false: 4b and 5b blocked; no claim from form; grey with screening_expired.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O16",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Valid screening_id (context only has an invisible guild_hash) -> screening_state=valid blocks claim_absent, so 4b and 5b cannot fire even though account is rt_bhxh official -> rule 6 grey; no screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Valid screening_id blocks claim_absent so 4b/5b not met despite registry match; its context only has an invisible guild_hash (ignored), no claim resolves; grey, no screening_expired as state is valid.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O17",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Form has only a guild_hash with no visible group: metadata, not a claim (A09) -> claim_absent true; MB 9991002000011 = rt_truong official, unique -> rule 4b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "guild_hash with no visible group is metadata only (A09), so claim_absent holds; rt_truong unique official account: 4b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O18",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "claimed_role='other' is a present role (P8) -> claim_absent false -> 4b/5b blocked, no lookup; role-only claim is not confirmed by official match (rule 4 needs org/group claim); holder unknown so no C3 -> rule 6 grey.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "claimed_role other is a present role (P8) so claim_absent false: 4b/5b blocked; no org/group claim, holder unknown so no C3; grey.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O19",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "No test session -> real scope; synthetic org sx_dien_luc invisible so registry_match=none; 999000 account in real scope is never looked up (not_attempted) -> rule 6 grey.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Real scope does not see synthetic org so registry_match none; 999000 account is never looked up at real scope so lookup not_attempted; no 5b: grey.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O20",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Test session + 999000 -> synthetic scope; BIDV 9990002000002 = sx_dien_luc official, unique; claim_absent, no evidence -> rule 4b (demo_data_used).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Test session gives synthetic scope; sx_dien_luc unique official account, no claim, no evidence: 4b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O21",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "low",
+     "rationale": "v1 demo; VCB 9990002000011 = sx_cong_an official, unique. C6 requires a claim resolving to the org; registry_match is independent of claim and does not set org_claim (§4d.1), so C6 does not fire -> rule 4b.",
+     "spec_gap": "Org with never_asks=[transfer] reached only via registry reverse match (no claim): SPEC literally gives GREEN 4b (C6 needs a resolved claim, registry_match does not change org_claim), but this contradicts the intent of C6/never_asks ('transfer' applies to every transfer request on behalf of that org, even to official account). Needs TV3 confirmation whether 4b should be excluded when the matched org has never_asks=transfer."
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Demo scope; sx_cong_an unique official account; never_asks transfer needs a claim to fire C6, so none; 4b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "TV3 adjudication D-120 (2026-12-03): keep GREEN rule 4b. C6 applies only when a claim or context resolves to the org; registry membership confirms the account belongs to the org, not that a transfer request is legitimate (SPEC s4d.7)."
+  },
+  {
+   "id": "S3-O22",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Synthetic scope (demo): simulation evidence counts as active verified -> rule 3 red C5 before 4b, even though account is sx_dien_luc official.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Simulation evidence counts as active verified in demo scope: rule 3 red C5, before 4b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O23",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "TCB 9991002000021 is a group declared fund account, not an org official account -> registry_match=none (same as 0.3); claim_absent, real non-synthetic account, lookup ok -> rule 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Declared group fund account is not in org_official_accounts so registry_match none; no claim, lookup called and ok: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O24",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_official_account"
+    ],
+    "rule": "4b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Only evidence is retracted -> ignored; VCB 9991002000001 = rt_bhxh official, unique, claim_absent -> rule 4b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Retracted evidence is ignored; rt_bhxh unique official, no claim: 4b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  },
+  {
+   "id": "S3-O25",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C2"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live; claim 'BHXH TN' resolves to rt_bhxh but ACB 9991002000031 is not its official account -> C2 -> rule 1 red (ambiguous registry match irrelevant with a claim).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Claim BHXH TN resolves to rt_bhxh but the ACB account is not its official account (owned by amb orgs): C2 red; claim present so registry match irrelevant.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2 = author reference, no adjudication needed"
+  }
+ ],
+ "additions": [
+  {
+   "revision": 3,
+   "decision": "D-118, D-120",
+   "ids": [
+    "S3-O01",
+    "S3-O02",
+    "S3-O03",
+    "S3-O04",
+    "S3-O05",
+    "S3-O06",
+    "S3-O07",
+    "S3-O08",
+    "S3-O09",
+    "S3-O10",
+    "S3-O11",
+    "S3-O12",
+    "S3-O13",
+    "S3-O14",
+    "S3-O15",
+    "S3-O16",
+    "S3-O17",
+    "S3-O18",
+    "S3-O19",
+    "S3-O20",
+    "S3-O21",
+    "S3-O22",
+    "S3-O23",
+    "S3-O24",
+    "S3-O25"
+   ],
+   "reason": "Rule 4b registry_official_account (st-policy-0.4): reverse registry match without a claim, ambiguous owners, evidence precedence, screening, scope isolation, /v1. Labels agreed 25/25 (L1, L2, author reference); S3-O21 adjudicated by TV3 (D-120)."
   }
  ]
 }

@@ -1,4 +1,7 @@
-"""Run the frozen supplemental eval for st-policy-0.3 (T-41) and print a report.
+"""Run the frozen supplemental eval (T-41, T-42) and print a report.
+
+The default run uses eval_v03 revision 3 (143 cases, frozen for st-policy-0.4). Older revisions
+are history snapshots under contracts/fixtures/eval_history/ and are not run by this script.
 
     uv run python scripts/run_eval_v03.py
 

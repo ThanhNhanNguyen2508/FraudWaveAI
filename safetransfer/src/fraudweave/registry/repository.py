@@ -85,6 +85,26 @@ def get_org(session: Session, org_id: str, *, include_synthetic: bool) -> OrgRec
     return _org_record(session, org)
 
 
+def find_orgs_by_official_account(
+    session: Session, recipient_key: str, *, include_synthetic: bool
+) -> tuple[OrgRecord, ...]:
+    """Every org in scope that lists this account as official, ordered by `org_id` (D-118).
+
+    Reverse lookup by `recipient_key` (indexed). Synthetic orgs are filtered in SQL when
+    `include_synthetic` is False, so a live check never sees them. No default: a caller that
+    forgets the flag fails instead of leaking demo data.
+    """
+    query = (
+        select(Org)
+        .join(OrgOfficialAccount, OrgOfficialAccount.org_id == Org.org_id)
+        .where(OrgOfficialAccount.recipient_key == recipient_key)
+        .order_by(Org.org_id)
+    )
+    if not include_synthetic:
+        query = query.where(Org.is_synthetic.is_(False))
+    return tuple(_org_record(session, org) for org in session.scalars(query))
+
+
 def find_org_by_claim(
     session: Session, claimed_org_raw: str | None, *, include_synthetic: bool
 ) -> OrgRecord | None:

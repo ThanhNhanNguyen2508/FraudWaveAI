@@ -16,11 +16,11 @@ def _copy(tmp_path: Path) -> Path:
     return target
 
 
-def test_the_real_set_loads_with_118_cases_and_the_frozen_policy() -> None:
+def test_the_real_set_loads_by_default_with_143_cases_and_the_live_policy() -> None:
     loaded = load_supplemental()
 
-    assert len(loaded.cases) == 118 and len(loaded.labels) == 118
-    assert loaded.freeze.policy_version == "st-policy-0.3"
+    assert len(loaded.cases) == 143 and len(loaded.labels) == 143
+    assert loaded.freeze.policy_version == "st-policy-0.4"
 
 
 @pytest.mark.parametrize("name", ["cases.json", "labels.json", "world.json", "design.json"])
@@ -53,15 +53,17 @@ def test_an_unfrozen_folder_is_refused(tmp_path: Path) -> None:
         load_supplemental(folder)
 
 
-def test_a_different_policy_version_is_refused(
+def test_a_set_frozen_for_another_policy_version_is_refused_unless_explicitly_allowed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import fraudweave.eval.supplemental as module
 
     monkeypatch.setattr(module, "POLICY_VERSION", "st-policy-9.9")
 
-    with pytest.raises(FreezeError, match="frozen for st-policy-0.3"):
+    with pytest.raises(FreezeError, match="frozen for st-policy-0.4, policy is st-policy-9.9"):
         load_supplemental()
+    # the drift bypass still loads it (the freeze itself verifies)
+    assert len(load_supplemental(allow_policy_mismatch=True).cases) == 143
 
 
 def test_the_freeze_hashes_do_not_depend_on_line_endings(tmp_path: Path) -> None:
@@ -70,7 +72,7 @@ def test_the_freeze_hashes_do_not_depend_on_line_endings(tmp_path: Path) -> None
         path = folder / name
         path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
 
-    assert len(load_supplemental(folder).cases) == 118  # a Windows checkout still verifies
+    assert len(load_supplemental(folder).cases) == 143  # a Windows checkout still verifies
 
 
 def test_the_freeze_lists_exactly_the_four_data_files() -> None:

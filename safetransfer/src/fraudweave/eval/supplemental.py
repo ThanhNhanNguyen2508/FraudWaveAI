@@ -1,10 +1,11 @@
-"""Supplemental eval for `st-policy-0.3` (T-41, D-110, D-111), run at service level.
+"""Supplemental eval (frozen for `st-policy-0.3`; T-41, D-110, D-111), run at service level.
 
 Loads `contracts/fixtures/eval_v03/`, a frozen synthetic set of 118 cases whose labels were written
 from SPEC s4b by two labelers and adjudicated (AI-assisted, not a held-out benchmark, not real-world
 accuracy). Guards, all checked before the first case:
 - every file in FREEZE.json must match its SHA-256 (a modified file is refused);
-- the running policy must be the frozen one (`POLICY_VERSION == FREEZE.policy_version`);
+- the running policy must be the frozen one (`POLICY_VERSION == FREEZE.policy_version`), except
+  in the explicit drift test (`allow_policy_mismatch`, T-42);
 - the database name must end in `_test` and `orgs`, `groups` and `evidence` must be empty.
 
 Each case builds its own state on the throwaway database: the world (orgs, groups, official and
@@ -191,10 +192,26 @@ class SupplementalResult:
     mismatches: list[Mismatch]
     false_greens: list[str]  # expected non-green, observed green
     unexpected: dict[str, str] = field(default_factory=dict)  # case id -> why it could not run
+    lookup_calls: dict[str, int] = field(default_factory=dict)  # case id -> provider calls (T-42)
 
     @property
     def passes(self) -> bool:
         return self.matches == self.total and not self.false_greens and not self.unexpected
+
+
+class _CountingLookup:
+    """Wraps the mock provider and counts calls, so a case reports whether a lookup was made."""
+
+    def __init__(self, inner: MockAccountLookup) -> None:
+        self._inner = inner
+        self.calls = 0
+
+    def lookup(self, *args: Any, **kwargs: Any) -> Any:
+        self.calls += 1
+        return self._inner.lookup(*args, **kwargs)
+
+    def __repr__(self) -> str:
+        return "_CountingLookup()"
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,8 +226,14 @@ def _read(path: Path) -> object:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def load_supplemental(eval_dir: Path = SUPPLEMENTAL_DIR) -> _Loaded:
-    """Load the set; refuses a changed file, a changed file list or a policy mismatch."""
+def load_supplemental(
+    eval_dir: Path = SUPPLEMENTAL_DIR, *, allow_policy_mismatch: bool = False
+) -> _Loaded:
+    """Load the set; refuses a changed file, a changed file list or a policy mismatch.
+
+    `allow_policy_mismatch` exists only for the drift test (frozen 0.3 labels on the live 0.4
+    policy, as in `eval.runner`); it is never the default and no script sets it.
+    """
     freeze_path = eval_dir / FREEZE_FILE
     if not freeze_path.is_file():
         raise FreezeError("the supplemental set has no FREEZE.json")
@@ -225,7 +248,7 @@ def load_supplemental(eval_dir: Path = SUPPLEMENTAL_DIR) -> _Loaded:
     changed = [n for n, digest in freeze.files.items() if text_sha256(eval_dir / n) != digest]
     if changed:
         raise FreezeError(f"frozen files changed: {changed}")
-    if freeze.policy_version != POLICY_VERSION:
+    if freeze.policy_version != POLICY_VERSION and not allow_policy_mismatch:
         raise FreezeError(
             f"labels are frozen for {freeze.policy_version}, policy is {POLICY_VERSION}"
         )
@@ -367,9 +390,7 @@ def _cache_for(case: _Case, mode: Mode, instant: datetime) -> InMemoryScreeningC
     return cache  # unknown, evicted, malformed: nothing is stored under the id
 
 
-def _provider(
-    case: _Case, request: TransferRiskRequest, hmac_key: bytes
-) -> MockAccountLookup | None:
+def _provider(case: _Case, request: TransferRiskRequest, hmac_key: bytes) -> _CountingLookup | None:
     """`web` only: a mock that answers the frozen `lookup_provider_would_return`."""
     answer = case.lookup_provider_would_return
     if case.channel != "web" or answer is None:
@@ -384,30 +405,35 @@ def _provider(
         if payload
         else normalize_account_number(request.recipient.account_no or "")
     )
-    return MockAccountLookup({(recipient.bank_bin, digits): _HOLDER if answer == "ok" else answer})
+    return _CountingLookup(
+        MockAccountLookup({(recipient.bank_bin, digits): _HOLDER if answer == "ok" else answer})
+    )
 
 
 def _observe(
     service: TransferRiskService, case: _Case, request: TransferRiskRequest, hmac_key: bytes
-) -> Outcome:
+) -> tuple[Outcome, int]:
+    """The outcome and how many times the lookup provider was called for this case."""
+    provider = _provider(case, request, hmac_key)
     try:
         response = service.assess(
             request,
             f"eval_{case.id}",
-            account_lookup=_provider(case, request, hmac_key),
+            account_lookup=provider,
             lookup_client=_LOOKUP_CLIENT,
         )
     except ApiError as exc:
         if exc.status_code == 422:
-            return Outcome(http_status=422, error_code=exc.code.value)  # type: ignore[arg-type]
+            return Outcome(http_status=422, error_code=exc.code.value), 0  # type: ignore[arg-type]
         raise
+    calls = provider.calls if provider is not None else 0
     return Outcome(
         http_status=200,
         verdict=response.verdict,
         recommended_action=response.recommended_action,
         contradiction_codes=[c.code for c in response.contradictions],
         reason_codes=list(response.reason_codes),
-    )
+    ), calls
 
 
 def _as_dict(outcome: Outcome | _Expected) -> dict[str, object]:
@@ -422,13 +448,18 @@ def _as_dict(outcome: Outcome | _Expected) -> dict[str, object]:
 
 
 def run_supplemental(
-    engine: Engine, eval_dir: Path = SUPPLEMENTAL_DIR, *, loaded: _Loaded | None = None
+    engine: Engine,
+    eval_dir: Path = SUPPLEMENTAL_DIR,
+    *,
+    loaded: _Loaded | None = None,
+    allow_policy_mismatch: bool = False,
 ) -> SupplementalResult:
     """Run every case on the empty test database and compare the six outcome fields.
 
     A caller that already loaded (and so verified) the set may pass it as `loaded`.
+    `allow_policy_mismatch` runs the frozen labels on the live policy (drift test only).
     """
-    loaded = loaded or load_supplemental(eval_dir)
+    loaded = loaded or load_supplemental(eval_dir, allow_policy_mismatch=allow_policy_mismatch)
     check_database(engine)
     hmac_key = secrets.token_hex(32).encode()  # per run: every record is synthetic
     instant = loaded.freeze.evaluation_instant
@@ -437,6 +468,7 @@ def run_supplemental(
     mismatches: list[Mismatch] = []
     false_greens: list[str] = []
     unexpected: dict[str, str] = {}
+    lookup_calls: dict[str, int] = {}
     matches = 0
     for case in loaded.cases:
         try:
@@ -449,7 +481,7 @@ def run_supplemental(
                 _cache_for(case, request.mode, instant),
                 clock=lambda: instant,
             )
-            observed = _observe(service, case, request, hmac_key)
+            observed, lookup_calls[case.id] = _observe(service, case, request, hmac_key)
         except Exception as exc:  # noqa: BLE001  (a case that cannot run is reported, never skipped)
             unexpected[case.id] = type(exc).__name__
             continue
@@ -467,6 +499,7 @@ def run_supplemental(
         mismatches=mismatches,
         false_greens=false_greens,
         unexpected=unexpected,
+        lookup_calls=lookup_calls,
     )
 
 
@@ -481,6 +514,9 @@ def render_supplemental_report(result: SupplementalResult, policy_version: str) 
         f"False green (expected non-green, got green): {len(result.false_greens)}"
         + (f" {result.false_greens}" if result.false_greens else ""),
     ]
+    total_calls = sum(result.lookup_calls.values())
+    cases_with_calls = sum(1 for n in result.lookup_calls.values() if n > 0)
+    lines.append(f"Provider calls: {total_calls} total, {cases_with_calls} cases with calls")
     if result.unexpected:
         lines.append(f"Could not run: {dict(result.unexpected)}")
     for m in result.mismatches:

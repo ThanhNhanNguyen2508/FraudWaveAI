@@ -27,7 +27,7 @@
         <legend>1. Người nhận</legend>
         <div class="tabs" role="tablist" aria-label="Cách nhập người nhận">
           <button type="button" role="tab" id="tab-manual" aria-selected="true" aria-controls="panel-manual">Nhập số tài khoản</button>
-          <button type="button" role="tab" id="tab-qr" aria-selected="false" aria-controls="panel-qr" tabindex="-1">Tải ảnh mã VietQR</button>
+          <button type="button" role="tab" id="tab-qr" aria-selected="false" aria-controls="panel-qr" tabindex="-1">Quét hoặc tải ảnh VietQR</button>
         </div>
 
         <div id="panel-manual" role="tabpanel" aria-labelledby="tab-manual">
@@ -38,7 +38,18 @@
         </div>
 
         <div id="panel-qr" role="tabpanel" aria-labelledby="tab-qr" hidden>
-          <label for="qr-file">Ảnh chứa một mã VietQR (PNG hoặc JPEG, tối đa 5 MB)</label>
+          <div id="cam-box">
+            <button id="cam-start" type="button" class="secondary" hidden>Quét bằng camera</button>
+            <p id="cam-hint" class="hint" hidden>Trình duyệt hoặc kết nối này không bật được camera. Hãy tải ảnh mã VietQR hoặc nhập số tài khoản.</p>
+            <div id="cam-live" hidden>
+              <video id="cam-video" playsinline muted autoplay></video>
+              <div class="cam-actions">
+                <button id="cam-capture" type="button" class="secondary" hidden>Chụp</button>
+                <button id="cam-stop" type="button" class="secondary">Đóng camera</button>
+              </div>
+            </div>
+          </div>
+          <label for="qr-file">Hoặc tải ảnh chứa một mã VietQR (PNG hoặc JPEG, tối đa 5 MB)</label>
           <input id="qr-file" type="file" accept="image/png,image/jpeg">
           <p id="qr-status" class="hint" role="status"></p>
         </div>
@@ -60,26 +71,38 @@
         <label for="role">Vai trò</label>
         <select id="role"></select>
         <div id="group-field" hidden>
-          <label for="group">Nhóm (chỉ có ở chế độ demo)</label>
+          <label for="group">Nhóm</label>
           <select id="group"></select>
         </div>
       </fieldset>
 
-      <section id="presets" class="presets" hidden aria-label="Ca mẫu demo">
-        <p class="hint">Ca mẫu (chỉ ở chế độ demo, dữ liệu mô phỏng):</p>
+      <section id="presets" class="presets" hidden aria-label="Ca mẫu">
+        <p id="presets-hint" class="hint"></p>
         <div id="preset-buttons"></div>
       </section>
 
       <button id="submit" type="submit" class="primary" disabled>Kiểm tra</button>
+      <p class="hint">Kết quả hiện khi bạn nhập xong (rời khỏi ô, nhấn Enter hoặc chọn) và đã chọn số tiền, hoặc sau khi quét mã.</p>
     </form>
 
     <section id="result" tabindex="-1"></section>
   </main>
 
   <footer class="page-footer">
-    <p>SafeTransfer không gọi ngân hàng nên không xác minh được tên chủ tài khoản. Trang này không lưu số tài khoản và không đặt cookie.</p>
+    <p>Trang này không lưu số tài khoản, ảnh hay khung hình camera. Cookie chỉ được đặt khi bạn nhập mã phiên kiểm thử.</p>
+    <form id="session-form" hidden autocomplete="off">
+      <label for="session-code">Mã phiên kiểm thử</label>
+      <input id="session-code" type="password" autocomplete="off" minlength="8" maxlength="128">
+      <button type="submit" class="secondary">Vào phiên kiểm thử</button>
+      <p id="session-status" class="hint" role="status"></p>
+    </form>
+    <div id="session-active" hidden>
+      <p>Đang trong phiên kiểm thử: tài khoản thuộc dải mô phỏng được xử lý bằng dữ liệu mô phỏng.</p>
+      <button id="session-exit" type="button" class="secondary">Thoát phiên kiểm thử</button>
+    </div>
   </footer>
 
+  <script src="/web/assets/logic.js" defer></script>
   <script src="/web/assets/app.js" defer></script>
 </body>
 </html>

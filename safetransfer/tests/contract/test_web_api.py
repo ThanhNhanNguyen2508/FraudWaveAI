@@ -26,6 +26,7 @@ from fraudweave.common.vietqr.decode_image import decode_qr_image
 from fraudweave.common.vietqr.encode import encode_vietqr
 from fraudweave.config import Settings, WebSettings
 from fraudweave.safetransfer.policy import POLICY_VERSION
+from fraudweave.safetransfer.service import AssessOutcome
 
 HMAC_KEY = b"x" * 40
 ORIGIN = "http://localhost:8000"
@@ -60,15 +61,22 @@ def _response(verdict="grey", action="verify_by_call", **fields) -> TransferRisk
 
 
 class StubService:
-    def __init__(self, outcome=None) -> None:
+    def __init__(self, outcome=None, *, lookup_status="not_attempted", holder_name=None) -> None:
         self.outcome = outcome
+        self.lookup_status = lookup_status
+        self.holder_name = holder_name
         self.requests: list = []
+        self.lookups: list = []
 
-    def assess(self, request, request_id):
+    def assess(self, request, request_id):  # the /v1 route
+        return self.assess_with_lookup(request, request_id).response
+
+    def assess_with_lookup(self, request, request_id, *, account_lookup=None, lookup_client=None):
         self.requests.append(request)
+        self.lookups.append((account_lookup, lookup_client))
         if isinstance(self.outcome, BaseException):
             raise self.outcome
-        return self.outcome or _response()
+        return AssessOutcome(self.outcome or _response(), self.lookup_status, self.holder_name)
 
 
 def _org(org_id: str, name: str, synthetic: bool) -> RegistryOrg:
@@ -806,6 +814,7 @@ def test_every_web_api_route_is_behind_the_web_guard() -> None:
         "/web/api/orgs",
         "/web/api/check",
         "/web/api/qr",
+        "/web/api/test-session",
     }
     for route in api:
         assert require_web_api in _all_calls(route.dependant), route.path

@@ -1,0 +1,832 @@
+[
+ {
+  "id": "S3-A01",
+  "group": "A",
+  "noise": [],
+  "intent": "5b basic"
+ },
+ {
+  "id": "S3-A02",
+  "group": "A",
+  "noise": [
+   "account_spaces",
+   "bank_case"
+  ],
+  "intent": "5b with noise"
+ },
+ {
+  "id": "S3-A03",
+  "group": "A",
+  "noise": [],
+  "intent": "5b via static QR"
+ },
+ {
+  "id": "S3-A04",
+  "group": "A",
+  "noise": [
+   "qr_dynamic"
+  ],
+  "intent": "5b via dynamic QR"
+ },
+ {
+  "id": "S3-A05",
+  "group": "A",
+  "noise": [],
+  "intent": "expired unverified ignored -> 5b"
+ },
+ {
+  "id": "S3-A06",
+  "group": "A",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "retracted active ignored -> 5b"
+ },
+ {
+  "id": "S3-A07",
+  "group": "A",
+  "noise": [],
+  "intent": "synthetic scope mock ok -> 5b"
+ },
+ {
+  "id": "S3-A08",
+  "group": "A",
+  "noise": [
+   "blank_claim_text"
+  ],
+  "intent": "blank claim = no claim -> 5b"
+ },
+ {
+  "id": "S3-A09",
+  "group": "A",
+  "noise": [],
+  "intent": "unknown guild only -> no claim -> 5b"
+ },
+ {
+  "id": "S3-B01",
+  "group": "B",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "lookup account_invalid -> grey"
+ },
+ {
+  "id": "S3-B02",
+  "group": "B",
+  "noise": [
+   "account_dashes"
+  ],
+  "intent": "lookup timeout -> grey"
+ },
+ {
+  "id": "S3-B03",
+  "group": "B",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "lookup quota_exhausted -> grey"
+ },
+ {
+  "id": "S3-B04",
+  "group": "B",
+  "noise": [],
+  "intent": "lookup unavailable -> grey"
+ },
+ {
+  "id": "S3-B05",
+  "group": "B",
+  "noise": [
+   "account_dashes"
+  ],
+  "intent": "lookup auth_error -> grey"
+ },
+ {
+  "id": "S3-B06",
+  "group": "B",
+  "noise": [],
+  "intent": "lookup unsupported_bank -> grey"
+ },
+ {
+  "id": "S3-B07",
+  "group": "B",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "lookup disabled -> grey"
+ },
+ {
+  "id": "S3-B08",
+  "group": "B",
+  "noise": [],
+  "intent": "unverified wins over lookup invalid, no lookup reason"
+ },
+ {
+  "id": "S3-B09",
+  "group": "B",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "active red, no lookup reason"
+ },
+ {
+  "id": "S3-C01",
+  "group": "C",
+  "noise": [],
+  "intent": "red C5"
+ },
+ {
+  "id": "S3-C02",
+  "group": "C",
+  "noise": [],
+  "intent": "red C5 via QR"
+ },
+ {
+  "id": "S3-C03",
+  "group": "C",
+  "noise": [],
+  "intent": "red C5"
+ },
+ {
+  "id": "S3-C04",
+  "group": "C",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "red C5 on v1"
+ },
+ {
+  "id": "S3-C05",
+  "group": "C",
+  "noise": [],
+  "intent": "red C5, unverified not listed"
+ },
+ {
+  "id": "S3-C06",
+  "group": "C",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "simulation counts in synthetic scope -> red C5"
+ },
+ {
+  "id": "S3-C07",
+  "group": "C",
+  "noise": [],
+  "intent": "active beats historical"
+ },
+ {
+  "id": "S3-C08",
+  "group": "C",
+  "noise": [
+   "account_dot",
+   "bank_by_bin"
+  ],
+  "intent": "red C5 with noise"
+ },
+ {
+  "id": "S3-D01",
+  "group": "D",
+  "noise": [],
+  "intent": "1s before expiry -> active red"
+ },
+ {
+  "id": "S3-D02",
+  "group": "D",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "expires_at == now -> historical 3b"
+ },
+ {
+  "id": "S3-D03",
+  "group": "D",
+  "noise": [],
+  "intent": "last second of window -> 3b"
+ },
+ {
+  "id": "S3-D04",
+  "group": "D",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "window end exclusive -> 5b"
+ },
+ {
+  "id": "S3-D05",
+  "group": "D",
+  "noise": [],
+  "intent": "public_warning at expiry -> 3b"
+ },
+ {
+  "id": "S3-D06",
+  "group": "D",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "public_warning out of window -> 5b"
+ },
+ {
+  "id": "S3-D07",
+  "group": "D",
+  "noise": [],
+  "intent": "curated_feed historical -> 3b"
+ },
+ {
+  "id": "S3-D08",
+  "group": "D",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "unverified never historical -> 5b"
+ },
+ {
+  "id": "S3-D09",
+  "group": "D",
+  "noise": [],
+  "intent": "expired unverified, lookup timeout -> grey failed"
+ },
+ {
+  "id": "S3-D10",
+  "group": "D",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "historical on v1 -> 3b"
+ },
+ {
+  "id": "S3-E01",
+  "group": "E",
+  "noise": [],
+  "intent": "official + historical -> 3b with matches_official"
+ },
+ {
+  "id": "S3-E02",
+  "group": "E",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "official + active -> registry_conflict"
+ },
+ {
+  "id": "S3-E03",
+  "group": "E",
+  "noise": [
+   "org_alias_case"
+  ],
+  "intent": "official + historical + unverified -> 3b"
+ },
+ {
+  "id": "S3-E04",
+  "group": "E",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "official + out of window -> green 4"
+ },
+ {
+  "id": "S3-E05",
+  "group": "E",
+  "noise": [],
+  "intent": "declared fund + historical -> 3b with matches_declared"
+ },
+ {
+  "id": "S3-E06",
+  "group": "E",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "official + historical on v1 -> 3b"
+ },
+ {
+  "id": "S3-E07",
+  "group": "E",
+  "noise": [],
+  "intent": "official + active + historical -> registry_conflict"
+ },
+ {
+  "id": "S3-E08",
+  "group": "E",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "retracted historical -> green 4"
+ },
+ {
+  "id": "S3-E09",
+  "group": "E",
+  "noise": [],
+  "intent": "synthetic scope official + simulation -> registry_conflict"
+ },
+ {
+  "id": "S3-F01",
+  "group": "F",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "sid unknown blocks 5b"
+ },
+ {
+  "id": "S3-F02",
+  "group": "F",
+  "noise": [],
+  "intent": "sid expired blocks 5b"
+ },
+ {
+  "id": "S3-F03",
+  "group": "F",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "sid other_mode blocks 5b"
+ },
+ {
+  "id": "S3-F04",
+  "group": "F",
+  "noise": [],
+  "intent": "sid evicted blocks 5b"
+ },
+ {
+  "id": "S3-F05",
+  "group": "F",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "malformed sid on v1 -> grey screening_expired"
+ },
+ {
+  "id": "S3-F06",
+  "group": "F",
+  "noise": [],
+  "intent": "invalid sid + form claim official -> green 4 + screening_expired"
+ },
+ {
+  "id": "S3-F07",
+  "group": "F",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "grey with screening_expired + account_lookup_invalid"
+ },
+ {
+  "id": "S3-F08",
+  "group": "F",
+  "noise": [],
+  "intent": "3b + screening_expired"
+ },
+ {
+  "id": "S3-G01",
+  "group": "G",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "synthetic range in real scope -> no lookup -> grey"
+ },
+ {
+  "id": "S3-G02",
+  "group": "G",
+  "noise": [],
+  "intent": "synthetic org invisible in real scope -> amber unresolved"
+ },
+ {
+  "id": "S3-G03",
+  "group": "G",
+  "noise": [
+   "org_no_diacritics"
+  ],
+  "intent": "synthetic scope -> green 4"
+ },
+ {
+  "id": "S3-G04",
+  "group": "G",
+  "noise": [],
+  "intent": "simulation ignored in real scope, synthetic range no lookup -> grey"
+ },
+ {
+  "id": "S3-G05",
+  "group": "G",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "demo v1 mock personal + police -> C3"
+ },
+ {
+  "id": "S3-G06",
+  "group": "G",
+  "noise": [],
+  "intent": "live v1 holder unknown -> grey"
+ },
+ {
+  "id": "S3-G07",
+  "group": "G",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "personal holder without claim -> 5b"
+ },
+ {
+  "id": "S3-G08",
+  "group": "G",
+  "noise": [],
+  "intent": "cross-scope sid invalid"
+ },
+ {
+  "id": "S3-G09",
+  "group": "G",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "synthetic group strict mismatch -> C2"
+ },
+ {
+  "id": "S3-G10",
+  "group": "G",
+  "noise": [],
+  "intent": "synthetic group invisible in real scope, role present -> grey"
+ },
+ {
+  "id": "S3-H01",
+  "group": "H",
+  "noise": [],
+  "intent": "QR official -> green 4"
+ },
+ {
+  "id": "S3-H02",
+  "group": "H",
+  "noise": [
+   "account_spaces",
+   "bank_alias",
+   "org_spacing_case"
+  ],
+  "intent": "manual official with noise -> green 4"
+ },
+ {
+  "id": "S3-H03",
+  "group": "H",
+  "noise": [],
+  "intent": "dynamic QR -> 5b"
+ },
+ {
+  "id": "S3-H04",
+  "group": "H",
+  "noise": [],
+  "intent": "QR same recipient as evidence -> red"
+ },
+ {
+  "id": "S3-H05",
+  "group": "H",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "same number other bank -> different recipient -> 5b"
+ },
+ {
+  "id": "S3-H06",
+  "group": "H",
+  "noise": [],
+  "intent": "unknown BIN QR -> 422 unknown_bank"
+ },
+ {
+  "id": "S3-H07",
+  "group": "H",
+  "noise": [],
+  "intent": "letters in account -> 422 invalid_recipient"
+ },
+ {
+  "id": "S3-H08",
+  "group": "H",
+  "noise": [],
+  "intent": "QR + historical -> 3b"
+ },
+ {
+  "id": "S3-I01",
+  "group": "I",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "v1 no lookup -> grey"
+ },
+ {
+  "id": "S3-I02",
+  "group": "I",
+  "noise": [],
+  "intent": "web same recipient -> 5b"
+ },
+ {
+  "id": "S3-I03",
+  "group": "I",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "v1 historical -> 3b"
+ },
+ {
+  "id": "S3-I04",
+  "group": "I",
+  "noise": [],
+  "intent": "web historical -> 3b"
+ },
+ {
+  "id": "S3-I05",
+  "group": "I",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "v1 unverified -> amber"
+ },
+ {
+  "id": "S3-I06",
+  "group": "I",
+  "noise": [],
+  "intent": "web unverified -> amber"
+ },
+ {
+  "id": "S3-I07",
+  "group": "I",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "web lookup timeout -> grey failed"
+ },
+ {
+  "id": "S3-I08",
+  "group": "I",
+  "noise": [],
+  "intent": "v1 never looks up -> grey no lookup reason"
+ },
+ {
+  "id": "S3-J01",
+  "group": "J",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "role only -> grey"
+ },
+ {
+  "id": "S3-J02",
+  "group": "J",
+  "noise": [],
+  "intent": "role only -> grey"
+ },
+ {
+  "id": "S3-J03",
+  "group": "J",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "unresolved -> amber"
+ },
+ {
+  "id": "S3-J04",
+  "group": "J",
+  "noise": [],
+  "intent": "open group claim -> grey"
+ },
+ {
+  "id": "S3-J05",
+  "group": "J",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "strict group without fund role -> no C2 -> grey"
+ },
+ {
+  "id": "S3-J06",
+  "group": "J",
+  "noise": [],
+  "intent": "role other -> grey"
+ },
+ {
+  "id": "S3-K01",
+  "group": "K",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "C2 + C5 -> red [C2,C5]"
+ },
+ {
+  "id": "S3-K02",
+  "group": "K",
+  "noise": [],
+  "intent": "official but never_asks -> red C6"
+ },
+ {
+  "id": "S3-K03",
+  "group": "K",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "declared + active -> registry_conflict"
+ },
+ {
+  "id": "S3-K04",
+  "group": "K",
+  "noise": [],
+  "intent": "active + historical -> red C5"
+ },
+ {
+  "id": "S3-K05",
+  "group": "K",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "3b before 4"
+ },
+ {
+  "id": "S3-K06",
+  "group": "K",
+  "noise": [],
+  "intent": "4 before 5 -> green + unverified_reports_on_official"
+ },
+ {
+  "id": "S3-K07",
+  "group": "K",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "5 before 5b"
+ },
+ {
+  "id": "S3-K08",
+  "group": "K",
+  "noise": [],
+  "intent": "unresolved before 5b"
+ },
+ {
+  "id": "S3-K09",
+  "group": "K",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "claim present -> 6 not 5b"
+ },
+ {
+  "id": "S3-K10",
+  "group": "K",
+  "noise": [],
+  "intent": "C3 beats historical"
+ },
+ {
+  "id": "S3-L01",
+  "group": "L",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "retracted active -> 5b"
+ },
+ {
+  "id": "S3-L02",
+  "group": "L",
+  "noise": [],
+  "intent": "retracted historical -> 5b"
+ },
+ {
+  "id": "S3-L03",
+  "group": "L",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "retracted active + live historical -> 3b"
+ },
+ {
+  "id": "S3-L04",
+  "group": "L",
+  "noise": [],
+  "intent": "retracted + new low-trust report -> amber unverified (no revive)"
+ },
+ {
+  "id": "S3-L05",
+  "group": "L",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "official + retracted -> green 4"
+ },
+ {
+  "id": "S3-L06",
+  "group": "L",
+  "noise": [],
+  "intent": "retracted on v1 -> grey"
+ },
+ {
+  "id": "S3-M01",
+  "group": "M",
+  "noise": [],
+  "intent": "ok + active -> red"
+ },
+ {
+  "id": "S3-M02",
+  "group": "M",
+  "noise": [],
+  "intent": "ok + historical -> 3b"
+ },
+ {
+  "id": "S3-M03",
+  "group": "M",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "ok + unverified -> amber"
+ },
+ {
+  "id": "S3-M04",
+  "group": "M",
+  "noise": [],
+  "intent": "ok + synthetic org invisible (real) -> amber unresolved"
+ },
+ {
+  "id": "S3-M05",
+  "group": "M",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "ok + C3 -> red"
+ },
+ {
+  "id": "S3-M06",
+  "group": "M",
+  "noise": [],
+  "intent": "ok + invalid sid -> grey"
+ },
+ {
+  "id": "S3-M07",
+  "group": "M",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "ok + valid sid org mismatch -> C2"
+ },
+ {
+  "id": "S3-M08",
+  "group": "M",
+  "noise": [],
+  "intent": "ok + strict group mismatch -> C2"
+ },
+ {
+  "id": "S3-N01",
+  "group": "N",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "valid sid empty context -> grey (no 5b)"
+ },
+ {
+  "id": "S3-N02",
+  "group": "N",
+  "noise": [],
+  "intent": "valid sid soft signals only -> grey"
+ },
+ {
+  "id": "S3-N03",
+  "group": "N",
+  "noise": [
+   "org_typo"
+  ],
+  "intent": "typo org -> unresolved amber"
+ },
+ {
+  "id": "S3-N04",
+  "group": "N",
+  "noise": [],
+  "intent": "unknown org id, no text -> unresolved amber"
+ },
+ {
+  "id": "S3-N05",
+  "group": "N",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "role only via sid -> grey"
+ },
+ {
+  "id": "S3-N06",
+  "group": "N",
+  "noise": [
+   "whitespace_claim"
+  ],
+  "intent": "whitespace form claim, no sid -> 5b"
+ },
+ {
+  "id": "S3-N07",
+  "group": "N",
+  "noise": [
+   "bank_by_bin"
+  ],
+  "intent": "valid sid official -> green 4"
+ },
+ {
+  "id": "S3-N08",
+  "group": "N",
+  "noise": [
+   "org_alias_spacing"
+  ],
+  "intent": "valid sid alias resolves, mismatch -> C2"
+ },
+ {
+  "id": "S3-N09",
+  "group": "N",
+  "noise": [
+   "account_spaces"
+  ],
+  "intent": "valid sid wins over form claim; empty context -> grey"
+ }
+]

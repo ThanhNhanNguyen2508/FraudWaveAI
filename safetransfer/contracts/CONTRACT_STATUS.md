@@ -1,7 +1,7 @@
 # Contract status (copy for teammates)
 
 This is a short copy kept in sync by TV3; TV3's own tracker is the source of truth.
-Last synced: 2026-12-02 (K03/K04 st-policy-0.3, T-41).
+Last synced: 2026-12-03 (K03/K04 st-policy-0.4, T-42).
 
 Labels:
 - **FROZEN**: agreed by the whole team; change only by a PR approved by all three members.
@@ -42,9 +42,9 @@ Labels:
 - **The server decides evidence origin (D-088).** Reports on synthetic `999000...` accounts (manual entry or VietQR) are stored as synthetic and only count in `mode=demo`; the client cannot declare origin. `curated_feed` / `public_warning` on a synthetic account return 400 `bad_request`. `simulation` is unchanged. Bots need the `mod_confirmed` grant, not `simulation`.
 - Rows created before D-088 by `user_report`/`mod_confirmed` on `999000...` accounts are non-synthetic and block new reports on the same account and scam type (400); a demo or test database that received such reports must delete its evidence rows and re-run the seed before the demo.
 
-## K04 decision table v2 (proposed, pending TV1/TV2 approval)
+## K04 decision table v2 (proposed, pending TV1/TV2 approval; effective order under st-policy-0.4)
 
-First match wins:
+First match wins, in the order 1 -> 2 -> 3 -> 3b -> 4 -> 5 -> 4b -> 5b -> 6 (the numbers are names, not the order):
 
 | # | Condition | Verdict |
 | --- | --- | --- |
@@ -52,8 +52,11 @@ First match wins:
 | 1 | Hard contradiction C2 / C3 / C6 | red |
 | 2 | Claim confirmed by its own account type and verified evidence (C5) | amber, `registry_conflict` |
 | 3 | Verified evidence (C5) | red |
+| 3b | Historical verified evidence (730-day window), nothing newer | amber, `historical_fraud_report` |
 | 4 | Claim confirmed by its own account type | green |
 | 5 | Unverified evidence, or claimed org not in the registry | amber |
+| 4b | No claim and the account is an official account of exactly one registry org in scope | green, `registry_official_account` |
+| 5b | No claim, lookup ok, no known risk (web only; `/v1` never gets it) | green, `no_known_risk` |
 | 6 | Otherwise | grey |
 
 - **Claim/account pairing.** An org claim (resolved or not) is confirmed only by an official account of that org; a group claim (with no org claim) only by a declared group fund account. A declared match never confirms an org claim and an official match never confirms a group claim. C2 fires when a resolved org claim has no official match, or when a `declared_accounts_only` group with a teacher / treasurer / admin role has no declared match.
@@ -66,3 +69,4 @@ First match wins:
 ## K03/K04 history
 
 - 2026-12-02: `st-policy-0.3` adds the reason codes `historical_fraud_report`, `no_known_risk`, `account_lookup_invalid` and `account_lookup_failed` (additive: `reason_codes` stays `list[str]`, no new response field, OpenAPI schema unchanged; D-110, D-111). `/v1` never returns `no_known_risk` or `account_lookup_*` (it has no account lookup); it can return `historical_fraud_report`. Consumers should map the new codes to display text.
+- 2026-12-03: `st-policy-0.4` adds rule 4b (no claim and the account is an official account of exactly one registry org in scope -> green, reason `registry_official_account`; D-118). Additive K03: optional response field `registry_match {org_id, org_name, source_url}` (null unless exactly one org in scope owns the account; independent of the claim; `official_alternative` keeps its meaning). OpenAPI gains `RegistryMatch`. `/v1` can now return 4b green (still no account lookup). Consumers should map `registry_official_account` to display text and may show `registry_match`.

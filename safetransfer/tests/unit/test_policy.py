@@ -332,7 +332,7 @@ def test_action_always_matches_the_verdict_and_version_is_set() -> None:
     for p in ALL:
         d = decide(p)
         assert d.recommended_action == ACTION[d.verdict]
-        assert d.policy_version == POLICY_VERSION == "st-policy-0.3"
+        assert d.policy_version == POLICY_VERSION == "st-policy-0.4"
 
 
 def test_soft_signals_and_amount_are_not_policy_inputs() -> None:
@@ -769,3 +769,149 @@ def test_v03_lookup_reasons_appear_only_in_grey() -> None:
         d = decide(p)
         if lookup_codes & set(d.reason_codes):
             assert d.verdict == "grey", p
+
+
+# --- st-policy-0.4: registry-first rule 4b (SPEC s4d, D-118, D-119) ---------------------------
+
+REGISTRY_MATCHES = ["none", "unique", "ambiguous"]
+ALL4 = [dataclasses.replace(p, registry_match=match) for p in ALL3 for match in REGISTRY_MATCHES]
+
+
+def test_the_0_4_input_space_adds_the_registry_dimension() -> None:
+    assert len(ALL4) == len(ALL3) * 3
+
+
+def test_rule_4b_is_green_registry_official_account_without_a_claim() -> None:
+    d = decide(PolicyInput(registry_match="unique"))
+
+    assert (d.verdict, d.recommended_action, d.reason_codes) == (
+        "green",
+        "proceed",
+        ("registry_official_account",),
+    )
+    assert d.contradiction_codes == () and d.policy_version == "st-policy-0.4"
+
+
+def test_an_invalid_registry_match_is_rejected() -> None:
+    with pytest.raises(ValueError, match="registry_match"):
+        PolicyInput(registry_match="Unique")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "verdict", "reason"),
+    [
+        ({"unverified_evidence": 1}, "amber", "unverified_reports"),  # rule 5 beats 4b
+        ({"historical_verified": 1}, "amber", "historical_fraud_report"),  # 3b beats 4b
+    ],
+)
+def test_rule_4b_does_not_bypass_evidence(kwargs: dict, verdict: str, reason: str) -> None:
+    d = decide(PolicyInput(registry_match="unique", **kwargs))
+
+    assert (d.verdict, d.reason_codes) == (verdict, (reason,))
+
+
+def test_active_verified_evidence_beats_rule_4b() -> None:
+    d = decide(PolicyInput(registry_match="unique", verified_evidence=1))
+
+    assert (d.verdict, d.contradiction_codes) == ("red", ("C5",))
+
+
+def test_v04_green_iff_rule_4_or_4b_or_5b() -> None:
+    for p in ALL4:
+        d = decide(p)
+        rule_4b = d.reason_codes[:1] == ("registry_official_account",)
+        rule_5b = d.reason_codes[:1] == ("no_known_risk",)
+        rule_4 = d.verdict == "green" and not rule_4b and not rule_5b
+        if d.verdict == "green":
+            assert [rule_4, rule_4b, rule_5b].count(True) == 1, p
+            if rule_4:
+                assert p.match_official or p.match_declared, p  # rule 4 needs a confirmed claim
+        else:
+            assert not rule_4b and not rule_5b, p
+
+
+def test_v04_rule_4b_implies_its_preconditions() -> None:
+    fired = 0
+    for p in ALL4:
+        d = decide(p)
+        if d.reason_codes[:1] != ("registry_official_account",):
+            continue
+        fired += 1
+        assert p.claim_absent and p.registry_match == "unique", p
+        assert p.verified_evidence == p.historical_verified == p.unverified_evidence == 0, p
+        assert d.contradiction_codes == () and p.screening_state == "absent", p
+    assert fired > 0
+
+
+def test_v04_with_a_claim_the_registry_match_changes_nothing() -> None:
+    for p in ALL4:
+        if not p.claim_absent:
+            assert decide(p) == decide(dataclasses.replace(p, registry_match="none")), p
+
+
+def test_v04_none_and_ambiguous_equal_the_0_3_table() -> None:
+    """The 0.3 reference is `decide` itself with registry_match="none" (no 4b input)."""
+    for p in ALL4:
+        if p.registry_match == "unique":
+            continue
+        assert decide(p) == decide(dataclasses.replace(p, registry_match="none")), p
+        d = decide(p)
+        assert d.reason_codes[:1] != ("registry_official_account",), p
+
+
+def test_v04_when_rule_4b_matches_the_lookup_status_changes_nothing() -> None:
+    for p in ALL4:
+        if decide(p).reason_codes[:1] == ("registry_official_account",):
+            for status in LOOKUP_STATUSES:
+                assert decide(dataclasses.replace(p, lookup_status=status)) == decide(p), p
+
+
+def test_v04_the_other_0_3_invariants_still_hold() -> None:
+    for p in ALL4:
+        d = decide(p)
+        if p.verified_evidence or p.historical_verified or d.contradiction_codes:
+            assert d.verdict != "green", p
+        if not p.claim_absent:
+            assert d.reason_codes[:1] not in {("no_known_risk",), ("registry_official_account",)}, p
+        if {"account_lookup_invalid", "account_lookup_failed"} & set(d.reason_codes):
+            assert d.verdict == "grey", p
+
+
+def test_lookup_may_change_is_defined_by_the_table() -> None:
+    from fraudweave.safetransfer.policy import lookup_may_change
+
+    for p in ALL4:
+        expected = decide(dataclasses.replace(p, lookup_status="ok")) != decide(
+            dataclasses.replace(p, lookup_status="not_attempted")
+        )
+        assert lookup_may_change(p) is expected, p
+
+
+def test_lookup_may_change_implies_a_free_payee_that_no_rule_1_to_5_or_4b_decides() -> None:
+    from fraudweave.safetransfer.policy import lookup_may_change
+
+    changed = [p for p in ALL4 if lookup_may_change(p)]
+    assert changed
+    for p in changed:
+        assert p.claim_absent, p
+        d = decide(dataclasses.replace(p, lookup_status="not_attempted"))
+        assert d.verdict == "grey", p  # rules 1-5 and 4b did not match
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({}, True),  # nothing known: the lookup could make it 5b green
+        ({"registry_match": "unique"}, False),  # 4b decides
+        ({"registry_match": "ambiguous"}, True),
+        ({"verified_evidence": 1}, False),
+        ({"historical_verified": 1}, False),
+        ({"unverified_evidence": 1}, False),
+        ({"org_claim": "unresolved"}, False),
+        ({"screening_state": "invalid"}, False),
+    ],
+)
+def test_lookup_may_change_spot_checks(kwargs: dict, expected: bool) -> None:
+    from fraudweave.safetransfer.policy import lookup_may_change
+
+    assert lookup_may_change(PolicyInput(**kwargs)) is expected

@@ -112,6 +112,36 @@
      "account_no": "9991002000011"
     }
    ]
+  },
+  {
+   "org_id": "rt_amb_a",
+   "name": "Quỹ Thử Nghiệm A",
+   "aliases": [
+    "Quy TN A"
+   ],
+   "synthetic": false,
+   "never_asks": [],
+   "official_accounts": [
+    {
+     "bank": "ACB",
+     "account_no": "9991002000031"
+    }
+   ]
+  },
+  {
+   "org_id": "rt_amb_b",
+   "name": "Quỹ Thử Nghiệm B",
+   "aliases": [
+    "Quy TN B"
+   ],
+   "synthetic": false,
+   "never_asks": [],
+   "official_accounts": [
+    {
+     "bank": "ACB",
+     "account_no": "9991002000031"
+    }
+   ]
   }
  ],
  "groups": [

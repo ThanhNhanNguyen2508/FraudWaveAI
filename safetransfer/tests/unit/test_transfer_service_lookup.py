@@ -77,7 +77,7 @@ def test_a_successful_lookup_without_a_claim_is_green_no_known_risk(service) -> 
     assert (response.verdict, response.recommended_action) == ("green", "proceed")
     assert response.reason_codes == ["no_known_risk"]
     assert spy.calls == [("970436", REAL, "web-demo")]
-    assert response.policy_version == "st-policy-0.3"
+    assert response.policy_version == "st-policy-0.4"
 
 
 def test_the_holder_name_never_reaches_the_response(service) -> None:
@@ -190,7 +190,7 @@ def test_the_provider_gets_the_normalised_digits_for_a_qr_too(service) -> None:
     assert response.verdict == "green"
 
 
-def test_the_lookup_runs_before_the_database_session_opens(seeded_db, hmac_key) -> None:
+def test_the_lookup_runs_between_the_preflight_and_the_final_session(seeded_db, hmac_key) -> None:
     events: list[str] = []
     factory = make_session_factory(seeded_db)
 
@@ -209,7 +209,8 @@ def test_the_lookup_runs_before_the_database_session_opens(seeded_db, hmac_key) 
 
     service.assess(_request(REAL), "r12", account_lookup=spy)
 
-    assert events == ["lookup", "session"]
+    # preflight read (session closes first), then the provider, then the final session (T-42)
+    assert events == ["session", "lookup", "session"]
 
 
 def test_the_mock_provider_works_end_to_end(service, hmac_key) -> None:
@@ -301,7 +302,7 @@ def test_history_outside_the_window_is_ignored(make_service, seeded_db, hmac_key
 # --- 503 regression ---------------------------------------------------------------
 
 
-def test_a_database_failure_after_a_successful_lookup_is_a_503_never_a_verdict(
+def test_a_database_failure_in_the_preflight_is_a_503_and_the_provider_is_not_called(
     hmac_key: bytes, caplog
 ) -> None:
     dead = create_engine(
@@ -319,6 +320,118 @@ def test_a_database_failure_after_a_successful_lookup_is_a_503_never_a_verdict(
         service.assess(_request(REAL), "req_down", account_lookup=spy)
 
     assert caught.value.status_code == 503
-    assert len(spy.calls) == 1  # the lookup succeeded first, and still no verdict came out
+    assert spy.calls == []  # the preflight read fails first (T-42): no provider call, no verdict
     assert REAL not in caplog.text and HOLDER not in caplog.text
     dead.dispose()
+
+
+# --- T-42 (Q5): the provider is asked only when rule 5b can be reached --------------------------
+
+PROVIDER_FREE = [
+    ("role", {"claim_context": ClaimContext(source="user_declared", claimed_role="police")}),
+    ("org_raw", {"claim_context": ClaimContext(source="user_declared", claimed_org_raw="EVN")}),
+    ("org_id", {"claim_context": ClaimContext(source="user_declared", claimed_org_id="evn")}),
+]
+
+
+@pytest.mark.parametrize(("name", "fields"), PROVIDER_FREE, ids=[n for n, _ in PROVIDER_FREE])
+def test_a_claim_means_no_provider_call(service, name, fields) -> None:
+    spy = SpyLookup("ok")
+
+    service.assess(_request(REAL, **fields), "q1", account_lookup=spy, lookup_client="web:x")
+
+    assert spy.calls == []
+
+
+def test_a_valid_screening_id_means_no_provider_call(service, screening_cache) -> None:
+    screening_cache.put(
+        "scr_T42valid00000000000x",
+        ClaimContext(source="discord_message"),
+        datetime.now(UTC),
+        mode="live",
+    )
+    spy = SpyLookup("ok")
+
+    response = service.assess(
+        _request(REAL, screening_id="scr_T42valid00000000000x"), "q2", account_lookup=spy
+    )
+
+    assert spy.calls == [] and "no_known_risk" not in response.reason_codes
+
+
+@pytest.mark.parametrize(
+    "screening_id",
+    ["scr_T42unknown000000000x", "not-a-screening-id", "scr_short", "x" * 300],
+)
+def test_any_non_blank_screening_id_skips_the_lookup_even_when_unknown_or_malformed(
+    service, screening_id
+) -> None:
+    spy = SpyLookup("account_invalid")
+
+    outcome = service.assess_with_lookup(
+        _request(REAL, screening_id=screening_id), "q3", account_lookup=spy
+    )
+
+    assert spy.calls == [] and outcome.lookup_status == "not_attempted"
+    assert not {"account_lookup_invalid", "account_lookup_failed"} & set(
+        outcome.response.reason_codes
+    )
+
+
+def test_an_expired_screening_id_skips_the_lookup_and_keeps_screening_expired(service) -> None:
+    spy = SpyLookup("ok")
+
+    outcome = service.assess_with_lookup(
+        _request(REAL, screening_id="scr_T42expired00000000x"), "q3b", account_lookup=spy
+    )
+
+    assert spy.calls == [] and outcome.lookup_status == "not_attempted"
+    assert "screening_expired" in outcome.response.reason_codes
+    assert "no_known_risk" not in outcome.response.reason_codes
+
+
+def test_the_gate_is_a_pure_function_of_the_request() -> None:
+    from fraudweave.safetransfer.service import may_reach_rule_5b
+
+    assert may_reach_rule_5b(_request(REAL, screening_id="scr_T42unknown000000000x")) is False
+    assert may_reach_rule_5b(_request(REAL, screening_id="   ")) is True
+    assert may_reach_rule_5b(_request(REAL)) is True
+
+
+def test_a_group_context_alone_is_not_a_claim_and_the_lookup_runs(service) -> None:
+    spy = SpyLookup("ok")
+
+    response = service.assess(
+        _request(REAL, claim_context=ClaimContext(source="user_declared", guild_hash="g_unknown")),
+        "q4",
+        account_lookup=spy,
+    )
+
+    assert len(spy.calls) == 1
+    assert response.verdict in {"green", "grey", "amber"}
+
+
+def test_a_blank_claim_text_does_not_stop_the_lookup(service) -> None:
+    spy = SpyLookup("ok")
+
+    service.assess(
+        _request(REAL, claim_context=ClaimContext(source="user_declared", claimed_org_raw="   ")),
+        "q5",
+        account_lookup=spy,
+    )
+
+    assert len(spy.calls) == 1
+
+
+def test_assess_with_lookup_returns_status_and_name_while_assess_returns_the_response_alone(
+    service,
+) -> None:
+    outcome = service.assess_with_lookup(
+        _request(REAL), "q6", account_lookup=SpyLookup("ok"), lookup_client="web:x"
+    )
+
+    assert outcome.lookup_status == "ok" and outcome.holder_name == HOLDER
+    assert HOLDER not in repr(outcome)
+    assert service.assess(_request(REAL), "q7", account_lookup=SpyLookup("ok")).verdict == "green"
+    skipped = service.assess_with_lookup(_request(REAL, mode="live"), "q8")
+    assert (skipped.lookup_status, skipped.holder_name) == ("not_attempted", None)

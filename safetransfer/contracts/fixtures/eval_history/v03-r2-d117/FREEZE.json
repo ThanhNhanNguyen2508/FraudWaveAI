@@ -1,0 +1,21 @@
+{
+ "set": "st-policy-0.3 supplemental",
+ "policy_version": "st-policy-0.3",
+ "frozen_on": "2026-12-02",
+ "decisions": [
+  "D-110",
+  "D-111",
+  "D-116"
+ ],
+ "spec": "HARNESS SPEC.md section 4b (frozen 4b.1-4b.6) + 4b.7 clarifications",
+ "evaluation_instant": "2026-12-10T03:00:00Z",
+ "case_count": 118,
+ "files": {
+  "cases.json": "96f39befd8dce81be35f3e771e648498ca26a2411aa0dfbe24f9ad2d84ed4514",
+  "world.json": "12107b4a3b38f841d3bc9cb2f2a26957b76ae10d6c5ec97e6ad8cf316fc2ed34",
+  "labels.json": "895c428414dc3aa3f528cbaac25853d78b2ae7d9be1d07c99b12c5f349285da5",
+  "design.json": "df4d983513d47ca1684278e7ed705fe518c694cee61846c92e46dafc4a0a5759"
+ },
+ "revision": 2,
+ "supersedes": "7a25abf7efd7af9088f0cc5bdb43072e2bc01198c7c08033eeb6c5bc347fdc63"
+}

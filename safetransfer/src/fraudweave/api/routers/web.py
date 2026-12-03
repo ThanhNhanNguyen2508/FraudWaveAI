@@ -24,10 +24,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse
 
-from fraudweave.api.deps import get_registry_service, get_service
-from fraudweave.api.errors import ApiError, ErrorCode, get_request_id
+from fraudweave.api import web_session
+from fraudweave.api.deps import (
+    get_account_lookup,
+    get_registry_service,
+    get_service,
+    get_synthetic_lookup,
+)
+from fraudweave.api.errors import REQUEST_ID_HEADER, ApiError, ErrorCode, get_request_id
 from fraudweave.api.routers.qr import post_qr_decode
-from fraudweave.api.routers.transfer import post_transfer_risk
 from fraudweave.api.web_guard import (
     WebContext,
     require_web_api,
@@ -43,17 +48,34 @@ from fraudweave.api.web_models import (
     WebOrgSuggestion,
     WebOrgSuggestions,
     WebPreset,
+    WebTestSessionRequest,
 )
+from fraudweave.api.web_scope import account_digits, resolve_scope
 from fraudweave.common.banks import load_bank_table
 from fraudweave.common.contracts import ClaimContext, QrDecodeResponse, TransferRiskRequest
-from fraudweave.common.reasons import ACTION_LABELS_VI, VERDICT_LABELS_VI, reason_messages_vi
+from fraudweave.common.reasons import (
+    ACTION_LABELS_VI,
+    EVIDENCE_SOURCE_LABELS_VI,
+    GREEN_DISCLAIMER_VI,
+    NO_KNOWN_RISK_LABEL_VI,
+    REGISTRY_OFFICIAL_LABEL_VI,
+    VERDICT_LABELS_VI,
+    reason_messages_vi,
+)
 from fraudweave.registry.service import OrgRegistryService
 from fraudweave.safetransfer.service import TransferRiskService
 
 router = APIRouter(prefix="/web", include_in_schema=False)
 
 WEB_DIR = Path(__file__).resolve().parents[4] / "web" / "safetransfer-check"
-ASSETS = {"app.js": "text/javascript", "style.css": "text/css"}
+ASSETS = {
+    "app.js": "text/javascript",
+    "logic.js": "text/javascript",
+    "style.css": "text/css",
+    "jsQR-1.4.0.js": "text/javascript",
+}
+# An asset served under a different path inside WEB_DIR (the audited third-party QR detector).
+ASSET_FILES = {"jsQR-1.4.0.js": "vendor/jsQR-1.4.0.js"}
 MAX_SUGGESTIONS = 10
 # Everything the page loads comes from this origin: no CDN, no inline script, no frames.
 PAGE_HEADERS = {
@@ -64,7 +86,7 @@ PAGE_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
     "Cache-Control": "no-store",
 }
 
@@ -110,7 +132,7 @@ def get_asset(name: str) -> FileResponse:
     media_type = ASSETS.get(name)
     if media_type is None:
         raise ApiError(404, ErrorCode.BAD_REQUEST, "Not found")
-    return _page_file(name, media_type)
+    return _page_file(ASSET_FILES.get(name, name), media_type)
 
 
 @router.get("/api/config", response_model=WebConfig)
@@ -121,6 +143,8 @@ def get_config(
     demo = ctx.mode == "demo"
     return WebConfig(
         environment="demo" if demo else "live",
+        test_session_available=ctx.settings.web.test_session_enabled,
+        test_session=ctx.session_valid,
         banks=[WebBank(short_name=b.short_name, name=b.name) for b in load_bank_table().banks],
         demo_groups=list(DEMO_GROUPS) if demo else [],
         presets=list(DEMO_PRESETS) if demo else [],
@@ -164,6 +188,51 @@ def _claim_context(body: WebCheckRequest, demo: bool) -> ClaimContext | None:
     )
 
 
+def _session_cookie_attributes() -> dict[str, object]:
+    return {
+        "path": web_session.COOKIE_PATH,
+        "httponly": True,
+        "secure": True,  # browsers accept Secure cookies on http://localhost
+        "samesite": "strict",
+    }
+
+
+def _require_test_sessions(ctx: Annotated[WebContext, Depends(require_web_api)]) -> WebContext:
+    """The test-session routes exist only when the operator configured them (404 otherwise)."""
+    if not ctx.settings.web.test_session_enabled:
+        raise ApiError(404, ErrorCode.BAD_REQUEST, "Not found")
+    return ctx
+
+
+@router.post("/api/test-session", status_code=204)
+def post_test_session(
+    body: WebTestSessionRequest,
+    ctx: Annotated[WebContext, Depends(_require_test_sessions)],
+) -> Response:
+    """Exchange an access code for a signed, 2-hour test-session cookie (T-42, D-114)."""
+    ctx.state.sessions.spend(ctx.visitor)
+    web = ctx.settings.web
+    secret = web.test_session_secret
+    if secret is None or not web_session.code_is_accepted(body.code, web.test_access_code_digests):
+        raise ApiError(403, ErrorCode.BAD_REQUEST, "The access code was not accepted")
+    token = web_session.issue_token(secret, web_session.now_seconds())
+    response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    response.set_cookie(
+        web_session.COOKIE_NAME,
+        token,
+        max_age=web_session.SESSION_TTL_S,
+        **_session_cookie_attributes(),  # type: ignore[arg-type]
+    )
+    return response
+
+
+@router.delete("/api/test-session", status_code=204)
+def delete_test_session(_ctx: Annotated[WebContext, Depends(_require_test_sessions)]) -> Response:
+    response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    response.delete_cookie(web_session.COOKIE_NAME, **_session_cookie_attributes())  # type: ignore[arg-type]
+    return response
+
+
 @router.post("/api/check", response_model=WebCheckResponse)
 def post_check(
     body: WebCheckRequest,
@@ -174,33 +243,70 @@ def post_check(
     registry: Annotated[OrgRegistryService, Depends(get_registry_service)],
 ) -> WebCheckResponse:
     ctx.state.checks.spend(ctx.visitor)
-    demo = ctx.mode == "demo"
+    demo_page = ctx.mode == "demo"
+    # The server decides which data answers (D-062, D-114); the form cannot.
+    scope = resolve_scope(ctx.mode, ctx.session_valid, account_digits(body.recipient))
+    synthetic = scope == "synthetic"
     transfer = TransferRiskRequest(
         recipient=body.recipient,
         amount_band=body.amount_band,
-        claim_context=_claim_context(body, demo),  # the fallback when the id is not usable
+        claim_context=_claim_context(body, demo_page),  # the fallback when the id is not usable
         screening_id=body.screening_id,
-        mode="demo" if demo else "live",  # the server decides; the form cannot (D-062)
+        mode="demo" if synthetic else "live",
     )
-    # The very function behind POST /v1/transfer-risk: same service, same errors, same request id.
-    result = post_transfer_risk(transfer, request, response, service)
+    provider = get_synthetic_lookup(request) if synthetic else get_account_lookup(request)
+    request_id = get_request_id(request)
+    # The same service as POST /v1/transfer-risk, plus the lookup that /v1 never does. The client
+    # of the lookup quota is the visitor id the server computed, never anything the page sends.
+    outcome = service.assess_with_lookup(
+        transfer, request_id, account_lookup=provider, lookup_client=ctx.visitor
+    )
+    result = outcome.response
+    response.headers[REQUEST_ID_HEADER] = request_id
     response.headers["Cache-Control"] = "no-store"
 
     label = None
     org_id = result.claim_used.claimed_org_id if result.claim_used else None
     if org_id is not None:
-        org = registry.describe(org_id, include_synthetic=demo, request_id=get_request_id(request))
+        org = registry.describe(org_id, include_synthetic=synthetic, request_id=request_id)
         if org is not None:
             label = WebOrgLabel(org_id=org.org_id, name=org.name, is_synthetic=org.is_synthetic)
+    owner_label = None
+    if result.registry_match is not None:
+        owner = registry.describe(
+            result.registry_match.org_id, include_synthetic=synthetic, request_id=request_id
+        )
+        if owner is not None:
+            owner_label = WebOrgLabel(
+                org_id=owner.org_id, name=owner.name, is_synthetic=owner.is_synthetic
+            )
+    show_name = ctx.settings.lookup.show_name and outcome.lookup_status == "ok"
+    if "registry_official_account" in result.reason_codes:
+        verdict_label = REGISTRY_OFFICIAL_LABEL_VI
+    elif "no_known_risk" in result.reason_codes:
+        verdict_label = NO_KNOWN_RISK_LABEL_VI
+    else:
+        verdict_label = VERDICT_LABELS_VI[result.verdict]
+    # The claimed org names the subject; without a claim, the registry owner of the account does.
+    subject = (
+        label.name if label else (result.registry_match.org_name if result.registry_match else None)
+    )
     return WebCheckResponse(
-        environment="demo" if demo else "live",
+        environment="demo" if demo_page else "live",
+        scope=scope,
         result=result,
-        verdict_label_vi=VERDICT_LABELS_VI[result.verdict],
+        verdict_label_vi=verdict_label,
         action_label_vi=ACTION_LABELS_VI[result.recommended_action],
-        reason_messages_vi=reason_messages_vi(
-            result.reason_codes, subject=label.name if label else None
-        ),
+        reason_messages_vi=reason_messages_vi(result.reason_codes, subject=subject),
         claimed_org=label,
+        registry_owner=owner_label,
+        holder_name=outcome.holder_name if show_name else None,
+        disclaimer_vi=GREEN_DISCLAIMER_VI if result.verdict == "green" else None,
+        evidence_source_labels_vi={
+            source: EVIDENCE_SOURCE_LABELS_VI[source]
+            for source in dict.fromkeys(record.source for record in result.evidence)
+            if source in EVIDENCE_SOURCE_LABELS_VI
+        },
     )
 
 

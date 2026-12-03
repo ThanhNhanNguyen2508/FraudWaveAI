@@ -1,0 +1,3450 @@
+{
+ "policy_version": "st-policy-0.3",
+ "evaluation_instant": "2026-12-10T03:00:00Z",
+ "provenance": "Synthetic supplemental set, AI-assisted labels (L1 Opus, L2 Sonnet, sequential, fresh context, spec-only), TV3 adjudication D-111. Not a held-out benchmark; not a measure of real-world accuracy.",
+ "labels": [
+  {
+   "id": "S3-A01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Web, real scope, non-synthetic recipient, no claim, no screening_id, no evidence, lookup ok -> claim_absent and lookup_ok (§4b.3 rule 5b).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "No claim, no evidence, web real scope, lookup ok on non-synthetic account: rule 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-A02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "'mb' matches MB case-insensitively; account normalises to 9991002000102; no claim, no evidence, lookup ok -> rule 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Bank alias and spaced account normalise; no claim, no evidence, lookup ok: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-A03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Static QR decodes to TCB 9991002000103; no claim, no evidence, web lookup ok -> rule 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "QR decodes to TCB account, no claim/evidence, lookup ok: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-A04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Dynamic QR (amount/memo do not change verdict) decodes to ACB 9991002000104; no claim, no evidence, lookup ok -> rule 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Dynamic QR (amount/memo irrelevant), no claim/evidence, lookup ok: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-A05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Only evidence is unverified and expired (now-1 day): not active, and expired unverified never counts as historical (§4b.2); no claim, lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Unverified report expired (now-1d): not active, no history for unverified; falls to 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-A06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Verified evidence is retracted, so ignored (§4b.5 inv 6); no claim, lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Retracted evidence ignored; 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-A07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Web test session = synthetic scope; lookup via mock returns ok, which counts in synthetic scope (§4b.2); no claim, no evidence -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Synthetic scope test session, lookup via mock ok, no claim/evidence: 5b (synthetic-range exclusion only applies in real scope).",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-A08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Whitespace-only claimed_org_raw counts as absent; role and guild null; claim_absent true, lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Whitespace-only org text counts as absent: claim_absent, 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-A09",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "guild_hash with no visible group is ignored (group_claim none); no org/role, screening absent -> claim_absent; lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "guild_hash with no visible group is ignored, so group_claim none: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-B01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "account_lookup_invalid",
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "No claim, no evidence, but lookup_status account_invalid -> no 5b; rule 6 adds account_lookup_invalid.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Lookup account_invalid blocks 5b; rule 6 adds account_lookup_invalid.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-B02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "account_lookup_failed",
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Lookup timeout -> lookup_ok false; rule 6 with account_lookup_failed.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Timeout: rule 6 with account_lookup_failed.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-B03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "account_lookup_failed",
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "BIN 970418 = BIDV; lookup quota_exhausted -> rule 6 with account_lookup_failed.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "quota_exhausted: rule 6 with account_lookup_failed.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-B04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "account_lookup_failed",
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Lookup unavailable -> rule 6 with account_lookup_failed.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "unavailable: rule 6 with account_lookup_failed.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-B05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "account_lookup_failed",
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Lookup auth_error -> rule 6 with account_lookup_failed.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "auth_error: rule 6 with account_lookup_failed.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-B06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Lookup unsupported_bank -> not ok, and §4b.3 says no lookup reason for unsupported_bank -> rule 6 no_data only.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "unsupported_bank: no lookup reason, rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-B07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "BIN 970436 = VCB; lookup disabled -> not ok, no lookup reason -> rule 6 no_data.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "disabled: no lookup reason, rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-B08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "unverified_reports"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active unverified report -> rule 5; lookup reasons only attach at rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active unverified report: rule 5; lookup result adds no reason when 1-5 match.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-B09",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active verified evidence (now+30 days), no claim -> rule 3 C5; lookup timeout adds nothing.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active verified evidence, no claim: rule 3 C5; lookup timeout adds nothing.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-C01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active mod_confirmed evidence, no claim -> rule 3 C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active mod_confirmed evidence: rule 3.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-C02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "QR -> ACB 9991002000119 with active public_warning (verified) -> rule 3 C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active public_warning: rule 3.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-C03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active curated_feed (verified, now+1 day) -> rule 3 C5; lookup account_invalid not used outside rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "curated_feed active (now+1d): rule 3; lookup invalid ignored.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-C04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live, non-synthetic active verified evidence -> rule 3 C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "v1 live, active verified: rule 3.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-C05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active verified + active unverified, no claim -> rule 3 C5 wins (first match).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active verified plus active unverified: rule 3 first.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-C06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Synthetic scope (test session): simulation evidence counts as active verified -> rule 3 C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Synthetic scope: simulation evidence counts as active verified: rule 3.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-C07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "One active verified (now+1 day) plus one historical; rule 3 precedes 3b -> red C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active evidence plus historical one: rule 3 precedes 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-C08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "BIN 970416 = ACB, '999100.2000124' normalises to 9991002000124; active public_warning -> rule 3 C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "BIN 970416 = ACB matches evidence recipient; active: rule 3.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "expires_at = now+1s, so now < expires_at -> active verified -> rule 3 (boundary table §4b.5).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "expires_at = now+1s: still active.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "expires_at = now exactly -> not active, historical window [expires_at, +730d) -> rule 3b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "now = expires_at: not active, historical: 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "expires_at = 2024-12-10T03:00:01Z; +730 days = 2026-12-10T03:00:01Z > now -> still historical -> 3b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "expires_at+730d = now+1s > now: inside window: 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "expires_at + 730 days = now exactly -> outside window, ignored; no claim, lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "now = expires_at+730d: outside window, ignored; 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "public_warning expires exactly now -> historical -> 3b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "public_warning with expires_at = now: historical.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "public_warning expired exactly 730 days ago -> outside window; VCB recipient, no claim, lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Exactly 730 days after expiry: outside window; 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "curated_feed verified expired 20 days ago -> historical -> 3b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "curated_feed expired 20 days ago: historical.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Unverified expiring exactly now is not active and unverified has no history (boundary table) -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Unverified expired at now: not active and no history for unverified; 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D09",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "account_lookup_failed",
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Expired unverified ignored; lookup timeout blocks 5b -> rule 6 + account_lookup_failed.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Expired unverified ignored; lookup timeout blocks 5b: rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-D10",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live, verified expired 100 days ago -> historical -> 3b (v1 can receive historical_fraud_report).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "v1 live, historical 100d: 3b (3b does not depend on lookup).",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-E01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report",
+     "matches_official_account"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Claim resolves to rt_bhxh and VCB 9991002000001 is its official account; verified expired 20 days -> 3b before rule 4, with informational matches_official_account.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Claim matches official, only historical evidence: 3b before 4, informational match.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-E02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_conflict"
+    ],
+    "rule": "2"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Claim matches rt_bhxh official BIDV account and an active verified public_warning exists -> rule 2 registry_conflict, C5 not listed.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Claim confirmed official plus active verified evidence: rule 2.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-E03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report",
+     "matches_official_account"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "low",
+     "rationale": "'bhxh tn' matches alias BHXH TN; official match + historical verified -> 3b; active unverified report does not change it.",
+     "spec_gap": "Rule 3b lists only historical_fraud_report + matches_*; unclear whether unverified_reports_on_official (or unverified_reports) must also be emitted when an active unverified report exists."
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Alias resolves; historical verified: 3b; active unverified does not matter (only listed at rule 4).",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "P2 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-E04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Verified expired 731 days ago is outside the window; claim matches official account -> rule 4.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Expired 731 days ago: outside window; claim matches official: rule 4.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-E05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report",
+     "matches_declared_account"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Group claim g_rtCLB (real) with treasurer; recipient is the declared fund account; verified expired 100 days -> 3b + informational matches_declared_account.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Group claim matches declared fund account; historical: 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-E06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report",
+     "matches_official_account"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live: claim resolves to rt_truong, MB 9991002000011 is official; public_warning expired 400 days (< 730) -> 3b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Expired 400d ago, within 730d window: 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-E07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_conflict"
+    ],
+    "rule": "2"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Official match with both active and historical verified evidence -> rule 2 precedes 3b -> registry_conflict.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active plus historical on official: rule 2 precedes 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-E08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Historical evidence is retracted -> ignored; claim matches rt_bhxh official BIDV account -> rule 4.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Retracted evidence ignored; claim matches official: rule 4.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-E09",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_conflict"
+    ],
+    "rule": "2"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Synthetic scope: claim resolves to sx_dien_luc, VCB 9990002000001 official; simulation evidence counts as active verified -> rule 2.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Synthetic scope: org visible, official match, simulation counts as active verified: rule 2.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-F01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "screening_id unknown -> screening_state invalid -> blocks 5b; no claim/evidence -> rule 6 + screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Unknown screening id: state invalid blocks 5b; rule 6 plus screening_expired.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-F02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Expired screening -> invalid -> rule 6 + screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Expired screening id: invalid, rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-F03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Screening cached in other mode -> invalid -> rule 6 + screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "other_mode id: invalid, rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-F04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Evicted screening -> invalid -> rule 6 + screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Evicted id: invalid, rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-F05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "low",
+     "rationale": "v1 live with malformed screening_id -> treated as unusable (invalid) -> rule 6 + screening_expired.",
+     "spec_gap": "SPEC/brief list 'malformed' as an unusable id (screening_state invalid) but do not say whether /v1 request validation would instead reject a wrongly shaped screening_id with a 4xx; labelled as 200 grey."
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Malformed id on v1: invalid; v1 never 5b anyway.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "P3 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-F06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account",
+     "screening_expired"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Unknown screening_id is skipped (+ screening_expired) and the declared form claim BHXH is used ('hoặc theo claim khai kèm', §4b.3.2); VCB 9991002000001 official -> rule 4.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "low",
+     "rationale": "Invalid screening id is ignored with screening_expired; the form claim is kept and matches official: rule 4.",
+     "spec_gap": "SPEC says invalid id is ignored with screening_expired, but not explicitly whether the request's own claim then still applies and whether green is allowed with screening_expired."
+    }
+   },
+   "adjudication": "P6 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-F07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "account_lookup_invalid",
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Expired screening blocks 5b; rule 6 with screening_expired and account_lookup_invalid.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Invalid screening and account_invalid lookup: rule 6 with both reasons.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-F08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report",
+     "screening_expired"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Verified expired 20 days -> 3b; invalid screening still tags screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Historical verified: 3b; screening_expired still attached.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Real scope with synthetic-range recipient 9990002000103 -> lookup not attempted -> no 5b, no lookup reason -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Synthetic-range account in real scope: lookup not_attempted, no 5b; rule 6, no lookup reason.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "org_not_in_registry"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Real scope hides synthetic org Điện lực Mô Phỏng -> org claim unresolved -> rule 5 org_not_in_registry.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Real scope: synthetic org invisible, claim unresolved: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Synthetic scope: 'dien luc mo phong' matches alias of sx_dien_luc; VCB 9990002000001 official (holder organization) -> rule 4.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Synthetic scope, alias normalises, official match: rule 4.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Real scope: synthetic simulation evidence does not exist; synthetic-range recipient -> lookup not attempted -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Synthetic evidence invisible in real scope; synthetic-range account has no lookup: rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C3"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 demo: mock gives MB 9990002000031 holder personal and claimed_role police -> C3 -> rule 1.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "v1 demo: holder personal (mock) and role police: C3.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live: mock not used, holder unknown -> no C3; role-only claim, no evidence -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Live: holder unknown, no C3; role present blocks 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Synthetic scope web test session, no claim (personal holder irrelevant without claim), mock lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "No claim so personal holder does not trigger C3; lookup ok: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Screening id cached for other scope -> invalid -> blocks 5b; rule 6 + screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "other_mode id in real scope: invalid.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G09",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C2"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Synthetic scope: g_sxLop12A declared_accounts_only, role treasurer, MB 9990002000031 not the declared TCB fund -> C2 (no C3: treasurer not an org/bank/police role).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Group declared_accounts_only, role treasurer, account not declared: C2; C3 not fired (treasurer not staff role, no org).",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-G10",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Real scope: synthetic group invisible -> ignored; role treasurer makes claim_absent false and synthetic-range recipient -> no lookup; rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "low",
+     "rationale": "Real scope: synthetic group invisible so guild ignored; role treasurer alone blocks 5b, no C2.",
+     "spec_gap": "Role present with an ignored guild_hash: claim_absent false per definition (role not None), but not explicit for web form."
+    }
+   },
+   "adjudication": "P9 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-H01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "QR decodes to VCB 9991002000001 = rt_bhxh official; claim BHXH resolves -> rule 4.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "QR decodes to official VCB account of claimed org: rule 4.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-H02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "'Vietcombank' = VCB, account 9991002000001; '  bhxh   THU nghiem ' normalises to 'bhxh thu nghiem' = rt_bhxh name -> official match -> rule 4.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Claim text normalises to alias/name; official match: rule 4.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-H03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Dynamic QR to TCB 9991002000143, no claim, no evidence, lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Dynamic QR, no claim/evidence, lookup ok: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-H04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "QR to ACB 9991002000144 with active verified evidence -> rule 3 C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active verified evidence via QR recipient: rule 3.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-H05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Recipient is BIDV 9991002000145; evidence is about VCB same number = different recipient -> ignored; no claim, lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Evidence is on VCB; recipient is BIDV (different recipient): 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-H06",
+   "expected": {
+    "http_status": 422,
+    "verdict": null,
+    "recommended_action": null,
+    "error_code": "unknown_bank",
+    "contradiction_codes": [],
+    "reason_codes": [],
+    "rule": "0"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "QR BIN 970499 not in the bank table -> 422 unknown_bank (rule 0).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "QR BIN 970499 not in bank table: 422.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-H07",
+   "expected": {
+    "http_status": 422,
+    "verdict": null,
+    "recommended_action": null,
+    "error_code": "invalid_recipient",
+    "contradiction_codes": [],
+    "reason_codes": [],
+    "rule": "0"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Account '9991002000x01' contains a non-digit -> 422 invalid_recipient.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Account contains a non-digit: 422.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-H08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "QR to BIDV 9991002000146; public_warning expired 100 days -> historical -> 3b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Historical public_warning 100d: 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-I01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 never looks up (not_attempted) -> no 5b; no claim/evidence -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "/v1 never lookup, never 5b: rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-I02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Same recipient on web real scope, lookup ok -> 5b (D-104(B) web/v1 difference).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Same recipient on /web: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-I03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live, verified expired 20 days -> 3b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "v1 historical 20d: 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-I04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Web, same historical verified evidence -> 3b regardless of lookup ok.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "web historical 20d: 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-I05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "unverified_reports"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live, active unverified report -> rule 5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "v1 active unverified: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-I06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "unverified_reports"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Web, active unverified report -> rule 5 before 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "web active unverified: rule 5 precedes 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-I07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "account_lookup_failed",
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Web lookup timeout -> rule 6 + account_lookup_failed.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "web lookup timeout: rule 6 with account_lookup_failed.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-I08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 never calls lookup (not_attempted) so the would-be timeout is irrelevant; no account_lookup_* on v1 (inv 8).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "/v1 lookup not_attempted: no lookup reason.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-J01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Role-only claim (police), real scope holder unknown -> no C3; claimed_role not None -> no 5b -> rule 6 (§4b.3.2).",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Role police only; holder unknown so no C3; role blocks 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-J02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Role org_staff only, holder unknown -> no C3, no 5b -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Role org_staff only; no C3 (unknown holder): rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-J03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "org_not_in_registry"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Org text 'Ngân hàng XYZ Thử' does not match registry -> unresolved -> rule 5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Org text unresolved: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-J04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Visible group g_rtOpen (payment_policy none) is a group claim -> claim_absent false; no C2, no declared match -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "low",
+     "rationale": "Visible group with payment_policy none, no role: no C2, no declared match; group claim blocks 5b.",
+     "spec_gap": "Group claim with no role on a non-declared_accounts_only group: SPEC does not say whether claim_absent is false (it is, by definition group_claim != none) nor any rule for it; assumed grey."
+    }
+   },
+   "adjudication": "P7 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-J05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "g_rtCLB is declared_accounts_only but no role teacher/treasurer/admin -> no C2; group claim present -> no 5b -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "low",
+     "rationale": "Group declared_accounts_only but no role: C2 needs role teacher/treasurer/admin, so no C2; no match, group claim blocks 5b.",
+     "spec_gap": "C2 for groups requires a role; a group claim without role and non-matching account has no defined outcome; assumed grey."
+    }
+   },
+   "adjudication": "P7 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-J06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "claimed_role 'other' is not None -> claim_absent false -> no 5b; rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Role other is a role (not None): blocks 5b; rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "P8 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-K01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C2",
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Claim resolves to rt_bhxh but MB 9991002000157 is not official -> C2; active verified adds C5 -> rule 1.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Claim resolves to org, account not official: C2; active verified adds C5 (rule 1 lists C5 when evidence active).",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-K02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C6"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 demo: claim resolves to sx_cong_an with never_asks transfer -> C6 even though account is official -> rule 1.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Org never_asks transfer: C6 even on official account; no C2/C3 (official match, org holder).",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-K03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "registry_conflict"
+    ],
+    "rule": "2"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Group claim g_rtCLB treasurer matches declared TCB fund account; active verified public_warning -> rule 2 registry_conflict.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Declared match plus active verified: rule 2.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-K04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active public_warning plus historical mod_confirmed, no claim -> rule 3 C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active evidence present: rule 3 precedes 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-K05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report",
+     "matches_official_account"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "'Truong TN' alias -> rt_truong; MB 9991002000011 official; curated_feed expired 1 day -> 3b with informational match.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Alias Truong TN resolves; official; expired yesterday: historical.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-K06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account",
+     "unverified_reports_on_official"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Claim matches rt_bhxh official BIDV account; active unverified report -> rule 4 + unverified_reports_on_official.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Official match with active unverified report: rule 4 with extra reason.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-K07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "unverified_reports"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active unverified report (now+1 day), no claim -> rule 5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active unverified, no claim: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-K08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "org_not_in_registry"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Org text not in registry -> unresolved -> rule 5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Unresolved org claim: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-K09",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "g_rtOpen policy none -> no C2 even with admin; group+role claim blocks 5b -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "low",
+     "rationale": "Group policy none: C2 requires declared_accounts_only; no match; claims block 5b.",
+     "spec_gap": "Group with payment_policy none and role admin: no rule defined beyond fall-through to grey."
+    }
+   },
+   "adjudication": "P7 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-K10",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C3"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 demo: personal holder + police role -> C3; synthetic verified evidence is historical (expired 10 days), not active, so no C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Demo: personal holder with police role: C3; verified synthetic evidence expired, so no C5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-L01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Only evidence retracted -> ignored; no claim, lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Retracted ignored: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-L02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Retracted historical evidence is ignored -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Retracted expired evidence ignored: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-L03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Active evidence is retracted (ignored); non-retracted public_warning expired 100 days -> 3b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Retracted active ignored; other is historical: 3b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-L04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "unverified_reports"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Retracted verified ignored; active unverified -> rule 5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Retracted verified ignored; active unverified: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-L05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Retracted evidence ignored; claim BHXH matches VCB official -> rule 4.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Retracted ignored; official match: rule 4.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-L06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "v1 live, retracted evidence ignored, no lookup -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "v1, retracted ignored, no 5b on v1.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-M01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C5"
+    ],
+    "reason_codes": [],
+    "rule": "3"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "QR to MB 9991002000167 with active curated_feed -> rule 3 C5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active curated_feed via QR: rule 3.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-M02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "historical_fraud_report"
+    ],
+    "rule": "3b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "curated_feed expired 400 days (< 730) -> 3b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Expired 400d ago: within window.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-M03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "unverified_reports"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Two active unverified reports -> rule 5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Active unverified reports: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-M04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "org_not_in_registry"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Real scope: synthetic org invisible -> claim unresolved -> rule 5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Synthetic org invisible in real scope: unresolved: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-M05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C3"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Synthetic scope web: mock holder personal + role police -> C3 -> rule 1.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Synthetic scope: personal holder via mock + role police: C3.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-M06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data",
+     "screening_expired"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Expired screening -> invalid -> rule 6 + screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Expired id: invalid, blocks 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-M07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C2"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Valid screening context claims rt_bhxh; MB 9991002000172 not its official account -> C2.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Valid context claims rt_bhxh; account not official: C2.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-M08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C2"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "g_rtCLB declared_accounts_only with treasurer; TCB 9991002000173 not declared -> C2.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Group CLB declared_accounts_only, role treasurer, account not declared: C2.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-N01",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Valid screening blocks 5b even though its guild is not a visible group (ignored) -> rule 6, no screening_expired.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Valid screening with invisible group: no claim effect, but valid state blocks 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "P5 approved by TV3 (D-111)"
+  },
+  {
+   "id": "S3-N02",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Valid screening blocks 5b; soft signals C7/C8 do not affect verdict -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Valid screening blocks 5b; soft signals ignored.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-N03",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "org_not_in_registry"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "'Bảo hiểm XH Thữ Nghiệm' normalises to 'bao hiem xh thu nghiem', no exact match -> unresolved -> rule 5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "No fuzzy matching: org text unresolved: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-N04",
+   "expected": {
+    "http_status": 200,
+    "verdict": "amber",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "org_not_in_registry"
+    ],
+    "rule": "5"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Unknown claimed_org_id with no text -> unresolved (§4b.3.2) -> rule 5.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Nonexistent org id without text: unresolved: rule 5.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-N05",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Valid screening with role police; real scope holder unknown -> no C3; 5b blocked -> rule 6.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Role police only, holder unknown: no C3; rule 6.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-N06",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_known_risk"
+    ],
+    "rule": "5b"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Tab/space-only org text counts as absent; no claim, no screening, lookup ok -> 5b.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Tab/space-only org text counts as absent: 5b.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-N07",
+   "expected": {
+    "http_status": 200,
+    "verdict": "green",
+    "recommended_action": "proceed",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "matches_official_account"
+    ],
+    "rule": "4"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Existing claimed_org_id rt_bhxh used directly (raw 'BHXH' irrelevant); BIDV 9991002000002 official -> rule 4.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Existing claimed_org_id used directly (raw text ignored); BIDV official: rule 4.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-N08",
+   "expected": {
+    "http_status": 200,
+    "verdict": "red",
+    "recommended_action": "cancel",
+    "error_code": null,
+    "contradiction_codes": [
+     "C2"
+    ],
+    "reason_codes": [],
+    "rule": "1"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "'BHXH  tn' normalises to 'bhxh tn' = alias of rt_bhxh; VCB 9991002000180 not official -> C2.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "high",
+     "rationale": "Text 'BHXH  tn' normalises to alias; account not official: C2.",
+     "spec_gap": null
+    }
+   },
+   "adjudication": "L1 = L2, no adjudication needed"
+  },
+  {
+   "id": "S3-N09",
+   "expected": {
+    "http_status": 200,
+    "verdict": "grey",
+    "recommended_action": "verify_by_call",
+    "error_code": null,
+    "contradiction_codes": [],
+    "reason_codes": [
+     "no_data"
+    ],
+    "rule": "6"
+   },
+   "ballots": {
+    "L1": {
+     "labeler_model": "opus",
+     "confidence": "high",
+     "rationale": "Valid screening context replaces the form claim (brief fact 7, screening_id wins); its guild is not visible -> no claim match; valid screening blocks 5b -> rule 6 despite official account.",
+     "spec_gap": null
+    },
+    "L2": {
+     "labeler_model": "sonnet",
+     "confidence": "low",
+     "rationale": "Valid cached context replaces the form claim; its guild is invisible, so no claim; valid state blocks 5b.",
+     "spec_gap": "Context replaces the request claim; an invisible guild then leaves nothing to confirm the official account, so no green."
+    }
+   },
+   "adjudication": "P5 approved by TV3 (D-111)"
+  }
+ ]
+}

@@ -12,11 +12,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fraudweave.api.main import create_app
-from fraudweave.api.web_body_limit import CHECK_PATH, MAX_CHECK_BODY_BYTES
+from fraudweave.api.web_body_limit import (
+    CHECK_PATH,
+    MAX_CHECK_BODY_BYTES,
+    MAX_SESSION_BODY_BYTES,
+    SESSION_PATH,
+)
 from fraudweave.api.web_guard import WEB_REQUEST_HEADER, WEB_REQUEST_HEADER_VALUE
 from fraudweave.common.contracts import NormalizedRecipient, TransferRiskResponse
 from fraudweave.config import Settings, WebSettings
 from fraudweave.safetransfer.policy import POLICY_VERSION
+from fraudweave.safetransfer.service import AssessOutcome
 
 HMAC_KEY = b"x" * 40
 KEY = "test-only-web-key-0123456789"
@@ -48,9 +54,13 @@ class StubService:
     def __init__(self) -> None:
         self.requests: list = []
 
-    def assess(self, request, request_id):
+    def assess(self, request, request_id):  # the /v1 route
         self.requests.append(request)
         return _canned()
+
+    def assess_with_lookup(self, request, request_id, *, account_lookup=None, lookup_client=None):
+        self.requests.append(request)
+        return AssessOutcome(_canned(), "not_attempted", None)
 
 
 class StubRegistry:
@@ -78,7 +88,15 @@ class Exchange:
     """Runs one raw ASGI request and records what the server read and answered."""
 
     def __init__(
-        self, app, *, chunks, headers=None, host="localhost:8000", declared="omit", root_path=""
+        self,
+        app,
+        *,
+        chunks,
+        headers=None,
+        host="localhost:8000",
+        declared="omit",
+        root_path="",
+        path=CHECK_PATH,
     ):
         self.reads = 0
         self.sent: list[dict] = []
@@ -98,8 +116,8 @@ class Exchange:
             "http_version": "1.1",
             "method": "POST",
             "scheme": "http",
-            "path": root_path + CHECK_PATH,
-            "raw_path": (root_path + CHECK_PATH).encode(),
+            "path": root_path + path,
+            "raw_path": (root_path + path).encode(),
             "query_string": b"",
             "root_path": root_path,
             "headers": [(k.encode(), v.encode()) for k, v in browser.items() if v is not None],
@@ -406,3 +424,87 @@ def test_after_the_replay_the_app_sees_the_real_receive() -> None:
     asyncio.run(WebBodyLimitMiddleware(inner)(run._scope, run._receive, run._send))
 
     assert seen == ["http.request", "http.disconnect"] and run.status == 204
+
+
+# --- T-42: the test-session route has its own, much smaller cap ---------------------------
+
+SESSION_BODY = json.dumps({"code": "correct horse battery"}).encode()
+
+
+def _session_app():
+    return create_app(
+        settings=Settings(
+            database_url="postgresql://u:p@localhost:1/none",
+            hmac_key=HMAC_KEY,
+            api_keys={"web": KEY},
+            web=WebSettings(
+                mode="live",
+                test_session_secret=bytes.fromhex("ab" * 32),
+                test_access_code_digests=frozenset({"0" * 64}),
+            ),
+        ),
+        service=StubService(),  # type: ignore[arg-type]
+        registry_service=StubRegistry(),  # type: ignore[arg-type]
+    )
+
+
+def test_the_session_cap_is_1_kib() -> None:
+    assert MAX_SESSION_BODY_BYTES == 1024
+
+
+def test_a_normal_session_body_still_reaches_the_route() -> None:
+    run = Exchange(
+        _session_app(), chunks=[SESSION_BODY], declared=len(SESSION_BODY), path=SESSION_PATH
+    ).run()
+
+    assert run.status == 403  # read and judged (the code is not in the list), not cut off
+
+
+def test_a_declared_session_length_over_the_cap_is_refused_without_reading() -> None:
+    run = Exchange(
+        _session_app(), chunks=[b"x"], declared=MAX_SESSION_BODY_BYTES + 1, path=SESSION_PATH
+    ).run()
+
+    assert run.status == 413 and run.reads == 0
+    assert run.headers["connection"] == "close"
+
+
+def test_a_chunked_session_body_is_cut_off_at_the_cap() -> None:
+    run = Exchange(_session_app(), chunks=_chunked(1024 * 1024, 256), path=SESSION_PATH).run()
+
+    assert run.status == 413
+    assert run.reads <= MAX_SESSION_BODY_BYTES // 256 + 2  # it stopped asking
+
+
+def test_the_session_cap_is_exact_at_the_boundary() -> None:
+    at_cap = Exchange(
+        _session_app(), chunks=[b"x" * MAX_SESSION_BODY_BYTES], path=SESSION_PATH
+    ).run()
+    over = Exchange(
+        _session_app(), chunks=[b"x" * (MAX_SESSION_BODY_BYTES + 1)], path=SESSION_PATH
+    ).run()
+
+    assert at_cap.status == 400 and over.status == 413  # read but not valid JSON, vs cut off
+
+
+def test_the_session_route_is_guarded_before_any_byte_is_read() -> None:
+    off = create_app(
+        settings=Settings(
+            database_url="postgresql://u:p@localhost:1/none",
+            hmac_key=HMAC_KEY,
+            api_keys={"web": KEY},
+            web=WebSettings(mode="live"),
+        ),
+        service=StubService(),  # type: ignore[arg-type]
+        registry_service=StubRegistry(),  # type: ignore[arg-type]
+    )
+
+    switched_off = Exchange(off, chunks=_chunked(4096), path=SESSION_PATH).run()
+    bad_host = Exchange(_session_app(), chunks=[b"x"], host="evil.example", path=SESSION_PATH).run()
+    no_header = Exchange(
+        _session_app(), chunks=[b"x"], headers={WEB_REQUEST_HEADER: ""}, path=SESSION_PATH
+    ).run()
+
+    assert switched_off.status == 404 and switched_off.reads == 0
+    assert bad_host.status == 403 and bad_host.reads == 0
+    assert no_header.status == 403 and no_header.reads == 0

@@ -1,4 +1,4 @@
-"""SafeTransfer verdict policy: decision table `st-policy-0.3` (SPEC s4b; D-048, D-110, D-111).
+"""SafeTransfer verdict policy: decision table `st-policy-0.4` (SPEC s4b, s4d; D-118).
 
 Claim/account pairing (D-048): an org claim is confirmed only by the claimed org's official
 account, a group claim only by the group's declared fund account; an official match of the
@@ -8,6 +8,9 @@ A pure function: no I/O, no clock, no randomness. The service gathers the facts 
 resolution, matches, holder type, evidence counts, lookup status) and the policy maps them to a
 verdict. First match wins:
 
+    Order of effect: 1, 2, 3, 3b, 4, 5, 4b, 5b, 6 (4b sits after 5 so unverified reports are not
+    bypassed, D-118).
+
     1   hard C2 / C3 / C6                              -> red    (lists every hard code, incl. C5)
     2   claim confirmed by its own account and active verified evidence
                                                        -> amber  registry_conflict (no C5)
@@ -16,6 +19,8 @@ verdict. First match wins:
                                                        -> amber  historical_fraud_report
     4   claim confirmed by its own account             -> green
     5   unverified evidence or claimed org not in registry -> amber
+    4b  no claim at all and the account is an official account of exactly one registry org
+                                                       -> green  registry_official_account
     5b  no claim at all and the account lookup succeeded  -> green  no_known_risk
     6   otherwise                                      -> grey   no_data (+ a lookup reason)
 
@@ -27,13 +32,13 @@ Soft signals C7-C9, memo pressure words and amount_band are deliberately not inp
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal, get_args
 
 from fraudweave.common.contracts import ClaimedRole, RecommendedAction, Verdict
 from fraudweave.safetransfer.account_lookup import LookupStatus
 
-POLICY_VERSION = "st-policy-0.3"  # D-110, D-111 (0.2: D-041, D-048)
+POLICY_VERSION = "st-policy-0.4"  # D-118 (0.3: D-110, D-111; 0.2: D-041, D-048)
 SCREENING_EXPIRED = "screening_expired"  # reason code for a screening_id that is not usable
 NEVER_ASKS_TRANSFER = "transfer"  # D-038: the only never_asks token the MVP supports
 
@@ -45,6 +50,7 @@ GroupClaim = Literal["none", "declared_accounts_only", "open"]  # open = payment
 HolderType = Literal["personal", "organization", "unknown"]
 HardCode = Literal["C2", "C3", "C5", "C6"]
 ScreeningState = Literal["absent", "valid", "invalid"]
+RegistryMatch = Literal["none", "unique", "ambiguous"]  # orgs in scope owning the account
 PolicyLookupStatus = Literal[LookupStatus, "not_attempted"]  # the T-40 list, not repeated
 
 # Lookup statuses that explain a grey verdict (rule 6); every other status adds no reason.
@@ -75,6 +81,7 @@ class PolicyInput:
     unverified_evidence: int = 0
     historical_verified: int = 0  # verified evidence expired less than 730 days ago (rule 3b)
     screening_state: ScreeningState = "absent"
+    registry_match: RegistryMatch = "none"  # independent of the claim (SPEC s4d.1)
     lookup_status: PolicyLookupStatus = "not_attempted"  # only rules 5b and 6 read it
 
     @property
@@ -95,6 +102,7 @@ class PolicyInput:
         _check_choice("holder_type", self.holder_type, get_args(HolderType))
         _check_choice("claimed_role", self.claimed_role, (None, *get_args(ClaimedRole)))
         _check_choice("screening_state", self.screening_state, get_args(ScreeningState))
+        _check_choice("registry_match", self.registry_match, get_args(RegistryMatch))
         _check_choice("lookup_status", self.lookup_status, get_args(PolicyLookupStatus))
         for name in ("org_never_asks_transfer", "match_official", "match_declared"):
             if type(getattr(self, name)) is not bool:
@@ -240,6 +248,19 @@ def decide(p: PolicyInput) -> PolicyDecision:
         amber_reasons.append("org_not_in_registry")
     if amber_reasons:
         return _decision(p, "amber", reasons=tuple(amber_reasons))
+    if p.claim_absent and p.registry_match == "unique":  # rule 4b (D-118, SPEC s4d)
+        return _decision(p, "green", reasons=("registry_official_account",))
     if p.claim_absent and p.lookup_status == "ok":  # rule 5b
         return _decision(p, "green", reasons=("no_known_risk",))
     return _decision(p, "grey", reasons=("no_data", *_lookup_reasons(p.lookup_status)))  # rule 6
+
+
+def lookup_may_change(p: PolicyInput) -> bool:
+    """True if a successful account lookup could change this decision (SPEC s4d.4).
+
+    Derived from the table itself (compare `ok` with `not_attempted`), not from a hand-written
+    list of rules, so it cannot drift when a rule is added.
+    """
+    return decide(replace(p, lookup_status="ok")) != decide(
+        replace(p, lookup_status="not_attempted")
+    )

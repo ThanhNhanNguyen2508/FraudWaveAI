@@ -2808,6 +2808,478 @@
    },
    "evidence": [],
    "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O01",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "BIDV",
+     "account_no": "9991002000002"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O02",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "vietqr_payload": "00020101021138570010A00000072701270006970436011399910020000010208QRIBFTTA53037045802VN63044AA9"
+    },
+    "screening_id": null
+   },
+   "qr_decoded_fact": {
+    "bank": "VCB",
+    "account_no": "9991002000001",
+    "static": true
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O03",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "vietqr_payload": "00020101021238570010A00000072701270006970418011399910020000020208QRIBFTTA5303704540715000005802VN62130809dong bhxh6304FC8E"
+    },
+    "screening_id": null
+   },
+   "qr_decoded_fact": {
+    "bank": "BIDV",
+    "account_no": "9991002000002",
+    "static": false
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O04",
+   "channel": "v1",
+   "v1_mode": "live",
+   "request": {
+    "recipient": {
+     "bank": "VCB",
+     "account_no": " 9991 00200 0001 "
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": null
+  },
+  {
+   "id": "S3-O05",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "970422",
+     "account_no": "9991002000011"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "account_invalid"
+  },
+  {
+   "id": "S3-O06",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "VCB",
+     "account_no": "9991002000001"
+    },
+    "screening_id": null
+   },
+   "evidence": [
+    {
+     "ref": "E1",
+     "recipient": {
+      "bank": "VCB",
+      "account_no": "9991002000001"
+     },
+     "source": "mod_confirmed",
+     "status": "verified",
+     "synthetic": false,
+     "retracted": false,
+     "expires_at": "2026-12-20T03:00:00Z",
+     "expires_at_relative": "now + 10 days"
+    }
+   ],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O07",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "BIDV",
+     "account_no": "9991002000002"
+    },
+    "screening_id": null
+   },
+   "evidence": [
+    {
+     "ref": "E1",
+     "recipient": {
+      "bank": "BIDV",
+      "account_no": "9991002000002"
+     },
+     "source": "public_warning",
+     "status": "verified",
+     "synthetic": false,
+     "retracted": false,
+     "expires_at": "2026-11-20T03:00:00Z",
+     "expires_at_relative": "now - 20 days"
+    }
+   ],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O08",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "MB",
+     "account_no": "9991002000011"
+    },
+    "screening_id": null
+   },
+   "evidence": [
+    {
+     "ref": "E1",
+     "recipient": {
+      "bank": "MB",
+      "account_no": "9991002000011"
+     },
+     "source": "user_report",
+     "status": "unverified",
+     "synthetic": false,
+     "retracted": false,
+     "expires_at": "2026-12-20T03:00:00Z",
+     "expires_at_relative": "now + 10 days"
+    }
+   ],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O09",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "VCB",
+     "account_no": "9991002000001"
+    },
+    "screening_id": null
+   },
+   "evidence": [
+    {
+     "ref": "E1",
+     "recipient": {
+      "bank": "VCB",
+      "account_no": "9991002000001"
+     },
+     "source": "user_report",
+     "status": "unverified",
+     "synthetic": false,
+     "retracted": false,
+     "expires_at": "2026-11-30T03:00:00Z",
+     "expires_at_relative": "now - 10 days"
+    }
+   ],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O10",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "BIDV",
+     "account_no": "9991002000002"
+    },
+    "claim": {
+     "claimed_org_raw": "Trường Thử Nghiệm"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O11",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "VCB",
+     "account_no": "9991002000001"
+    },
+    "claim": {
+     "claimed_org_raw": "BHXH TN"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O12",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "ACB",
+     "account_no": "9991002000031"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O13",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "ACB",
+     "account_no": "9991002000031"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "timeout"
+  },
+  {
+   "id": "S3-O14",
+   "channel": "v1",
+   "v1_mode": "live",
+   "request": {
+    "recipient": {
+     "bank": "ACB",
+     "account_no": "9991002000031"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": null
+  },
+  {
+   "id": "S3-O15",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "VCB",
+     "account_no": "9991002000001"
+    },
+    "screening_id": "scr_T42regfirst01xxxxxxxxx"
+   },
+   "screening_cache_fact": {
+    "result": "unknown"
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O16",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "BIDV",
+     "account_no": "9991002000002"
+    },
+    "screening_id": "scr_T42regfirst02xxxxxxxxx"
+   },
+   "screening_cache_fact": {
+    "result": "valid",
+    "context": {
+     "source": "discord_message",
+     "guild_hash": "g_chuasetup02"
+    }
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O17",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "MB",
+     "account_no": "9991002000011"
+    },
+    "claim": {
+     "claimed_org_raw": null,
+     "claimed_role": null,
+     "guild_hash": "g_khongtontai2"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O18",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "VCB",
+     "account_no": "9991002000001"
+    },
+    "claim": {
+     "claimed_org_raw": null,
+     "claimed_role": "other",
+     "guild_hash": null
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O19",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "BIDV",
+     "account_no": "9990002000002"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O20",
+   "channel": "web",
+   "web_test_session": true,
+   "request": {
+    "recipient": {
+     "bank": "BIDV",
+     "account_no": "9990002000002"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O21",
+   "channel": "v1",
+   "v1_mode": "demo",
+   "request": {
+    "recipient": {
+     "bank": "VCB",
+     "account_no": "9990002000011"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": null
+  },
+  {
+   "id": "S3-O22",
+   "channel": "v1",
+   "v1_mode": "demo",
+   "request": {
+    "recipient": {
+     "bank": "VCB",
+     "account_no": "9990002000001"
+    },
+    "screening_id": null
+   },
+   "evidence": [
+    {
+     "ref": "E1",
+     "recipient": {
+      "bank": "VCB",
+      "account_no": "9990002000001"
+     },
+     "source": "simulation",
+     "status": "simulation",
+     "synthetic": true,
+     "retracted": false,
+     "expires_at": "2999-12-31T00:00:00Z",
+     "expires_at_relative": "far future (simulation)"
+    }
+   ],
+   "lookup_provider_would_return": null
+  },
+  {
+   "id": "S3-O23",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "TCB",
+     "account_no": "9991002000021"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O24",
+   "channel": "web",
+   "web_test_session": false,
+   "request": {
+    "recipient": {
+     "bank": "VCB",
+     "account_no": "9991002000001"
+    },
+    "screening_id": null
+   },
+   "evidence": [
+    {
+     "ref": "E1",
+     "recipient": {
+      "bank": "VCB",
+      "account_no": "9991002000001"
+     },
+     "source": "mod_confirmed",
+     "status": "verified",
+     "synthetic": false,
+     "retracted": true,
+     "expires_at": "2026-12-20T03:00:00Z",
+     "expires_at_relative": "now + 10 days"
+    }
+   ],
+   "lookup_provider_would_return": "ok"
+  },
+  {
+   "id": "S3-O25",
+   "channel": "v1",
+   "v1_mode": "live",
+   "request": {
+    "recipient": {
+     "bank": "ACB",
+     "account_no": "9991002000031"
+    },
+    "claim": {
+     "source": "user_declared",
+     "claimed_org_raw": "BHXH TN"
+    },
+    "screening_id": null
+   },
+   "evidence": [],
+   "lookup_provider_would_return": null
   }
  ]
 }

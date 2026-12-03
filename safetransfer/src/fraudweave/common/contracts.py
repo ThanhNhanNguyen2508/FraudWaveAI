@@ -183,6 +183,12 @@ class OfficialAlternative(ResponseModel):
     source_url: str
 
 
+class RegistryMatch(ResponseModel):
+    org_id: str
+    org_name: str
+    source_url: str
+
+
 class TransferRiskResponse(ResponseModel):
     verdict: Verdict
     recommended_action: RecommendedAction
@@ -193,6 +199,9 @@ class TransferRiskResponse(ResponseModel):
     evidence_summary: EvidenceSummary | None = None
     evidence: list[EvidenceRecord] = Field(default_factory=list)  # top 3, display fields only
     official_alternative: OfficialAlternative | None = None  # only if claimed org is in registry
+    # the payee account is an official account of exactly one registry org in scope (D-118);
+    # independent of the claim
+    registry_match: RegistryMatch | None = None
     # DRAFT-TV3 (D-032): codes with no Contradiction (screening_expired, org_not_in_registry...).
     # Will become an enum in fw_common later; tell TV2 before changing.
     reason_codes: list[str] = Field(default_factory=list)

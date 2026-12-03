@@ -53,6 +53,7 @@ def seen_modes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     empty = EvidenceLookup(0, 0, 0, (), None, (), False)
     monkeypatch.setattr(service_module, "resolve_claim", fake_resolve)
     monkeypatch.setattr(service_module, "lookup_account_evidence", lambda *a, **k: empty)
+    monkeypatch.setattr(service_module, "find_orgs_by_official_account", lambda *a, **k: ())
     return modes
 
 

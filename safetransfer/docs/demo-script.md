@@ -30,7 +30,7 @@ from a private staging folder that is not part of this repository; skip Part C i
 | A1 | Click preset **G2**, "Kiểm tra" | **Xanh: khớp thông tin đã biết**; "dữ liệu mô phỏng" block | The class fund account matches the group's declared account. |
 | A2 | Click preset **R3**, "Kiểm tra" | **Đỏ: không nên chuyển**, reason "không khớp tài khoản quỹ" | Same group, different payee: claim–payee mismatch. |
 | A3 | Manual: VCB, `9990000000001`, organisation `EVN-demo` | **Xanh**, "Tổ chức demo" label, "chưa xác minh tên chủ tài khoản qua ngân hàng" | Account is the registered official account of the demo organisation. |
-| A4 | Same account, organisation field empty | **Xám: chưa đủ dữ liệu** | Without a claim there is nothing to compare: never green. |
+| A4 | Same account, organisation field empty | **Xanh: tài khoản chính thức của tổ chức** (`registry_official_account`), "Tổ chức demo" name, no source link (demo data) | st-policy-0.4 (D-118): the account itself is an official account of exactly one registry organisation, so no claim is needed. It still does not say "safe". |
 | A5 | Manual: VCB, `9990000000008`, no claim | **Xám** (solid border) | Unknown account is grey, not green. |
 
 ## Part B: QR upload
@@ -50,7 +50,7 @@ Claims must match the organisation name or alias exactly after removing accents 
 | --- | --- | --- | --- | --- |
 | C1 | QR of an approved Quỹ Hy vọng account | Quỹ Hy vọng | **Xanh**, `matches_official_account` | Account is on the organisation's approved list. |
 | C2 | QR of an approved RMIT Việt Nam account | RMIT Việt Nam | **Xanh** | Same, for a tuition account. |
-| C3 | Same QR as C1 | (empty) | **Xám**, `no_data` | A good account without a claim is still not green. |
+| C3 | Same QR as C1 | (empty) | **Xanh: tài khoản chính thức của tổ chức** (`registry_official_account`), organisation name + official source link | st-policy-0.4 (D-118): an official registry account is recognised without a claim. An account in no registry (A5) stays grey. |
 | C4 | Manual VCB `9990000000099` (synthetic) | RMIT Việt Nam | **Đỏ**, payee is not the organisation's official account | Impersonation: claims to be RMIT but pays elsewhere. |
 | C5 | Manual VCB `9990000000099` | Hội Chữ thập đỏ Việt Nam | **Vàng**, `org_not_in_registry` | An organisation we do not hold data for is amber, not green. |
 | C6 | QR whose BIN is not in our list (BIN `970499`, absent from the snapshot) | any | Error `unknown_bank`, **no verdict** | An institution we do not cover is an error, not "fine". |

@@ -7,9 +7,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, get_args
+from urllib.parse import urlsplit
 
 from fraudweave.common.contracts import EvidenceSource
-from fraudweave.common.hashing import hmac_key_from_env
+from fraudweave.common.hashing import HMAC_KEY_ENV, hmac_key_from_env
+from fraudweave.common.identity import IDENTITY_KEY_ENV
 from fraudweave.storage.db import database_url_from_env
 
 API_KEYS_ENV = "API_KEYS"
@@ -18,6 +20,11 @@ EVIDENCE_GRANTS_ENV = "FW_EVIDENCE_GRANTS"
 GROUP_TRUST_WRITERS_ENV = "FW_GROUP_TRUST_WRITERS"
 WEB_MODE_ENV = "FW_WEB_MODE"
 WEB_TRUSTED_ORIGINS_ENV = "FW_WEB_TRUSTED_ORIGINS"
+WEB_TEST_SESSION_SECRET_ENV = "FW_WEB_TEST_SESSION_SECRET"
+WEB_TEST_ACCESS_CODES_ENV = "FW_WEB_TEST_ACCESS_CODES"
+MIN_SESSION_SECRET_BYTES = 32
+_SHA256_HEX_RE = re.compile(r"[0-9a-f]{64}")
+LOOPBACK_ORIGIN_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 WEB_LIMIT_ENVS = {
     "checks_per_visitor": "FW_WEB_CHECKS_PER_MIN",
     "qr_per_visitor": "FW_WEB_QR_PER_MIN",
@@ -149,6 +156,41 @@ class WebSettings:
     qr_per_visitor: int = 5
     checks_global: int = 60
     qr_global: int = 10
+    # Controlled simulation sessions (T-42, D-114): both set = on, both absent = off.
+    test_session_secret: bytes | None = field(default=None, repr=False)
+    test_access_code_digests: frozenset[str] = field(default=frozenset(), repr=False)
+
+    @property
+    def test_session_enabled(self) -> bool:
+        return self.test_session_secret is not None
+
+
+def _parse_test_session(env: Mapping[str, str]) -> tuple[bytes | None, frozenset[str]]:
+    """Read the test-session secret and access-code digests; one without the other is an error."""
+    raw_secret = env.get(WEB_TEST_SESSION_SECRET_ENV, "").strip()
+    raw_codes = env.get(WEB_TEST_ACCESS_CODES_ENV, "").strip()
+    if not raw_secret and not raw_codes:
+        return None, frozenset()
+    if not raw_secret or not raw_codes:
+        raise ConfigError(
+            f"{WEB_TEST_SESSION_SECRET_ENV} and {WEB_TEST_ACCESS_CODES_ENV} must be set together"
+        )
+    try:
+        secret = bytes.fromhex(raw_secret)
+    except ValueError:
+        raise ConfigError(f"{WEB_TEST_SESSION_SECRET_ENV} must be hex") from None
+    if len(secret) < MIN_SESSION_SECRET_BYTES:
+        raise ConfigError(
+            f"{WEB_TEST_SESSION_SECRET_ENV} must be at least {MIN_SESSION_SECRET_BYTES} bytes"
+        )
+    for other in (HMAC_KEY_ENV, IDENTITY_KEY_ENV):
+        value = env.get(other, "").strip()
+        if value and (value.lower() == raw_secret.lower() or value.encode() == secret):
+            raise ConfigError(f"{WEB_TEST_SESSION_SECRET_ENV} must differ from {other}")
+    digests = frozenset(part.strip().lower() for part in raw_codes.split(",") if part.strip())
+    if not digests or not all(_SHA256_HEX_RE.fullmatch(d) for d in digests):
+        raise ConfigError(f"{WEB_TEST_ACCESS_CODES_ENV} must list SHA-256 hex digests")
+    return secret, digests
 
 
 def parse_web_settings(env: Mapping[str, str]) -> WebSettings:
@@ -179,7 +221,18 @@ def parse_web_settings(env: Mapping[str, str]) -> WebSettings:
         if not raw.isascii() or not raw.isdigit() or not 1 <= int(raw) <= MAX_WEB_LIMIT:
             raise ConfigError(f"{variable} must be a whole number from 1 to {MAX_WEB_LIMIT}")
         limits[field_name] = int(raw)
-    return WebSettings(mode=mode, trusted_origins=frozenset(origins), **limits)  # type: ignore[arg-type]
+    if mode == "demo" and any(urlsplit(o).hostname not in LOOPBACK_ORIGIN_HOSTS for o in origins):
+        raise ConfigError(
+            f"{WEB_MODE_ENV}=demo is local/test only: trusted origins must be loopback"
+        )
+    secret, digests = _parse_test_session(env)
+    return WebSettings(
+        mode=mode,  # type: ignore[arg-type]  # checked against the Literal above
+        trusted_origins=frozenset(origins),
+        test_session_secret=secret,
+        test_access_code_digests=digests,
+        **limits,
+    )
 
 
 @dataclass(frozen=True, slots=True)

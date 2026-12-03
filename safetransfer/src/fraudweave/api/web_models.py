@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from fraudweave.api.web_session import MAX_CODE_LENGTH, MIN_CODE_LENGTH
 from fraudweave.common.contracts import (
     AmountBand,
     ClaimedRole,
@@ -48,11 +49,19 @@ class WebOrgLabel(ResponseModel):
 
 class WebCheckResponse(ResponseModel):
     environment: Literal["demo", "live"]
+    # Which data answered, decided by the server (T-42): synthetic only in demo or a test session.
+    scope: Literal["real", "synthetic"]
     result: TransferRiskResponse
     verdict_label_vi: str
     action_label_vi: str
     reason_messages_vi: dict[str, str]
     claimed_org: WebOrgLabel | None = None
+    # The registry owner of the account (rule 4b), labelled by the org's own synthetic flag.
+    registry_owner: WebOrgLabel | None = None
+    # Only when FW_LOOKUP_SHOW_NAME is on and the lookup succeeded; this page only, never /v1.
+    holder_name: str | None = Field(default=None, repr=False)
+    disclaimer_vi: str | None = None  # shown with every green
+    evidence_source_labels_vi: dict[str, str] = Field(default_factory=dict)
 
 
 class WebBank(ResponseModel):
@@ -77,8 +86,16 @@ class WebPreset(ResponseModel):
     guild_hash: str
 
 
+class WebTestSessionRequest(RequestModel):
+    """The access code of a controlled simulation session (T-42); never echoed, never logged."""
+
+    code: str = Field(min_length=MIN_CODE_LENGTH, max_length=MAX_CODE_LENGTH, repr=False)
+
+
 class WebConfig(ResponseModel):
     environment: Literal["demo", "live"]
+    test_session_available: bool = False  # the operator configured test sessions
+    test_session: bool = False  # this browser holds a valid one right now
     banks: list[WebBank]
     demo_groups: list[WebDemoGroup]
     presets: list[WebPreset]

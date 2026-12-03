@@ -1,18 +1,25 @@
 {
- "set": "st-policy-0.3 supplemental",
- "policy_version": "st-policy-0.3",
- "frozen_on": "2026-12-02",
+ "set": "st-policy-0.4 supplemental (eval_v03 revision 3)",
+ "policy_version": "st-policy-0.4",
+ "frozen_on": "2026-12-03",
  "decisions": [
   "D-110",
-  "D-111"
+  "D-111",
+  "D-116",
+  "D-117",
+  "D-118",
+  "D-119",
+  "D-120"
  ],
- "spec": "HARNESS SPEC.md section 4b (frozen 4b.1-4b.6) + 4b.7 clarifications",
+ "spec": "HARNESS SPEC.md section 4b (frozen 4b.1-4b.6) + 4b.7 + 4c.1 lookup gate + 4d (incl. 4d.7)",
  "evaluation_instant": "2026-12-10T03:00:00Z",
- "case_count": 118,
+ "case_count": 143,
  "files": {
-  "cases.json": "96f39befd8dce81be35f3e771e648498ca26a2411aa0dfbe24f9ad2d84ed4514",
-  "world.json": "12107b4a3b38f841d3bc9cb2f2a26957b76ae10d6c5ec97e6ad8cf316fc2ed34",
-  "labels.json": "f32d00c6600a63f087a557b7805b938f5ee8eccae6883d977b1dc479c9f5e647",
-  "design.json": "df4d983513d47ca1684278e7ed705fe518c694cee61846c92e46dafc4a0a5759"
- }
+  "cases.json": "b8ee54fd5f768de392b56fceedf73e4331c4db3a6601f195781386ac6ec3e552",
+  "world.json": "fde8b424b52202b7150d18fb281e119d9e476d8a2278b5102d040b9376eb14bb",
+  "labels.json": "e3e69da1a88cc74dd7b9f3dd0acd1249024c27bf188eab32d32e01981e816138",
+  "design.json": "19c1e230339a14f0360f29109afd266f2ae335e37180ecd215c46353935abb78"
+ },
+ "revision": 3,
+ "supersedes": "c5d05097c4604671307fc2dab8f314c5eca35f292fcf8742bb596bf9e1087eaf"
 }

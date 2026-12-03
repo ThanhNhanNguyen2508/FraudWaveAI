@@ -38,6 +38,40 @@ def clear_config_env(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
+LOOKUP_LIVE_TEST_PATH = Path("tests") / "integration" / "test_casso_live.py"
+
+
+def lookup_env_names() -> frozenset[str]:
+    """Every variable that can switch on a real account-lookup provider (T-40)."""
+    return frozenset(
+        v
+        for k, v in vars(fw_config).items()
+        if isinstance(v, str) and k.endswith("_ENV") and v.startswith(("FW_LOOKUP_", "FW_CASSO_"))
+    )
+
+
+@pytest.fixture(autouse=True)
+def _no_real_lookup_env(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's `.env` that enables Casso can never reach a test (D-116).
+
+    Only the opt-in live test file keeps the variables; everything else starts without them.
+    """
+    if request.node.path == ROOT / LOOKUP_LIVE_TEST_PATH:
+        return
+    scrub_lookup_env(monkeypatch)
+
+
+LOOKUP_ENV_PREFIXES = ("FW_LOOKUP_", "FW_CASSO_")
+
+
+def scrub_lookup_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The config names, plus any other variable with a lookup prefix that is set (for example the
+    # live test's own FW_CASSO_LIVE_TEST* switches, which are not config settings).
+    present = {name for name in os.environ if name.startswith(LOOKUP_ENV_PREFIXES)}
+    for name in lookup_env_names() | present:
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture
 def no_config_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """No configuration from the developer's terminal can leak into the test."""

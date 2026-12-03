@@ -18,9 +18,13 @@ from fraudweave.api.rate_limit import ConcurrencyGate, RateLimiter
 from fraudweave.config import Settings, client_for_key
 from fraudweave.evidence.ingestion import EvidenceIngestionService
 from fraudweave.registry.service import GroupTrustService, OrgRegistryService
-from fraudweave.safetransfer.account_lookup import AccountLookup, build_account_lookup
+from fraudweave.safetransfer.account_lookup import (
+    AccountLookup,
+    MockAccountLookup,
+    build_account_lookup,
+)
 from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
-from fraudweave.safetransfer.name_inquiry_mock import NameInquiryMock
+from fraudweave.safetransfer.name_inquiry_mock import NameInquiryMock, mock_lookup_entries
 from fraudweave.safetransfer.service import TransferRiskService
 from fraudweave.storage.db import make_engine, make_session_factory
 
@@ -62,7 +66,8 @@ def init_app_state(
     app.state.screening_cache = (
         screening_cache if screening_cache is not None else InMemoryScreeningCache()
     )
-    app.state.account_lookup = account_lookup  # built on first use; no endpoint calls it yet
+    app.state.account_lookup = account_lookup  # built on first use; only /web calls it (T-42)
+    app.state.synthetic_lookup = None  # the synthetic-scope provider of /web, built on first use
     app.state.engine = None
     app.state.web = None  # limiters of the web page, built on first use (T-23)
 
@@ -183,3 +188,19 @@ def get_account_lookup(request: Request) -> AccountLookup:
         if state.account_lookup is None:
             state.account_lookup = build_account_lookup(settings.lookup)
         return state.account_lookup
+
+
+def get_synthetic_lookup(request: Request) -> AccountLookup:
+    """The synthetic-scope provider of the web page (T-42): the name-inquiry mock file, in memory.
+
+    Never the real provider and never a fallback for it: synthetic checks cost no quota and make
+    no network call.
+    """
+    state = request.app.state
+    settings = get_settings(request)
+    with state.lock:
+        if state.synthetic_lookup is None:
+            state.synthetic_lookup = MockAccountLookup(
+                mock_lookup_entries(settings.name_inquiry_file)
+            )
+        return state.synthetic_lookup

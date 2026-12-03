@@ -1,7 +1,7 @@
-"""The frozen 0.2 eval set after T-41: refused by the guard, and the intended 0.2 -> 0.3 drift.
+"""The frozen 0.2 eval set after T-41: refused by the guard, and the intended 0.2 -> live drift.
 
 T-24/T-33 froze 165 synthetic cases on `st-policy-0.2` (baseline kept in eval_history/r2-d071/).
-The live policy is now `st-policy-0.3`, so the 0.2 runner refuses to score the set. The drift test
+The live policy is now `st-policy-0.4`, so the 0.2 runner refuses to score the set. The drift test
 runs the same 165 cases through the same HTTP path with the guard bypassed (test only, explicit
 parameter) and asserts the set of changed cases is exactly the one SPEC s4b.6 intends. Every number
 is synthetic, not real-world performance. Skipped without FW_TEST_DATABASE_URL.
@@ -34,7 +34,7 @@ def test_the_0_2_runner_refuses_the_set_under_the_live_policy(clean_db) -> None:
         run_eval(clean_db)
 
 
-def test_the_0_2_to_0_3_drift_is_exactly_the_intended_set(clean_db) -> None:
+def test_the_0_2_to_current_drift_is_exactly_the_intended_set(clean_db) -> None:
     result = run_eval(clean_db, allow_policy_mismatch=True)
 
     assert result.unexpected == {}

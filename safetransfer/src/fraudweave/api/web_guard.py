@@ -28,9 +28,11 @@ from urllib.parse import urlsplit
 
 from fastapi import Request
 
+from fraudweave.api import web_session
 from fraudweave.api.deps import get_settings
 from fraudweave.api.errors import ApiError, ErrorCode
 from fraudweave.api.rate_limit import RateLimiter
+from fraudweave.api.web_session import COOKIE_NAME, SESSIONS_GLOBAL, SESSIONS_PER_VISITOR
 from fraudweave.config import Settings, WebSettings, normalize_origin
 
 WEB_REQUEST_HEADER = "X-Requested-With"
@@ -149,6 +151,11 @@ class WebState:
             RateLimiter(LOOKUPS_PER_VISITOR, max_clients=MAX_VISITORS),
             RateLimiter(LOOKUPS_GLOBAL),
         )
+        # Exchanging an access code for a test session (T-42): fixed, tight, not configurable.
+        self.sessions = _Budget(
+            RateLimiter(SESSIONS_PER_VISITOR, max_clients=MAX_VISITORS),
+            RateLimiter(SESSIONS_GLOBAL),
+        )
 
 
 @dataclass(frozen=True)
@@ -156,6 +163,8 @@ class WebContext:
     state: WebState
     settings: Settings
     visitor: str
+    # A valid test-session cookie (T-42). Verified on every request, never trusted from the page.
+    session_valid: bool = False
 
     @property
     def mode(self) -> str:
@@ -197,4 +206,15 @@ def require_web_api(request: Request) -> WebContext:
     state = _web_state(request, settings)
     # PENDING-NEED-CONFIRM-CONTRACT(K12): visitors keyed by socket address until hosting is decided
     ip = request.client.host if request.client else None
-    return WebContext(state, settings, visitor_id(ip, settings.hmac_key))
+    return WebContext(
+        state, settings, visitor_id(ip, settings.hmac_key), _session_is_valid(request, settings)
+    )
+
+
+def _session_is_valid(request: Request, settings: Settings) -> bool:
+    secret = settings.web.test_session_secret
+    if secret is None:
+        return False
+    return web_session.token_is_valid(
+        secret, request.cookies.get(COOKIE_NAME), web_session.now_seconds()
+    )
