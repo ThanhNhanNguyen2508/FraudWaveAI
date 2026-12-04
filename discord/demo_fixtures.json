@@ -1,6 +1,7 @@
 {
   "charity": {
-    "name": "EVN-demo"
+    "name": "Điện lực demo",
+    "registry_name": "EVN-demo"
   },
   "group_fund": {
     "bank": "MB",
@@ -17,6 +18,14 @@
   "charity_wrong": {
     "bank": "VCB",
     "account_no": "9990000000088"
+  },
+  "public_official": {
+    "bank": "ABBANK",
+    "account_no": "0471000647007",
+    "org_name": "Công ty Điện lực Tây Ninh",
+    "real_published": true,
+    "source_url": "https://pctayninh.evnspc.vn/CMS_Article?AID=F02F16WEB-202505-0000000034&MID=F02-MNU202105-00000017",
+    "dataset_record": "T34-033"
   },
   "job_deposit": {
     "bank": "TCB",

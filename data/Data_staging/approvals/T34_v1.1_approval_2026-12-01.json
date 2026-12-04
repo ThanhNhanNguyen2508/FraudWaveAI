@@ -1,0 +1,256 @@
+{
+  "dataset_version": "1.1-handoff",
+  "approved_by": "TV3",
+  "approved_at": "2026-12-01",
+  "records": [
+    {
+      "record_id": "T34-001",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-002",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-003",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-004",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-005",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-006",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-007",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-008",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-009",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-010",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-011",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-012",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-013",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-014",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-015",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-016",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-017",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-018",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-019",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-020",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-021",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-022",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-023",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-024",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-025",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-026",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-027",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-028",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-029",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-030",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-031",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-032",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-034",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-035",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-036",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-038",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-039",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-042",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-043",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-045",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-046",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-047",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-048",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-051",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-052",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-054",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-055",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-056",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-057",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-058",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-059",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-060",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-063",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-064",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-065",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-066",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-067",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-068",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-069",
+      "source_exception_accepted": true
+    },
+    {
+      "record_id": "T34-070",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-071",
+      "source_exception_accepted": false
+    },
+    {
+      "record_id": "T34-073",
+      "source_exception_accepted": false
+    }
+  ],
+  "notes": "TV3 instruction in Claude Code chat on 2026-12-01: approve and import up to 62 records (every record the A1 validator marks eligible, standard and restricted), accepting the source exception of every record that needs one. File drafted by Claude Code from the validator output; TV3 may edit it before running dataset_import.py --apply."
+}

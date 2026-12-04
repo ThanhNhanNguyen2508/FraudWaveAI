@@ -46,8 +46,8 @@ def _member(*, moderator: bool, administrator: bool = False) -> MagicMock:
 @pytest.mark.parametrize(
     ("merged", "expected_message"),
     [
-        (False, "Báo cáo đã được ghi nhận."),
-        (True, "Báo cáo đã được gộp."),
+        (False, "Báo cáo đã được ghi nhận.\n"),
+        (True, "Báo cáo đã được gộp vào hồ sơ có sẵn"),
     ],
 )
 def test_evidence_modal_reports_typed_api_success(merged: bool, expected_message: str) -> None:
@@ -82,7 +82,12 @@ def test_evidence_modal_reports_typed_api_success(merged: bool, expected_message
         assert api.submit_evidence.await_args.args[0].reporter_hash == "r_synthetic"
         # deferred before the API call, so a slow API cannot fail the interaction
         response.defer.assert_awaited_once()
-        followup.send.assert_awaited_once_with(expected_message, ephemeral=True)
+        followup.send.assert_awaited_once()
+        text = followup.send.await_args.args[0]
+        assert text.startswith(expected_message)
+        assert "chưa xác minh · 1 người báo cáo" in text
+        assert "dữ liệu mô phỏng" in text  # 999000 account
+        assert followup.send.await_args.kwargs == {"ephemeral": True}
 
     asyncio.run(scenario())
 
@@ -141,7 +146,11 @@ def test_moderator_modal_submits_hashed_reporter_after_permission_check() -> Non
         request = api.submit_evidence.await_args.args[0]
         assert request.source == "mod_confirmed"
         assert request.reporter_hash == "r_synthetic"
-        followup.send.assert_awaited_once_with("Báo cáo đã được ghi nhận.", ephemeral=True)
+        text = followup.send.await_args.args[0]
+        assert text.startswith("Xác nhận moderator đã được ghi nhận.")
+        assert "đã xác minh" in text
+
+    asyncio.run(scenario())
 
 
 def test_evidence_modal_rejects_unknown_scam_type_before_api_write() -> None:
@@ -158,8 +167,6 @@ def test_evidence_modal_rejects_unknown_scam_type_before_api_write() -> None:
         await modal.on_submit(interaction)
         api.submit_evidence.assert_not_awaited()
         assert "other" in response.send_message.await_args.args[0]
-
-    asyncio.run(scenario())
 
     asyncio.run(scenario())
 

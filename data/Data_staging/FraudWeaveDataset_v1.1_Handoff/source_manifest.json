@@ -1,0 +1,317 @@
+[
+  {
+    "source_id": "SRC-01",
+    "source_url": "https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2026/7/thong-tin-tk-bhxh.pdf",
+    "source_type": "official_document_mirror",
+    "source_host": "cdn.thuvienphapluat.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2026-07-14",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-001",
+      "T34-002",
+      "T34-003",
+      "T34-004",
+      "T34-005",
+      "T34-006",
+      "T34-007",
+      "T34-008",
+      "T34-009",
+      "T34-010",
+      "T34-011",
+      "T34-012",
+      "T34-013",
+      "T34-014",
+      "T34-015",
+      "T34-016",
+      "T34-017",
+      "T34-018",
+      "T34-019",
+      "T34-020",
+      "T34-021",
+      "T34-022",
+      "T34-023",
+      "T34-024",
+      "T34-025",
+      "T34-026",
+      "T34-027"
+    ]
+  },
+  {
+    "source_id": "SRC-02",
+    "source_url": "https://thuvienphapluat.vn/cong-van/bao-hiem/cong-van-3252-bhxh-qlt-2025-so-tai-khoan-chuyen-thu-ho-chi-minh-680123.aspx",
+    "source_type": "official_document_mirror",
+    "source_host": "thuvienphapluat.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2025-11-07",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-028",
+      "T34-029",
+      "T34-030",
+      "T34-031"
+    ]
+  },
+  {
+    "source_id": "SRC-03",
+    "source_url": "https://pctayninh.evnspc.vn/CMS_Article?AID=F02F16WEB-202505-0000000034&MID=F02-MNU202105-00000017",
+    "source_type": "official_web",
+    "source_host": "pctayninh.evnspc.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2025-05-08",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-032",
+      "T34-033",
+      "T34-034",
+      "T34-035",
+      "T34-036",
+      "T34-037",
+      "T34-038",
+      "T34-039",
+      "T34-040",
+      "T34-041",
+      "T34-042",
+      "T34-043",
+      "T34-044"
+    ]
+  },
+  {
+    "source_id": "SRC-04",
+    "source_url": "https://www.quangninh.gov.vn/chuyen-de/baucu/Trang/ChiTietTinTuc.aspx?nid=158996",
+    "source_type": "official_web",
+    "source_host": "www.quangninh.gov.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2025-10",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-045",
+      "T34-046",
+      "T34-047",
+      "T34-048"
+    ]
+  },
+  {
+    "source_id": "SRC-05",
+    "source_url": "https://ubmttq.hochiminhcity.gov.vn/tin-tuc/chitiet/8512/danh-sach-cac-co-quan-don-vi-doanh-nghiep-va-ca-nhan-ung-ho-dong-bao-cac-tinh-mien-bac-bac-trung-bo-mien-trung-khac-phuc-thiet-hai-do-thien-tai-gay-ra-tu-ngay-018-den-ngay-01122025",
+    "source_type": "official_web",
+    "source_host": "ubmttq.hochiminhcity.gov.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2025-12-01",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-049"
+    ]
+  },
+  {
+    "source_id": "SRC-06",
+    "source_url": "https://phuocson.dongnai.gov.vn/vi/news/thong-bao/phuoc-son-phat-dong-thang-cao-diem-vi-nguoi-ngheo-nam-2026-lan-toa-tinh-than-doan-ket-chung-tay-vi-an-sinh-xa-hoi-448.html",
+    "source_type": "official_web",
+    "source_host": "phuocson.dongnai.gov.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2026-10",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-050"
+    ]
+  },
+  {
+    "source_id": "SRC-07",
+    "source_url": "https://lanphong.quangngai.gov.vn/tin-tuc/tin-tuc-linh-vuc-khoi-mat-tran/-uy-ban-mttq-viet-nam-xa-lan-phong-keu-goi-ung-ho-quy-vi-nguoi-ngheo-nam-2026-.html",
+    "source_type": "official_web",
+    "source_host": "lanphong.quangngai.gov.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2026-10",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-051"
+    ]
+  },
+  {
+    "source_id": "SRC-08",
+    "source_url": "https://haiduong.haiphong.gov.vn/tin-tuc-su-kien/phuong-hai-duong-keu-goi-chung-tay-ung-ho-quy-vi-nguoi-ngheo-nam-2026-984248",
+    "source_type": "official_web",
+    "source_host": "haiduong.haiphong.gov.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2026-10-15",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-052"
+    ]
+  },
+  {
+    "source_id": "SRC-09",
+    "source_url": "https://dongtienhung.hungyen.gov.vn/uy-ban-mttq-viet-nam-xa-dong-tien-hung-keu-goi-ung-ho-quy-vi-nguoi-ngheo-nam-2026-c2344.html",
+    "source_type": "official_web",
+    "source_host": "dongtienhung.hungyen.gov.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2026-10",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-053"
+    ]
+  },
+  {
+    "source_id": "SRC-10",
+    "source_url": "https://www.rmit.edu.vn/vi/hoc-tap-tai-rmit/hoc-phi/phuong-thuc-thanh-toan-hoc-phi",
+    "source_type": "official_web",
+    "source_host": "www.rmit.edu.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": null,
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-054",
+      "T34-055",
+      "T34-056"
+    ]
+  },
+  {
+    "source_id": "SRC-11",
+    "source_url": "https://csnh.vhu.edu.vn/vi/canh-giac/canh-bao-phong-tranh-lua-dao-chuyen-khoan-thanh-toan-hoc-phi-le-phi-va-tra-chi-phi-de-ho-tro-giup-do-cac-kho-khan-cua-sinh-vien",
+    "source_type": "official_web",
+    "source_host": "csnh.vhu.edu.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2026-07-23",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-057"
+    ]
+  },
+  {
+    "source_id": "SRC-12",
+    "source_url": "https://www.nawasco.com.vn/thanhtoans/hinhthucthanhtoans",
+    "source_type": "official_web",
+    "source_host": "www.nawasco.com.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": null,
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-058"
+    ]
+  },
+  {
+    "source_id": "SRC-13",
+    "source_url": "https://emb.vn/XemTin?article=20170",
+    "source_type": "official_web",
+    "source_host": "emb.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2023-08",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-059"
+    ]
+  },
+  {
+    "source_id": "SRC-14",
+    "source_url": "https://www.agribank.com.vn/vn/ve-agribank/tin-tuc/dtl?current=true&urile=wcm%3Apath%3A%2Fagbank%2Fve-agribank%2Ftai-san-ban-dau-gia%2Ftp-ho-chi-minh%2Ftp-thu-duc%2F60102026-amc",
+    "source_type": "official_web",
+    "source_host": "www.agribank.com.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": null,
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-060"
+    ]
+  },
+  {
+    "source_id": "SRC-15",
+    "source_url": "https://daugiatructuyen.vn/public/tin-tuc/quy-che-cuoc-dau-gia-so-1616a2026qcdgvnoa-ngay-02112026-cua-cong-ty-dau-gia-hop-danh-truc-tuyen-viet-nam_3837",
+    "source_type": "auctioneer_document",
+    "source_host": "daugiatructuyen.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2026-11-02",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-061"
+    ]
+  },
+  {
+    "source_id": "SRC-16",
+    "source_url": "https://www.daugiatructuyen.vn/tin-tuc/quy-che-cuoc-dau-gia-so-16132026qcdgvnoa-ngay-03112026-cua-cong-ty-dau-gia-hop-danh-truc-tuyen-viet-nam_3851",
+    "source_type": "auctioneer_document",
+    "source_host": "www.daugiatructuyen.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2026-11-03",
+    "review_status": "carried_forward_not_rechecked_live",
+    "record_ids": [
+      "T34-062"
+    ]
+  },
+  {
+    "source_id": "SRC-17",
+    "source_url": "https://quyhyvong.com/quy-hy-vong-cung-dong-bao-vuot-bao-195956.html",
+    "source_type": "official_organization_website",
+    "source_host": "quyhyvong.com",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2024-09-10",
+    "review_status": "source_text_checked_not_bank_verified",
+    "record_ids": [
+      "T34-063",
+      "T34-064",
+      "T34-066",
+      "T34-067",
+      "T34-068"
+    ]
+  },
+  {
+    "source_id": "SRC-18",
+    "source_url": "https://quyhyvong.com/ung-ho",
+    "source_type": "official_organization_website",
+    "source_host": "quyhyvong.com",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": null,
+    "review_status": "source_text_checked_not_bank_verified",
+    "record_ids": [
+      "T34-065"
+    ]
+  },
+  {
+    "source_id": "SRC-19",
+    "source_url": "https://vnexpress.net/hanh-trinh-ky-luc-banh-mi-giup-thanh-thieu-nien-kho-khan-4957806.html",
+    "source_type": "partner_publisher",
+    "source_host": "vnexpress.net",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": "2025-10-30",
+    "review_status": "source_text_checked_not_bank_verified",
+    "record_ids": [
+      "T34-069"
+    ]
+  },
+  {
+    "source_id": "SRC-20",
+    "source_url": "https://tamlongviet.vtv.vn/chung-tay.htm",
+    "source_type": "official_organization_website",
+    "source_host": "tamlongviet.vtv.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": null,
+    "review_status": "source_text_checked_not_bank_verified",
+    "record_ids": [
+      "T34-070",
+      "T34-071"
+    ]
+  },
+  {
+    "source_id": "SRC-21",
+    "source_url": "https://redcross.org.vn/le-phat-dong-thang-nhan-dao-nam-2026-khoi-day-suc-manh-nhan-ai-huong-toi-phat-trien-ben-vung.html",
+    "source_type": "official_organization_website",
+    "source_host": "redcross.org.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": null,
+    "review_status": "source_text_checked_not_bank_verified",
+    "record_ids": [
+      "T34-072"
+    ]
+  },
+  {
+    "source_id": "SRC-22",
+    "source_url": "https://chuthapdotphcm.org.vn/ung-ho",
+    "source_type": "official_organization_website",
+    "source_host": "chuthapdotphcm.org.vn",
+    "source_checked_at_original": "2026-11-30",
+    "source_date_original": null,
+    "review_status": "source_text_checked_not_bank_verified",
+    "record_ids": [
+      "T34-073"
+    ]
+  }
+]

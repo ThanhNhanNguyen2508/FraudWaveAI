@@ -1,0 +1,166 @@
+[
+  {
+    "bank": "AGRIBANK",
+    "bank_bin": "970405",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [
+      "T34-060"
+    ],
+    "source_url": "https://dantri.com.vn/kinh-doanh/quy-mo-tai-san-cac-ngan-hang-viet-tang-nhanh-ai-dang-dan-dau-20261107152220328.htm",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "BIDV",
+    "bank_bin": "970418",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "VIETINBANK",
+    "bank_bin": "970415",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "VIETCOMBANK",
+    "bank_bin": "970436",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "MB",
+    "bank_bin": "970422",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "VPBANK",
+    "bank_bin": "970432",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "TECHCOMBANK",
+    "bank_bin": "970407",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "HDBANK",
+    "bank_bin": "970437",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "ACB",
+    "bank_bin": "970416",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "SACOMBANK",
+    "bank_bin": "970403",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "SHB",
+    "bank_bin": "970443",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "LPBANK",
+    "bank_bin": "970449",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "VIB",
+    "bank_bin": "970441",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [
+      "T34-061"
+    ],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "TPBANK",
+    "bank_bin": "970423",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "NAMABANK",
+    "bank_bin": "970428",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "MSB",
+    "bank_bin": "970426",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "SEABANK",
+    "bank_bin": "970440",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "OCB",
+    "bank_bin": "970448",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "ABBANK",
+    "bank_bin": "970425",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  },
+  {
+    "bank": "EXIMBANK",
+    "bank_bin": "970431",
+    "scope": "identity_only_no_general_payee",
+    "bank_own_candidate_ids": [],
+    "source_url": "https://data.vietnamfinance.vn/xep-hang?metric=total_assets&page=1&size=20&type=bank",
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo"
+  }
+]

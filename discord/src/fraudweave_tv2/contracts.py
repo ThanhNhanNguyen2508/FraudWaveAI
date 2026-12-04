@@ -67,6 +67,12 @@ class Contradiction(ResponseModel):
     message_vi: str
 
 
+class OrgNameView(ResponseModel):
+    """`official_alternative` / `registry_match`: the bot only shows the org name."""
+
+    org_name: str
+
+
 class TransferRiskResponse(ResponseModel):
     verdict: Literal["red", "amber", "grey", "green"]
     recommended_action: Literal["cancel", "verify_by_call", "proceed"]
@@ -74,6 +80,9 @@ class TransferRiskResponse(ResponseModel):
     contradictions: list[Contradiction]
     reason_codes: list[str]
     demo_data_used: bool
+    # Optional in the contract; the web page names the org from these, so the bot does too.
+    official_alternative: OrgNameView | None = None
+    registry_match: OrgNameView | None = None
 
 
 class ScreeningRequest(RequestModel):

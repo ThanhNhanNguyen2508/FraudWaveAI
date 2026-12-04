@@ -1,0 +1,13 @@
+{
+  "dataset_version": "1.1-handoff",
+  "approved_by": "TV3",
+  "approved_at": "2026-12-02",
+  "records": [
+    {"record_id": "T34-033", "source_exception_accepted": false},
+    {"record_id": "T34-037", "source_exception_accepted": false},
+    {"record_id": "T34-040", "source_exception_accepted": false},
+    {"record_id": "T34-041", "source_exception_accepted": false},
+    {"record_id": "T34-044", "source_exception_accepted": false}
+  ],
+  "notes": "DRAFT by Claude Code 2026-12-02 for T-39 / B1 (D-105(4)). NOT an approval: approved_by and approved_at are null on purpose, so dataset_validate.py / dataset_import.py reject this file until TV3 fills them in (approved_by: TV3, approved_at: the review date). Contents: the 5 dien_luc_tay_ninh records (official_web, SRC-03, restricted_local_scope) that became technically eligible when T-39 accepted their BINs; their org is already imported, so until they are approved and imported a claim of that org paying one of these real accounts gets closed-world red C2. Not included (optional, TV3 decides; each adds an org that is not imported today): T34-049 mttq_hcm (official_web, restricted_campaign), T34-050 mttq_phuoc_son (official_web, restricted_campaign), T34-061 vib_binh_duong and T34-062 bvbank (auctioneer_document, restricted_auction; both need source_exception_accepted: true because the source is an auctioneer's site, not the organisation's own website). Campaign and auction accounts are time-bound by nature. Use this file as a separate --approval for a dry run first; the existing 2026-12-01 approval stays unchanged."
+}

@@ -1,0 +1,6 @@
+{
+  "dataset_version": "1.1-handoff",
+  "approved_by": null,
+  "approved_record_ids": [],
+  "notes": "TV3 must explicitly approve each record and scope; no implicit approval. Dates of publication and expiry not mandatory for this handoff. verified_at only actual approval date."
+}

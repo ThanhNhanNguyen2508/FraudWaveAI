@@ -1,0 +1,1582 @@
+[
+ {
+  "record_id": "T43-F01-001",
+  "group": "F01",
+  "bank_label": "VCB",
+  "bank_bin": "970436",
+  "account_number": "1055860492",
+  "published_on": "2026-05-17",
+  "authority": "Công an tỉnh Thái Nguyên",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "charity_impersonation",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/thai-nguyen-xu-ly-doi-tuong-mao-danh-su-thay-chua-thach-long-de-lua-dao-chiem-doat-tien-ung-ho-cong-duc-1778989161"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F02-001",
+  "group": "F02",
+  "bank_label": "Vikki Bank",
+  "bank_bin": "970406",
+  "account_number": "0110699914",
+  "published_on": "2026-10-01",
+  "authority": "Cơ quan An ninh điều tra Công an tỉnh Hà Tĩnh",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "charity_impersonation",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/khoi-to-2-doi-tuong-lap-fanpage-gia-danh-giao-xu-lua-dao-tien-tu-thien-1790823696"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F02-002",
+  "group": "F02",
+  "bank_label": "Agribank",
+  "bank_bin": "970405",
+  "account_number": "1802281018635",
+  "published_on": "2026-10-01",
+  "authority": "Cơ quan An ninh điều tra Công an tỉnh Hà Tĩnh",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "charity_impersonation",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/khoi-to-2-doi-tuong-lap-fanpage-gia-danh-giao-xu-lua-dao-tien-tu-thien-1790823696"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F03-001",
+  "group": "F03",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "012349399999",
+  "published_on": "2026-05-13",
+  "authority": "Công an tỉnh Thái Nguyên",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "purchase_deposit_fraud",
+  "source_urls": [
+   "https://congan.thainguyen.gov.vn/index.php/tin-tuc/an-ninh-trat-tu/tim-bi-hai-trong-vu-lua-dao-chiem-doat-tai-san-xay-ra-tren-khong-gian-mang-tai-tinh-thai-nguyen-3538.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F03-002",
+  "group": "F03",
+  "bank_label": "MSB",
+  "bank_bin": "970426",
+  "account_number": "02001011879584",
+  "published_on": "2026-05-13",
+  "authority": "Công an tỉnh Thái Nguyên",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "purchase_deposit_fraud",
+  "source_urls": [
+   "https://congan.thainguyen.gov.vn/index.php/tin-tuc/an-ninh-trat-tu/tim-bi-hai-trong-vu-lua-dao-chiem-doat-tai-san-xay-ra-tren-khong-gian-mang-tai-tinh-thai-nguyen-3538.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F03-003",
+  "group": "F03",
+  "bank_label": "VPBank",
+  "bank_bin": "970432",
+  "account_number": "273364177",
+  "published_on": "2026-05-13",
+  "authority": "Công an tỉnh Thái Nguyên",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "purchase_deposit_fraud",
+  "source_urls": [
+   "https://congan.thainguyen.gov.vn/index.php/tin-tuc/an-ninh-trat-tu/tim-bi-hai-trong-vu-lua-dao-chiem-doat-tai-san-xay-ra-tren-khong-gian-mang-tai-tinh-thai-nguyen-3538.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F04-001",
+  "group": "F04",
+  "bank_label": "VietinBank",
+  "bank_bin": "970415",
+  "account_number": "100875019561",
+  "published_on": "2026-07-26",
+  "authority": "Công an tỉnh Hưng Yên",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/thong-bao-tim-bi-hai-c238414.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F05-001",
+  "group": "F05",
+  "bank_label": "MSB",
+  "bank_bin": "970426",
+  "account_number": "0868668488",
+  "published_on": "2026-04-03",
+  "authority": "Công an tỉnh Hưng Yên",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/thong-bao-truy-tim-bi-hai-trong-vu-an-hinh-su-lua-dao-chiem-doat-tai-san-xay-ra-tren-khong-gian-mang-c234848.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F06-001",
+  "group": "F06",
+  "bank_label": "Vietcombank",
+  "bank_bin": "970436",
+  "account_number": "0411000997642",
+  "published_on": "2025-11-05",
+  "authority": "Công an tỉnh Ninh Bình",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "service_payment_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-co-lien-quan-den-vu-an-lua-dao-chiem-doat-tai-san-xay-ra-tai-ninh-binh-1762331235"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F07-001",
+  "group": "F07",
+  "bank_label": "BVBank",
+  "bank_bin": "970454",
+  "account_number": "1277041000696",
+  "published_on": "2025-11-21",
+  "authority": "Công an tỉnh Ninh Bình",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-lien-quan-den-vu-an-hinh-su-lua-dao-chiem-doat-tai-san-xay-ra-tai-ninh-binh-1763721150"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F07-002",
+  "group": "F07",
+  "bank_label": "VPBank",
+  "bank_bin": "970432",
+  "account_number": "0377936693",
+  "published_on": "2025-11-21",
+  "authority": "Công an tỉnh Ninh Bình",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-lien-quan-den-vu-an-hinh-su-lua-dao-chiem-doat-tai-san-xay-ra-tai-ninh-binh-1763721150"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-001",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "9999238952999",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-002",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "3382856384333",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-003",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "83319297177000",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-004",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "2278382878888",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-005",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "8228398271999",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-006",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "0709330899999",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-007",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "67586854166686",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-008",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "68258447858888",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-009",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "9999258328999",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-010",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "22225002222",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-011",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "0346465788481",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-012",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "0974931891",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-013",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "2102200468686",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-014",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "3356766754555",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-015",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "0268888555965",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-016",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "1209032002222",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-017",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "2051055856582",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-018",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "2105910585288",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-019",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "02551234567800",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-020",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "3546638383547",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-021",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "4185646676575",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-022",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "5665585589965",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-023",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "32123355665588",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-024",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "32622266388666",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-025",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "9990116022003",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-026",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "5256866664675",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-027",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "56688557855888",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F08-028",
+  "group": "F08",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "95708199999",
+  "published_on": "2025-12-17",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_prize_fraud",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F09-001",
+  "group": "F09",
+  "bank_label": "VPBank",
+  "bank_bin": "970432",
+  "account_number": "0334736641",
+  "published_on": "2026-05-29",
+  "authority": "Công an tỉnh Sơn La",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-trong-vu-viec-lua-dao-chiem-doat-tai-san-tren-khong-gian-mang-xay-ra-tai-tinh-son-la-va-cac-tinh-lien-quan-1780049777"
+  ],
+  "import_target": "staging_only",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F09-002",
+  "group": "F09",
+  "bank_label": "VPBank",
+  "bank_bin": "970432",
+  "account_number": "394810468",
+  "published_on": "2026-05-29",
+  "authority": "Công an tỉnh Sơn La",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-trong-vu-viec-lua-dao-chiem-doat-tai-san-tren-khong-gian-mang-xay-ra-tai-tinh-son-la-va-cac-tinh-lien-quan-1780049777"
+  ],
+  "import_target": "staging_only",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F09-003",
+  "group": "F09",
+  "bank_label": "VPBank",
+  "bank_bin": "970432",
+  "account_number": "0855950649",
+  "published_on": "2026-05-29",
+  "authority": "Công an tỉnh Sơn La",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-trong-vu-viec-lua-dao-chiem-doat-tai-san-tren-khong-gian-mang-xay-ra-tai-tinh-son-la-va-cac-tinh-lien-quan-1780049777"
+  ],
+  "import_target": "staging_only",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F09-004",
+  "group": "F09",
+  "bank_label": "VPBank",
+  "bank_bin": "970432",
+  "account_number": "0778693229",
+  "published_on": "2026-05-29",
+  "authority": "Công an tỉnh Sơn La",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-trong-vu-viec-lua-dao-chiem-doat-tai-san-tren-khong-gian-mang-xay-ra-tai-tinh-son-la-va-cac-tinh-lien-quan-1780049777"
+  ],
+  "import_target": "staging_only",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F09-005",
+  "group": "F09",
+  "bank_label": "VIB",
+  "bank_bin": "970441",
+  "account_number": "087723980",
+  "published_on": "2026-05-29",
+  "authority": "Công an tỉnh Sơn La",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-trong-vu-viec-lua-dao-chiem-doat-tai-san-tren-khong-gian-mang-xay-ra-tai-tinh-son-la-va-cac-tinh-lien-quan-1780049777"
+  ],
+  "import_target": "staging_only",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F09-006",
+  "group": "F09",
+  "bank_label": "VIB",
+  "bank_bin": "970441",
+  "account_number": "087062452",
+  "published_on": "2026-05-29",
+  "authority": "Công an tỉnh Sơn La",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-trong-vu-viec-lua-dao-chiem-doat-tai-san-tren-khong-gian-mang-xay-ra-tai-tinh-son-la-va-cac-tinh-lien-quan-1780049777"
+  ],
+  "import_target": "staging_only",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F09-007",
+  "group": "F09",
+  "bank_label": "VIB",
+  "bank_bin": "970441",
+  "account_number": "082171329",
+  "published_on": "2026-05-29",
+  "authority": "Công an tỉnh Sơn La",
+  "publisher": null,
+  "official_notice": null,
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-trong-vu-viec-lua-dao-chiem-doat-tai-san-tren-khong-gian-mang-xay-ra-tai-tinh-son-la-va-cac-tinh-lien-quan-1780049777"
+  ],
+  "import_target": "staging_only",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-001",
+  "group": "F10",
+  "bank_label": "LPBank",
+  "bank_bin": "970449",
+  "account_number": "131880613353",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-002",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "098765363636",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-003",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "158999968",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-004",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "0584825288",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-005",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "294623636",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-006",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "81100235",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-007",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "3674936366",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-008",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "228188188",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-009",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "00023232",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-010",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "3105829999",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-011",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "0963751988",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-012",
+  "group": "F10",
+  "bank_label": "MB Bank",
+  "bank_bin": "970422",
+  "account_number": "857524368",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label_without_bank_suffix",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-013",
+  "group": "F10",
+  "bank_label": "Vietcombank",
+  "bank_bin": "970436",
+  "account_number": "1047466746",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-014",
+  "group": "F10",
+  "bank_label": "Vietcombank",
+  "bank_bin": "970436",
+  "account_number": "1047545330",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-015",
+  "group": "F10",
+  "bank_label": "VPBank",
+  "bank_bin": "970432",
+  "account_number": "1709091990",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-016",
+  "group": "F10",
+  "bank_label": "VPBank",
+  "bank_bin": "970432",
+  "account_number": "345719385",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-017",
+  "group": "F10",
+  "bank_label": "VPBank",
+  "bank_bin": "970432",
+  "account_number": "321146252",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-018",
+  "group": "F10",
+  "bank_label": "Techcombank",
+  "bank_bin": "970407",
+  "account_number": "19039975043015",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-019",
+  "group": "F10",
+  "bank_label": "Techcombank",
+  "bank_bin": "970407",
+  "account_number": "18505154",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-020",
+  "group": "F10",
+  "bank_label": "ACB",
+  "bank_bin": "970416",
+  "account_number": "559656",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-021",
+  "group": "F10",
+  "bank_label": "Eximbank",
+  "bank_bin": "970431",
+  "account_number": "318606064",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-022",
+  "group": "F10",
+  "bank_label": "MSB",
+  "bank_bin": "970426",
+  "account_number": "3101010823704",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-023",
+  "group": "F10",
+  "bank_label": "MSB",
+  "bank_bin": "970426",
+  "account_number": "80000638706",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-024",
+  "group": "F10",
+  "bank_label": "VietinBank",
+  "bank_bin": "970415",
+  "account_number": "117640798686",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-025",
+  "group": "F10",
+  "bank_label": "VietinBank",
+  "bank_bin": "970415",
+  "account_number": "111002983213",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-026",
+  "group": "F10",
+  "bank_label": "VietinBank",
+  "bank_bin": "970415",
+  "account_number": "113002982442",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-027",
+  "group": "F10",
+  "bank_label": "HDBank",
+  "bank_bin": "970437",
+  "account_number": "01070407007679",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-028",
+  "group": "F10",
+  "bank_label": "HDBank",
+  "bank_bin": "970437",
+  "account_number": "0812637288",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-029",
+  "group": "F10",
+  "bank_label": "BIDV",
+  "bank_bin": "970418",
+  "account_number": "8600261111",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F10-030",
+  "group": "F10",
+  "bank_label": "BIDV",
+  "bank_bin": "970418",
+  "account_number": "8600681111",
+  "published_on": "2026-11-30",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "scam_category_candidate": "investment_fraud",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F11-001",
+  "group": "F11",
+  "bank_label": "VIB",
+  "bank_bin": "970441",
+  "account_number": "076898165",
+  "published_on": "2025-11-19",
+  "authority": "Công an tỉnh Ninh Bình",
+  "publisher": "Báo Ninh Bình",
+  "official_notice": "822/TB-ANĐT-Đ1, ngày 2025-11-12.",
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://baoninhbinh.org.vn/cong-an-tinh-ninh-binh-thong-bao-tim-bi-hai-251119161236167.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F11-002",
+  "group": "F11",
+  "bank_label": "VIB",
+  "bank_bin": "970441",
+  "account_number": "081828644",
+  "published_on": "2025-11-19",
+  "authority": "Công an tỉnh Ninh Bình",
+  "publisher": "Báo Ninh Bình",
+  "official_notice": "822/TB-ANĐT-Đ1, ngày 2025-11-12.",
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://baoninhbinh.org.vn/cong-an-tinh-ninh-binh-thong-bao-tim-bi-hai-251119161236167.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ },
+ {
+  "record_id": "T43-F11-003",
+  "group": "F11",
+  "bank_label": "VIB",
+  "bank_bin": "970441",
+  "account_number": "077358318",
+  "published_on": "2025-11-19",
+  "authority": "Công an tỉnh Ninh Bình",
+  "publisher": "Báo Ninh Bình",
+  "official_notice": "822/TB-ANĐT-Đ1, ngày 2025-11-12.",
+  "scam_category_candidate": "online_shopping_fraud",
+  "source_urls": [
+   "https://baoninhbinh.org.vn/cong-an-tinh-ninh-binh-thong-bao-tim-bi-hai-251119161236167.html"
+  ],
+  "import_target": "evidence",
+  "approval_status": "pending",
+  "bank_resolved": true,
+  "bank_resolution": "label",
+  "account_valid": true
+ }
+]

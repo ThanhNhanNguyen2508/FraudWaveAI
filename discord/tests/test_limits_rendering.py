@@ -70,7 +70,11 @@ def test_transfer_embed_shows_masked_recipient_only_and_demo_flag() -> None:
     assert "********0001" in rendered
     assert "Thông tin khớp." in rendered
     assert "Demo" in rendered
-    assert "an toàn" not in rendered.lower()
+    # Green never claims safety: the only "an toàn" is the web's own disclaimer, which denies it.
+    assert rendered.lower().count("an toàn") == rendered.lower().count(
+        "không đảm bảo giao dịch an toàn"
+    )
+    assert "Xanh: khớp thông tin đã biết" in rendered  # the web page's label
 
 
 def test_guardian_embed_does_not_expose_raw_message_or_identifiers() -> None:

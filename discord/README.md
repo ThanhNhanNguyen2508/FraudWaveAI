@@ -96,6 +96,29 @@ Guardian backend does not accept `mode` yet, the bot detects it once and screens
   permission again when invoked and uses `mod_confirmed`; `/setup` requires an explicit confirmation
   before replacing the full trust configuration; `/transfer` opens the configured Web Check without
   adding an unconfirmed ID.
+- Warning buttons (**Báo cáo**, **Moderator xác nhận**) are persistent: fixed `custom_id`s
+  (`fw:warn:*`), no timeout, registered at start-up, so they work on old alerts and after a restart.
+  Warnings posted before this change (random `custom_id`s) are recognised by their label and get
+  the same form and checks. Any other expired button or form is answered with a clear message
+  instead of Discord's "did not respond". The moderator channel accepts these buttons and
+  `/confirm` even when it is not in `DISCORD_CHANNEL_IDS`.
+- Evidence writes defer before the API call, refuse an identical write still in flight, and show
+  only the backend's real answer (status, reporter count, merged or not). Timeout, 401, 403
+  (missing `FW_EVIDENCE_GRANTS`), 400/422, 429 and 5xx each say whether anything was written. In
+  the simulation channel only synthetic `999000` accounts are accepted, so test evidence never
+  reaches the real store.
+- SafeTransfer results (`/check-qr`, the simulator's **Kiểm tra SafeTransfer**) use the web page's
+  own copy: verdict label (with the rule 4b / 5b green labels), reason messages with the org name,
+  action and green disclaimer. `tests/test_web_parity.py` compares it with
+  `safetransfer/src/fraudweave/common/reasons.py`. The check calls `POST /v1/transfer-risk`, the
+  same service as the web; the web additionally runs the name lookup when no claim or screening ID
+  is present, so for such checks it can add `account_lookup_invalid` (same verdict) or, for an
+  account the lookup knows, reach `no_known_risk` where `/v1` stays grey.
+- Simulator data: S02 names the synthetic org by its registry alias **Điện lực demo**, because the
+  NER cuts "EVN-demo" to "EVN-" (no registry match: no C1, amber instead of red). S06 checks an
+  account Công ty Điện lực Tây Ninh published itself (dataset record T34-033, QR image unchanged).
+  Such a fixture must carry `real_published`, `org_name` and an `https` `source_url`; the loader
+  refuses it in any step that reports or confirms, and the NPC only shares the published QR.
 - SafeTransfer requests use `SAFE_TRANSFER_MODE` (`live` by default); warning handoff links carry
   an available screening ID only in the URL fragment (`#sid=`), never in a query parameter.
 - `/check-qr` keeps image and QR payload in memory, enforces the draft image limit, sends only the

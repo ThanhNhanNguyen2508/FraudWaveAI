@@ -1,8 +1,10 @@
 """Load TV2's scenario pack and fixtures for `/demo`.
 
 The pack and fixtures are the same files `npc_runner` uses, so both tools always say the same
-thing. On top of them `/demo` only: refuses non-synthetic accounts, gives the community report a
-new account per run, and attaches the QR images stored next to this module.
+thing. On top of them `/demo` only: refuses non-synthetic accounts (except an account an
+organisation published itself, flagged `real_published` with its source, that no step reports or
+confirms), gives the community report a new account per run, and attaches the QR images stored
+next to this module.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ STEP_TYPES = frozenset({"npc_message", "observe_guardian", "user_action", "obser
 # The pack's name would read as a verified identity; the webhook is not one.
 _ACTOR_NAMES = {"fund_anchor": "Thủ quỹ · NPC"}
 _ACCOUNT = re.compile(r"[0-9]{6,19}")
+_EVIDENCE_ACTIONS = frozenset({"discord_report", "discord_confirm"})
 
 
 class ScenarioError(ValueError):
@@ -83,14 +86,52 @@ def asset_path(key: str, asset_dir: Path = ASSET_DIR) -> Path:
     return path
 
 
-def _require_synthetic(fixtures: dict[str, Any]) -> None:
+def _evidence_fixtures(pack: dict[str, Any]) -> set[str]:
+    """Fixtures a scenario reports or confirms: these write evidence, so they must be synthetic."""
+    return {
+        step.get("recipient_fixture")
+        for scenario in pack["scenarios"]
+        for step in scenario["steps"]
+        if step.get("action") in _EVIDENCE_ACTIONS
+    }
+
+
+def _is_published_real(item: dict[str, Any]) -> bool:
+    """A real account an organisation published itself, with its source: read-only checks only."""
+    source = str(item.get("source_url") or "")
+    return (
+        item.get("real_published") is True
+        and bool(str(item.get("org_name") or "").strip())
+        and source.startswith("https://")
+    )
+
+
+def published_fixtures(scenario: Scenario) -> dict[str, dict[str, Any]]:
+    """The real published accounts this scenario uses, so its intro can say they are real."""
+    used = {step.get("recipient_fixture") for step in scenario.steps}
+    used |= {a.get("fixture") for step in scenario.steps for a in step.get("attachments", [])}
+    return {
+        key: item
+        for key, item in scenario.fixtures.items()
+        if key in used and _is_published_real(item)
+    }
+
+
+def _require_synthetic(fixtures: dict[str, Any], evidence_keys: set[str]) -> None:
+    """Every account is synthetic, except a published one that no step reports or confirms."""
     for key, item in fixtures.items():
         account = item.get("account_no")
         if account is None:
             continue
         account = str(account)
-        if not _ACCOUNT.fullmatch(account) or not account.startswith(SYNTHETIC_PREFIX):
+        if not _ACCOUNT.fullmatch(account):
+            raise ScenarioError(f"Fixture {key} is not a valid account")
+        if account.startswith(SYNTHETIC_PREFIX):
+            continue
+        if not _is_published_real(item):
             raise ScenarioError(f"Fixture {key} is not a synthetic account")
+        if key in evidence_keys or key == "community_report":
+            raise ScenarioError(f"Fixture {key} is a real account and cannot be reported")
 
 
 def load_scenario(
@@ -103,7 +144,7 @@ def load_scenario(
     fixtures = _fixtures(root)
     if "community_report" in fixtures:
         fixtures["community_report"]["account_no"] = fresh_account(clock())
-    _require_synthetic(fixtures)
+    _require_synthetic(fixtures, _evidence_fixtures(pack))
     raw = next((item for item in pack["scenarios"] if item["id"] == scenario_id), None)
     if raw is None:
         raise ScenarioError("Unknown scenario")

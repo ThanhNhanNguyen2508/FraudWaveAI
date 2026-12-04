@@ -1,0 +1,284 @@
+{
+ "dataset_version": "T43-public-warnings-v1",
+ "approved_by": "TV3",
+ "approved_at": "2026-12-03",
+ "records": [
+  {
+   "record_id": "T43-F01-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F02-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F02-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F03-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F03-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F03-003",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F04-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F05-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F06-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F07-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F07-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-003",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-004",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-005",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-006",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-007",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-008",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-009",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-010",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-011",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-012",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-013",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-014",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-015",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-016",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-017",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-018",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-019",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-020",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-021",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-022",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-023",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-024",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-025",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-026",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-027",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-028",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-003",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-004",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-005",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-006",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-007",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-008",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-009",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-010",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-011",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-012",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-013",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-014",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-015",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-016",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-017",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-018",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-019",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-020",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-021",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-022",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-023",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-024",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-025",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-026",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-027",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-028",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-029",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-030",
+   "source_exception_accepted": false
+  }
+ ],
+ "notes": "Approved by TV3 on 2026-12-03 in the Claude Code session (T-43 Human Approval, D-123). Scope: 69 records = F01-F08 and F10 (F02: T43-F02-001 and T43-F02-002 approved individually; source note: case under investigation at publication, no conviction of the account holder implied). Condition set by TV3: full account number, bank, publication date and provenance match the source, no unhandled correction or retraction. Verification method (agent, 2026-12-03, machine check on saved snapshots in Data_staging/FraudWeave_T43_Source_Check/): HTTP 200 on the official domain without off-domain redirect; publication date present on the page; every full account number present on the page (digits matched exactly, separators allowed); the record's bank named near the account (69/69; F05-001: MSB is the only bank named within 1500 characters; F10-027/028 written 'HD Bank'); no correction/retraction wording found. Pending, NOT approved: T43-F11-001..003 - the source site serves an anti-bot JavaScript page that the agent did not bypass; an external assistant (ChatGPT) reported matching notice number, date, context, bank VIB, length and last 4 digits, but the full account numbers were not compared with staging, so per TV3's condition they stay pending. Staging-only, never approved: T43-F09-001..007. Dataset: version T43-public-warnings-v1; manifest.json sha256 c5e47eaf8aaea0311cf7af6e59779d9e8bcd29ebe881fd7d33b44dc0f90ed041; README.md sha256 0c9b7f4d4366c7817e01dfd8896602b3f39fb65c306173517b82e2b38457f565; original_section6.md sha256 11e892bc462f93cbbb1dac68a1d42c8a02a4debb5ef86bca1d0afe73f31bfd7c; source_manifest.json sha256 49cc045a8c19892e1458969b6e74e3ab5c90ab2d46a3236036c8511237f3c48d; validation_report.json sha256 cd8fb82b7bd1e4122563f65333b0da8e5ec26ff3c540bd7a47f71aa46c5dd6f0; warning_records.json sha256 8c066770676a173b4f3959f5ebc1e04a37eecf261e77c6c045e556580c29db24; source_check.json sha256 675aa69fc75c1575077aa77400fe77605ae665bf7d03df7642b03c8db404c9ff. A public warning is not a legal finding about the account holder."
+}

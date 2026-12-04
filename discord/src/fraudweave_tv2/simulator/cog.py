@@ -23,9 +23,11 @@ from fraudweave_tv2.limits import QrQueueFull
 from fraudweave_tv2.rendering import transfer_embed
 from fraudweave_tv2.simulator.dispatcher import DispatchError, WebhookDispatcher
 from fraudweave_tv2.simulator.loader import (
+    SYNTHETIC_PREFIX,
     ScenarioError,
     asset_path,
     load_scenario,
+    published_fixtures,
     scenario_titles,
 )
 from fraudweave_tv2.simulator.outcomes import OutcomeBoard, ScreenOutcome
@@ -44,13 +46,16 @@ _PREREQUISITES = {
         "Bối cảnh: nhóm mô phỏng **Lớp 5A (demo)**, tài khoản quỹ đã khai báo {group_fund}. "
         "Không cần `/setup`; Group Trust thật của server không bị đọc hay ghi."
     ),
-    "S02": "Tổ chức mô phỏng **EVN-demo** trong registry synthetic.",
+    "S02": (
+        "Tổ chức mô phỏng **{charity}** (tên khác của EVN-demo trong registry synthetic). "
+        "Tài khoản nhận tiền là tài khoản mô phỏng không chính thức."
+    ),
     "S05": (
         "Cần một moderator thật bấm **Moderator xác nhận** hoặc `/confirm`. Tài khoản báo cáo "
         "được tạo mới cho lượt này. Chỉ có một server: chưa chứng minh liên cộng đồng."
     ),
     "S06": (
-        "Tổ chức mô phỏng **EVN-demo** và nhóm mô phỏng **Lớp 5A (demo)**, quỹ {group_fund}. "
+        "Nhóm mô phỏng **Lớp 5A (demo)**, quỹ {group_fund}. "
         "NPC thủ quỹ chỉ là nhân vật mô phỏng, không phải danh tính đã xác thực."
     ),
 }
@@ -269,16 +274,34 @@ class SimulatorCog(commands.Cog):
 
     def _intro(self, session: Session) -> str:
         scenario = session.scenario
-        lines = [
-            f"## {scenario.id} · {scenario.title}",
-            "Toàn bộ nhân vật và tài khoản là **mô phỏng**. Không chuyển tiền thật.",
-        ]
+        published = published_fixtures(scenario)
+        lines = [f"## {scenario.id} · {scenario.title}"]
+        if published:
+            lines.append("Toàn bộ nhân vật là **mô phỏng**. Không chuyển tiền thật.")
+            for item in published.values():
+                lines.append(
+                    f"Tài khoản **thật đã công bố** của {item['org_name']}: "
+                    f"{item['bank']} `{item['account_no']}` (nguồn: <{item['source_url']}>). "
+                    "Chỉ dùng để kiểm tra; kịch bản không báo cáo hay xác nhận tài khoản này."
+                )
+        else:
+            lines.append("Toàn bộ nhân vật và tài khoản là **mô phỏng**. Không chuyển tiền thật.")
         note = _PREREQUISITES.get(scenario.id)
         if note:
-            lines.append(note.format(group_fund=self._account(session, "group_fund")))
+            lines.append(
+                note.format(
+                    group_fund=self._account(session, "group_fund"),
+                    charity=scenario.fixtures.get("charity", {}).get("name", ""),
+                )
+            )
         lines.append(
             "Guardian và SafeTransfer chạy thật trên backend, trong **phạm vi dữ liệu mô phỏng**: "
-            "không đọc hay thay đổi dữ liệu và giao dịch thật."
+            "không thay đổi dữ liệu và giao dịch thật."
+            + (
+                " Tài khoản đã công bố được đối chiếu với registry thật (chỉ đọc)."
+                if published
+                else ""
+            )
         )
         return "\n".join(lines)
 
@@ -359,10 +382,9 @@ class SimulatorCog(commands.Cog):
                 )
                 return None
             if action == "open_safetransfer_with_claim":
-                claim = {
-                    "source": "user_declared",
-                    "claimed_org_raw": session.scenario.fixtures["charity"]["name"],
-                }
+                # The org the scenario names for this account, as one picks it on the web form.
+                org = recipient.get("org_name") or session.scenario.fixtures["charity"]["name"]
+                claim = {"source": "user_declared", "claimed_org_raw": str(org)}
                 note = "Không có screening_id: dùng claim tổ chức nhập tay như kịch bản mô tả."
             else:
                 note = (
@@ -455,9 +477,13 @@ class SimulatorCog(commands.Cog):
             return
         source = "mã VietQR" if via_qr else "số tài khoản"
         context = "có screening_id" if check.screening_id else "không có screening_id"
+        scope = (
+            "phạm vi dữ liệu mô phỏng"
+            if check.account_no.startswith(SYNTHETIC_PREFIX)
+            else "tài khoản thật đã công bố, registry thật (chỉ đọc)"
+        )
         await interaction.followup.send(
-            f"Kết quả SafeTransfer thật · phạm vi dữ liệu mô phỏng · "
-            f"nhập bằng {source} · {context}",
+            f"Kết quả SafeTransfer thật · {scope} · nhập bằng {source} · {context}",
             embed=transfer_embed(result),
             allowed_mentions=discord.AllowedMentions.none(),
         )
