@@ -1,0 +1,296 @@
+{
+ "dataset_version": "T43-public-warnings-v1",
+ "approved_by": null,
+ "approved_at": null,
+ "records": [
+  {
+   "record_id": "T43-F01-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F02-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F02-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F03-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F03-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F03-003",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F04-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F05-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F06-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F07-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F07-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-003",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-004",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-005",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-006",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-007",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-008",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-009",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-010",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-011",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-012",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-013",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-014",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-015",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-016",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-017",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-018",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-019",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-020",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-021",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-022",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-023",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-024",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-025",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-026",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-027",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F08-028",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-003",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-004",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-005",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-006",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-007",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-008",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-009",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-010",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-011",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-012",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-013",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-014",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-015",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-016",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-017",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-018",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-019",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-020",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-021",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-022",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-023",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-024",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-025",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-026",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-027",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-028",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-029",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F10-030",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F11-001",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F11-002",
+   "source_exception_accepted": false
+  },
+  {
+   "record_id": "T43-F11-003",
+   "source_exception_accepted": false
+  }
+ ],
+ "notes": "TEMPLATE, NOT AN APPROVAL. Delete every record you do not approve (F02: decide each record; F11: check the source in a browser first). F09 is not listed and must never be added. Then fill approved_by and approved_at (YYYY-MM-DD, not in the future), rename the file without _TEMPLATE, and record how/where the approval was given here. Until approved_by/approved_at are filled the importer refuses this file."
+}

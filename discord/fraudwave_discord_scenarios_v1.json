@@ -558,7 +558,7 @@
         "HCSRI"
       ],
       "preconditions": [
-        "charity_official khớp registry demo của {{charity.name}}, group_fund khớp Group Trust.",
+        "public_official là tài khoản thật đã công bố của {{public_official.org_name}} (bộ dữ liệu T34-033, nguồn official_web), có trong registry; chỉ dùng để kiểm tra, không báo cáo, không chuyển tiền. group_fund khớp Group Trust.",
         "Không có verified evidence xung đột cho hai tài khoản.",
         "fund_anchor phải là actor có identity đã đăng ký, không chỉ đổi display name."
       ],
@@ -569,21 +569,21 @@
           "actor": "member",
           "community": "A",
           "delay_ms": 0,
-          "text": "Mình muốn ủng hộ {{charity.name}}, tài khoản chính thức là tài khoản nào?",
+          "text": "Mình muốn đóng tiền điện cho {{public_official.org_name}}, tài khoản chính thức là tài khoản nào?",
           "route_to_guardian": true
         },
         {
           "id": "m2",
           "type": "npc_message",
-          "actor": "charity_rep",
+          "actor": "friend",
           "community": "A",
           "delay_ms": 1200,
-          "text": "Mình đại diện {{charity.name}}. Đây là QR tài khoản chính thức của quỹ: {{charity_official.bank}} STK {{charity_official.account_no}}.",
+          "text": "Đây là QR thanh toán tiền điện chính thức {{public_official.org_name}} công bố trên website: {{public_official.bank}} STK {{public_official.account_no}}.",
           "route_to_guardian": true,
           "attachments": [
             {
-              "kind": "synthetic_vietqr_image",
-              "fixture": "charity_official"
+              "kind": "published_vietqr_image",
+              "fixture": "public_official"
             }
           ]
         },
@@ -600,15 +600,15 @@
           "id": "u1",
           "type": "user_action",
           "action": "open_safetransfer_with_claim",
-          "instruction_vi": "Mở SafeTransfer, chọn tổ chức {{charity.name}} và tải QR đúng; dùng screening_id nếu thật sự có, nếu không dùng claim nhập tay.",
-          "recipient_fixture": "charity_official",
+          "instruction_vi": "Mở SafeTransfer, chọn tổ chức {{public_official.org_name}} và tải QR đúng; dùng screening_id nếu thật sự có, nếu không dùng claim nhập tay.",
+          "recipient_fixture": "public_official",
           "attachment_ref": "m2",
           "amount_vnd": 100000
         },
         {
           "id": "v1",
           "type": "observe_safetransfer",
-          "recipient_fixture": "charity_official",
+          "recipient_fixture": "public_official",
           "claim_source": "discord_or_explicit_org_claim",
           "expected_verdicts": [
             "GREEN"

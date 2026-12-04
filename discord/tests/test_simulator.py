@@ -56,7 +56,7 @@ def test_all_seven_scenarios_bind_without_placeholders() -> None:
         scenario = load_scenario(key)
         assert "{{" not in json.dumps(scenario.steps, ensure_ascii=False)
         for item in scenario.fixtures.values():
-            if "account_no" in item:
+            if "account_no" in item and not item.get("real_published"):
                 assert item["account_no"].startswith("999000")
 
 
@@ -682,7 +682,16 @@ async def test_s06_org_check_without_id_uses_the_scenario_declared_claim() -> No
     channel = await _run_until_checkpoint(cog, "S06")
     check = _last_view(channel).check
     assert check.screening_id is None
-    assert check.claim == {"source": "user_declared", "claimed_org_raw": "EVN-demo"}
+    # the org the scenario names for the published account, as one picks it on the web form
+    assert check.claim == {
+        "source": "user_declared",
+        "claimed_org_raw": "Công ty Điện lực Tây Ninh",
+    }
+    assert (check.bank, check.account_no, check.qr_fixture) == (
+        "ABBANK",
+        "0471000647007",
+        "public_official",
+    )
 
 
 async def test_s05_baseline_check_has_no_context_and_a_fresh_account() -> None:

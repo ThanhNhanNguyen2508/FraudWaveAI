@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from fraudweave_tv2.api import ApiFailure
 from fraudweave_tv2.config import Settings
 from fraudweave_tv2.contracts import (
+    EvidenceCreateResponse,
     GroupTrustRequest,
     RecipientInput,
     ScreeningRequest,
@@ -50,6 +51,24 @@ _SCAM_TYPES = (
     "other",
 )
 _AMOUNT_BANDS = ("lt_1m", "1m_10m", "10m_50m", "gt_50m")
+# Fixed custom_ids: Discord keeps a button's custom_id forever, so a fixed one finds its handler
+# again after a restart (WarningView is registered with add_view in setup_hook).
+WARN_REPORT_ID = "fw:warn:report"
+WARN_CONFIRM_ID = "fw:warn:confirm"
+# Warnings posted before this fix carry random custom_ids; they are recognised by label.
+_LEGACY_EVIDENCE_LABELS: dict[str, Literal["user_report", "mod_confirmed"]] = {
+    "Báo cáo": "user_report",
+    "Moderator xác nhận": "mod_confirmed",
+}
+_SYNTHETIC_ACCOUNT_PREFIX = "999000"  # the backend stores these as synthetic evidence (D-088)
+_STATUS_VI = {
+    "verified": "đã xác minh",
+    "unverified": "chưa xác minh",
+    "simulation": "mô phỏng",
+    "retracted": "đã thu hồi",
+}
+# (user, source, account digits, scam type) of evidence writes still waiting for the API.
+_evidence_in_flight: set[tuple[int, str, str, str]] = set()
 
 
 class FraudWeaveBot(commands.Bot):
@@ -71,6 +90,9 @@ class FraudWeaveBot(commands.Bot):
         self.demo_scope_supported: bool | None = None
 
     async def setup_hook(self) -> None:
+        # Persistent: the Báo cáo / Moderator xác nhận buttons of every warning keep working
+        # after the view's lifetime and after a restart.
+        self.add_view(WarningView(self.services))
         await self.add_cog(SafeTransferCommands(self))
         if self.services.settings.simulator is not None:
             await self.add_cog(SimulatorCog(self, self.services.settings, self.npc_outcomes))
@@ -103,6 +125,18 @@ class FraudWeaveBot(commands.Bot):
                 len(screened),
                 len(mute),
             )
+
+    def dispatch(self, event_name: str, /, *args: object, **kwargs: object) -> None:
+        # discord.py routes a component or modal to its live view just before it dispatches the
+        # "interaction" event, so whether anything handles it is known only at this moment.
+        if event_name == "interaction" and args and isinstance(args[0], discord.Interaction):
+            args[0].extras["fw_unrouted"] = _is_unrouted(self, args[0])
+        super().dispatch(event_name, *args, **kwargs)
+
+    async def on_interaction(self, interaction: discord.Interaction) -> None:
+        """Answer clicks that no live view handles, instead of letting Discord time them out."""
+        if interaction.extras.get("fw_unrouted"):
+            await _answer_unrouted(interaction, self.services)
 
     async def on_message(self, message: discord.Message) -> None:
         await self._screen_message(message, edited=False)
@@ -289,11 +323,13 @@ class FraudWeaveBot(commands.Bot):
                 f"{ping}Guardian cảnh báo mức {result.tier} trong <#{message.channel.id}>: "
                 f"{message.jump_url}",
                 embed=embed,
-                view=WarningView(self.services, result.screening_id),
+                view=(view := WarningView(self.services, result.screening_id)),
                 allowed_mentions=mentions,
             )
         except discord.HTTPException:
             logger.warning("Guardian moderation alert could not be delivered")
+        else:
+            view.stop()  # clicks go to the instance registered in setup_hook; no per-alert copy
 
     async def _present_screening(
         self, message: discord.Message, result: ScreeningResponse, *, npc: bool = False
@@ -326,6 +362,7 @@ class FraudWeaveBot(commands.Bot):
                 except discord.HTTPException:
                     logger.warning("Tier 3 message deletion failed; warning remains visible")
         await _safe_reply(message, embed=embed, view=view)
+        view.stop()  # clicks go to the instance registered in setup_hook; no per-warning copy
         if not npc:  # simulated conversations do not page real moderators
             await self._alert_moderators(message, result, embed)
 
@@ -334,6 +371,12 @@ class SafeTransferCommands(commands.Cog):
     def __init__(self, bot: FraudWeaveBot) -> None:
         self.bot = bot
         self.services = bot.services
+
+    async def cog_app_command_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
+        # An unexpected crash after defer() would otherwise leave "đang suy nghĩ" forever.
+        await _answer_internal_error(interaction, getattr(error, "original", error))
 
     @app_commands.command(name="transfer", description="Mở SafeTransfer Check")
     async def transfer(self, interaction: discord.Interaction) -> None:
@@ -365,20 +408,13 @@ class SafeTransferCommands(commands.Cog):
     ) -> None:
         if not await _require_allowed_interaction(interaction, self.services):
             return
+        if not await _evidence_precheck(interaction, self.services, account_no):
+            return
         await interaction.response.defer(ephemeral=True, thinking=True)
         if not await self._user_api_budget(interaction):
             return
-        try:
-            reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
-            request = build_user_report(bank, account_no, scam_type.value, reporter_hash)
-            response = await self.services.api.submit_evidence(request)
-        except (ApiFailure, ContractPendingError, ValidationError, ValueError) as exc:
-            await _send_failure(interaction, exc)
-            return
-        merged = response.merged
-        await interaction.followup.send(
-            "Báo cáo đã được ghi nhận." if not merged else "Báo cáo đã được gộp với hồ sơ hiện có.",
-            ephemeral=True,
+        await _submit_evidence(
+            interaction, self.services, "user_report", bank, account_no, scam_type.value
         )
 
     @app_commands.command(name="confirm", description="Moderator xác nhận báo cáo")
@@ -399,30 +435,13 @@ class SafeTransferCommands(commands.Cog):
                 "Chỉ moderator được phép xác nhận.", ephemeral=True
             )
             return
+        if not await _evidence_precheck(interaction, self.services, account_no):
+            return
         await interaction.response.defer(ephemeral=True, thinking=True)
         if not await self._user_api_budget(interaction):
             return
-        if interaction.guild_id is None:
-            await interaction.followup.send("Lệnh này chỉ dùng trong server.", ephemeral=True)
-            return
-        try:
-            reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
-            request = build_moderator_confirmation(
-                bank,
-                account_no,
-                scam_type.value,
-                reporter_hash,
-            )
-            response = await self.services.api.submit_evidence(request)
-        except (ApiFailure, ContractPendingError, ValidationError, ValueError) as exc:
-            await _send_failure(interaction, exc)
-            return
-        merged = response.merged
-        await interaction.followup.send(
-            "Xác nhận moderator đã được ghi nhận."
-            if not merged
-            else "Xác nhận đã được gộp với hồ sơ hiện có.",
-            ephemeral=True,
+        await _submit_evidence(
+            interaction, self.services, "mod_confirmed", bank, account_no, scam_type.value
         )
 
     @app_commands.command(name="setup", description="Cấu hình Group Trust cho server")
@@ -580,8 +599,14 @@ class SafeTransferCommands(commands.Cog):
 
 
 class WarningView(discord.ui.View):
+    """Buttons under a Guardian warning. Persistent: no timeout, fixed custom_ids, no state.
+
+    The buttons need no context from the warning (the modal asks for the account), so one
+    registered instance serves every warning, also those posted before a restart.
+    """
+
     def __init__(self, services: BotServices, screening_id: str | None = None) -> None:
-        super().__init__(timeout=300)
+        super().__init__(timeout=None)
         self.services = services
         if services.settings.safe_transfer_web_url:
             try:
@@ -593,28 +618,29 @@ class WarningView(discord.ui.View):
             if url:
                 self.add_item(discord.ui.Button(label="Mở SafeTransfer Check", url=url))
 
-    @discord.ui.button(label="Báo cáo", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(
+        label="Báo cáo", style=discord.ButtonStyle.secondary, custom_id=WARN_REPORT_ID
+    )
     async def report_button(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         del button
-        if not await _require_allowed_interaction(interaction, self.services):
-            return
-        await interaction.response.send_modal(EvidenceModal(self.services, "user_report"))
+        await open_evidence_modal(interaction, self.services, "user_report")
 
-    @discord.ui.button(label="Moderator xác nhận", style=discord.ButtonStyle.danger)
+    @discord.ui.button(
+        label="Moderator xác nhận", style=discord.ButtonStyle.danger, custom_id=WARN_CONFIRM_ID
+    )
     async def confirm_button(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         del button
-        if not await _require_allowed_interaction(interaction, self.services):
-            return
-        if not _is_moderator(interaction.user):
-            await interaction.response.send_message(
-                "Chỉ moderator được phép xác nhận.", ephemeral=True
-            )
-            return
-        await interaction.response.send_modal(EvidenceModal(self.services, "mod_confirmed"))
+        await open_evidence_modal(interaction, self.services, "mod_confirmed")
+
+    async def on_error(
+        self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item
+    ) -> None:
+        del item
+        await _answer_internal_error(interaction, error)
 
 
 class GroupTrustConfirmView(discord.ui.View):
@@ -715,12 +741,9 @@ class EvidenceModal(discord.ui.Modal):
                 "Quyền moderator không còn hiệu lực.", ephemeral=True
             )
             return
-        if interaction.guild_id is None:
-            await interaction.response.send_message(
-                "Báo cáo chỉ dùng trong server.", ephemeral=True
-            )
-            return
         if not await _require_allowed_interaction(interaction, self.services):
+            return
+        if not await _evidence_precheck(interaction, self.services, self.account_no.value):
             return
         allowed, retry_after = self.services.user_limiter.consume(interaction.user.id)
         if not allowed:
@@ -741,34 +764,263 @@ class EvidenceModal(discord.ui.Modal):
             return
         # The API call can take longer than Discord's 3-second answer window.
         await interaction.response.defer(ephemeral=True, thinking=True)
-        try:
-            if self.source == "user_report":
-                reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
-                request = build_user_report(
-                    self.bank.value,
-                    self.account_no.value,
-                    self.scam_type.value.strip(),
-                    reporter_hash,
-                )
-            else:
-                reporter_hash = self.services.identity.reporter_hash(interaction.user.id)
-                request = build_moderator_confirmation(
-                    self.bank.value,
-                    self.account_no.value,
-                    self.scam_type.value.strip(),
-                    reporter_hash,
-                )
-            response = await self.services.api.submit_evidence(request)
-        except (ApiFailure, ContractPendingError, ValidationError, ValueError) as exc:
-            await _send_failure(interaction, exc)
-            return
-        status = "đã được gộp" if response.merged else "đã được ghi nhận"
-        await interaction.followup.send(f"Báo cáo {status}.", ephemeral=True)
+        await _submit_evidence(
+            interaction,
+            self.services,
+            self.source,
+            self.bank.value,
+            self.account_no.value,
+            self.scam_type.value.strip(),
+        )
+
+    async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
+        await _answer_internal_error(interaction, error)
+
+
+async def open_evidence_modal(
+    interaction: discord.Interaction,
+    services: BotServices,
+    source: Literal["user_report", "mod_confirmed"],
+) -> None:
+    """Báo cáo / Moderator xác nhận. Synchronous checks only, so the modal opens within 3 s."""
+    if not await _require_allowed_interaction(interaction, services):
+        return
+    if source == "mod_confirmed" and not _is_moderator(interaction.user):
+        await interaction.response.send_message("Chỉ moderator được phép xác nhận.", ephemeral=True)
+        return
+    await interaction.response.send_modal(EvidenceModal(services, source))
+
+
+async def _evidence_precheck(
+    interaction: discord.Interaction, services: BotServices, account_no: str
+) -> bool:
+    """Checks before the interaction is deferred. Answers and returns False to stop."""
+    if interaction.guild_id is None:
+        await interaction.response.send_message("Báo cáo chỉ dùng trong server.", ephemeral=True)
+        return False
+    simulator = getattr(services.settings, "simulator", None)
+    digits = re.sub(r"\D", "", account_no)
+    if (
+        simulator is not None
+        and interaction.channel_id == simulator.channel_id
+        and not digits.startswith(_SYNTHETIC_ACCOUNT_PREFIX)
+    ):
+        # Test evidence from the simulation channel must never reach the real evidence store.
+        await interaction.response.send_message(
+            "Kênh mô phỏng chỉ nhận tài khoản mô phỏng (bắt đầu bằng 999000). "
+            "Chưa gửi gì. Báo cáo tài khoản thật ở kênh khác.",
+            ephemeral=True,
+        )
+        return False
+    return True
+
+
+async def _submit_evidence(
+    interaction: discord.Interaction,
+    services: BotServices,
+    source: Literal["user_report", "mod_confirmed"],
+    bank: str,
+    account_no: str,
+    scam_type: str,
+) -> None:
+    """Write one evidence record and report the backend's real answer. Already deferred.
+
+    Success is shown only for a 2xx answer that matches the contract. A repeat of the same
+    write while the first is in flight is refused here; a later repeat is merged by the backend
+    (same indicator and scam type), and a reporter is counted once per record.
+    """
+    digits = re.sub(r"\D", "", account_no)
+    key = (interaction.user.id, source, digits, scam_type)
+    if key in _evidence_in_flight:
+        await interaction.followup.send(
+            "Yêu cầu giống hệt đang được xử lý. Chờ kết quả, không cần gửi lại.", ephemeral=True
+        )
+        return
+    _evidence_in_flight.add(key)
+    try:
+        reporter_hash = services.identity.reporter_hash(interaction.user.id)
+        builder = build_moderator_confirmation if source == "mod_confirmed" else build_user_report
+        request = builder(bank, account_no, scam_type, reporter_hash)
+        response = await services.api.submit_evidence(request)
+    except ApiFailure as exc:
+        logger.warning(
+            "Evidence write failed: source=%s status=%s code=%s request_id=%s",
+            source,
+            exc.status_code,
+            exc.code,
+            exc.request_id,
+        )
+        await interaction.followup.send(_evidence_failure_message(exc, source), ephemeral=True)
+        return
+    except (ContractPendingError, ValidationError, ValueError) as exc:
+        await _send_failure(interaction, exc)
+        return
+    finally:
+        _evidence_in_flight.discard(key)
+    logger.info(
+        "Evidence written: source=%s status=%s merged=%s", source, response.status, response.merged
+    )
+    await interaction.followup.send(
+        _evidence_success_message(
+            source, response, synthetic=digits.startswith(_SYNTHETIC_ACCOUNT_PREFIX)
+        ),
+        ephemeral=True,
+    )
+
+
+def _evidence_success_message(
+    source: str, response: EvidenceCreateResponse, *, synthetic: bool
+) -> str:
+    kind = "Xác nhận moderator" if source == "mod_confirmed" else "Báo cáo"
+    if response.merged:
+        head = (
+            f"{kind} đã được gộp vào hồ sơ có sẵn (không tạo bản trùng; "
+            "một người gửi lại không được tính hai lần)."
+        )
+    else:
+        head = f"{kind} đã được ghi nhận."
+    status = _STATUS_VI.get(response.status, response.status)
+    lines = [head, f"Trạng thái hồ sơ: {status} · {response.distinct_reporters} người báo cáo."]
+    if response.status == "retracted":
+        lines.append("Hồ sơ này đã bị thu hồi; báo cáo mới không thay đổi trạng thái.")
+    if synthetic:
+        lines.append("Phạm vi: dữ liệu mô phỏng (999000), không ảnh hưởng giao dịch thật.")
+    return "\n".join(lines)
+
+
+def _evidence_failure_message(exc: ApiFailure, source: str) -> str:
+    """Every failure says plainly whether the record was written; none is shown as success."""
+    status = exc.status_code
+    not_written = "Evidence **chưa được ghi**."
+    unknown = (
+        "Không xác nhận được việc ghi. Có thể thử lại: bản gửi lại sẽ được gộp, không tạo trùng."
+    )
+    if status is None:
+        text = f"SafeTransfer không phản hồi (hết thời gian chờ hoặc mất kết nối). {unknown}"
+    elif status == 401:
+        text = f"Bot không xác thực được với SafeTransfer. {not_written} Báo quản trị viên."
+    elif status == 403:
+        what = "xác nhận moderator" if source == "mod_confirmed" else "loại báo cáo này"
+        text = (
+            f"SafeTransfer chưa cấp quyền cho bot gửi {what} (FW_EVIDENCE_GRANTS). {not_written} "
+            "Báo quản trị viên."
+        )
+    elif status == 429:
+        text = (
+            f"SafeTransfer đang giới hạn yêu cầu. {not_written} "
+            f"Thử lại sau {exc.retry_after or 1} giây."
+        )
+    elif status in {400, 422}:
+        if exc.code == "unknown_bank":
+            reason = "Ngân hàng này chưa được hỗ trợ."
+        elif exc.code == "invalid_recipient":
+            reason = "Số tài khoản không hợp lệ."
+        else:
+            reason = (
+                "SafeTransfer từ chối dữ liệu (ví dụ: tài khoản mô phỏng và tài khoản thật "
+                "không gộp được với nhau)."
+            )
+        text = f"{reason} {not_written}"
+    elif 400 <= status < 500:
+        text = f"SafeTransfer từ chối yêu cầu (HTTP {status}). {not_written}"
+    else:
+        text = f"SafeTransfer gặp lỗi (HTTP {status}). {unknown}"
+    return f"⚠️ {text} Mã yêu cầu: `{exc.request_id}`."
+
+
+def _is_unrouted(bot: commands.Bot, interaction: discord.Interaction) -> bool:
+    """True when no live view, dynamic item or modal of this process handles the interaction.
+
+    Reads discord.py's view store. If its layout is not the expected one, nothing is treated
+    as unrouted, so the bot can never answer an interaction twice.
+    """
+    store = getattr(getattr(bot, "_connection", None), "_view_store", None)
+    views = getattr(store, "_views", None)
+    modals = getattr(store, "_modals", None)
+    dynamic = getattr(store, "_dynamic_items", None)
+    if not isinstance(views, dict) or not isinstance(modals, dict) or not isinstance(dynamic, dict):
+        return False
+    data = interaction.data or {}
+    custom_id = data.get("custom_id")
+    if not isinstance(custom_id, str):
+        return False
+    if interaction.type is discord.InteractionType.modal_submit:
+        return custom_id not in modals
+    if interaction.type is not discord.InteractionType.component:
+        return False
+    if any(pattern.fullmatch(custom_id) for pattern in dynamic):
+        return False
+    key = (data.get("component_type"), custom_id)
+    message = interaction.message
+    tracked = message is not None and key in views.get(message.id, {})
+    return not (tracked or key in views.get(None, {}))
+
+
+async def _answer_unrouted(interaction: discord.Interaction, services: BotServices) -> None:
+    """A click on a button or form whose handler is gone (timeout, restart, ended session)."""
+    if interaction.type is discord.InteractionType.modal_submit:
+        logger.info("interaction unrouted kind=modal")
+        await _answer_ephemeral(
+            interaction,
+            "Biểu mẫu này đã hết hạn (bot vừa khởi động lại); chưa gửi gì. Hãy bấm lại nút trên "
+            "cảnh báo, hoặc dùng `/confirm` (moderator) hay `/report`.",
+        )
+        return
+    custom_id = (interaction.data or {}).get("custom_id")
+    label = _clicked_label(interaction.message, custom_id)
+    source = _LEGACY_EVIDENCE_LABELS.get(label or "")
+    logger.info("interaction unrouted kind=button legacy_warning=%s", source is not None)
+    if source is not None:
+        # A warning posted before the buttons became persistent: same action, same checks.
+        await open_evidence_modal(interaction, services, source)
+        return
+    await _answer_ephemeral(
+        interaction,
+        "Nút này đã hết hạn (bot đã khởi động lại hoặc phiên đã kết thúc). "
+        "Dùng `/confirm` (moderator), `/report`, hoặc `/demo` để chạy lại kịch bản.",
+    )
+
+
+def _clicked_label(message: discord.Message | None, custom_id: object) -> str | None:
+    if message is None or not isinstance(custom_id, str):
+        return None
+    for row in message.components:
+        for item in getattr(row, "children", [row]):
+            if getattr(item, "custom_id", None) == custom_id:
+                return getattr(item, "label", None)
+    return None
+
+
+async def _answer_ephemeral(interaction: discord.Interaction, message: str) -> None:
+    try:
+        if interaction.response.is_done():
+            await interaction.followup.send(message, ephemeral=True)
+        else:
+            await interaction.response.send_message(message, ephemeral=True)
+    except discord.HTTPException:
+        logger.warning("Interaction answer could not be delivered")
+
+
+async def _answer_internal_error(interaction: discord.Interaction, error: Exception) -> None:
+    """A callback crashed: log the type only, and never leave the user on 'đang suy nghĩ'."""
+    logger.error("Interaction callback failed: %s", type(error).__name__)
+    await _answer_ephemeral(
+        interaction,
+        "⚠️ Lỗi nội bộ của bot; không xác nhận được kết quả. Thử lại hoặc dùng lệnh `/confirm`.",
+    )
 
 
 def _channel_allowed(settings: object, channel_id: int | None) -> bool:
-    """Commands and buttons. The guild allowlist is checked separately and always applies."""
-    return getattr(settings, "all_channels", False) or channel_id in settings.channel_ids
+    """Commands and buttons. The guild allowlist is checked separately and always applies.
+
+    The moderator channel is not screened, but its alert buttons and /confirm must work there.
+    """
+    mod_channel = getattr(settings, "mod_channel_id", None)
+    return (
+        getattr(settings, "all_channels", False)
+        or channel_id in settings.channel_ids
+        or (mod_channel is not None and channel_id == mod_channel)
+    )
 
 
 def _screens_channel(settings: object, channel_id: int) -> bool:

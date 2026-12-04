@@ -1,0 +1,274 @@
+[
+ {
+  "source_id": "F01",
+  "title": "Mạo danh nhà chùa",
+  "authority": "Công an tỉnh Thái Nguyên",
+  "publisher": null,
+  "official_notice": null,
+  "published_on": "2026-05-17",
+  "scam_category_candidate": "charity_impersonation",
+  "evidence_context": "Cơ quan Công an công bố tài khoản được sử dụng để nhận tiền công đức trong vụ việc giả danh sư thầy chùa Thạch Long.",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/thai-nguyen-xu-ly-doi-tuong-mao-danh-su-thay-chua-thach-long-de-lua-dao-chiem-doat-tien-ung-ho-cong-duc-1778989161"
+  ],
+  "declared_count": "1.",
+  "notes": {},
+  "record_ids": [
+   "T43-F01-001"
+  ]
+ },
+ {
+  "source_id": "F02",
+  "title": "Mạo danh giáo xứ",
+  "authority": "Cơ quan An ninh điều tra Công an tỉnh Hà Tĩnh",
+  "publisher": null,
+  "official_notice": null,
+  "published_on": "2026-10-01",
+  "scam_category_candidate": "charity_impersonation",
+  "evidence_context": "Vụ án giả danh giáo xứ để kêu gọi quyên góp xây dựng nhà thờ. Cơ quan điều tra đề nghị người từng chuyển tiền vào các tài khoản sau trình báo.",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/khoi-to-2-doi-tuong-lap-fanpage-gia-danh-giao-xu-lua-dao-tien-tu-thien-1790823696"
+  ],
+  "declared_count": "2.",
+  "notes": {
+   "Note": "Vụ án đang được điều tra tại thời điểm công bố. Không kết luận người đứng tên tài khoản đã bị kết án."
+  },
+  "record_ids": [
+   "T43-F02-001",
+   "T43-F02-002"
+  ]
+ },
+ {
+  "source_id": "F03",
+  "title": "Lừa đảo đặt cọc nông sản",
+  "authority": "Công an tỉnh Thái Nguyên",
+  "publisher": null,
+  "official_notice": null,
+  "published_on": "2026-05-13",
+  "scam_category_candidate": "purchase_deposit_fraud",
+  "evidence_context": "Cơ quan điều tra xác định ba tài khoản được sử dụng để nhận tiền trong vụ án lừa đảo đặt cọc mua hàng.",
+  "source_urls": [
+   "https://congan.thainguyen.gov.vn/index.php/tin-tuc/an-ninh-trat-tu/tim-bi-hai-trong-vu-lua-dao-chiem-doat-tai-san-xay-ra-tren-khong-gian-mang-tai-tinh-thai-nguyen-3538.html"
+  ],
+  "declared_count": "3.",
+  "notes": {},
+  "record_ids": [
+   "T43-F03-001",
+   "T43-F03-002",
+   "T43-F03-003"
+  ]
+ },
+ {
+  "source_id": "F04",
+  "title": "Lừa đảo bán cây cảnh",
+  "authority": "Công an tỉnh Hưng Yên",
+  "publisher": null,
+  "official_notice": null,
+  "published_on": "2026-07-26",
+  "scam_category_candidate": "online_shopping_fraud",
+  "evidence_context": "Tài khoản nhận tiền đặt cọc trong vụ án bán cây cảnh qua mạng.",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/thong-bao-tim-bi-hai-c238414.html"
+  ],
+  "declared_count": "1.",
+  "notes": {},
+  "record_ids": [
+   "T43-F04-001"
+  ]
+ },
+ {
+  "source_id": "F05",
+  "title": "Lừa đảo bán điện thoại",
+  "authority": "Công an tỉnh Hưng Yên",
+  "publisher": null,
+  "official_notice": null,
+  "published_on": "2026-04-03",
+  "scam_category_candidate": "online_shopping_fraud",
+  "evidence_context": "Tài khoản nhận tiền trong vụ án giả mạo cửa hàng bán điện thoại qua mạng.",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/thong-bao-truy-tim-bi-hai-trong-vu-an-hinh-su-lua-dao-chiem-doat-tai-san-xay-ra-tren-khong-gian-mang-c234848.html"
+  ],
+  "declared_count": "1.",
+  "notes": {},
+  "record_ids": [
+   "T43-F05-001"
+  ]
+ },
+ {
+  "source_id": "F06",
+  "title": "Lừa đảo dịch vụ vận chuyển",
+  "authority": "Công an tỉnh Ninh Bình",
+  "publisher": null,
+  "official_notice": null,
+  "published_on": "2025-11-05",
+  "scam_category_candidate": "service_payment_fraud",
+  "evidence_context": "Tài khoản được xác định liên quan đến hành vi chiếm đoạt tiền của lái xe và chủ xe.",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-co-lien-quan-den-vu-an-lua-dao-chiem-doat-tai-san-xay-ra-tai-ninh-binh-1762331235"
+  ],
+  "declared_count": "1.",
+  "notes": {},
+  "record_ids": [
+   "T43-F06-001"
+  ]
+ },
+ {
+  "source_id": "F07",
+  "title": "Lừa đảo mua bán đá quý",
+  "authority": "Công an tỉnh Ninh Bình",
+  "publisher": null,
+  "official_notice": null,
+  "published_on": "2025-11-21",
+  "scam_category_candidate": "online_shopping_fraud",
+  "evidence_context": "Hai tài khoản nhận tiền trong vụ án mua bán đá quý qua livestream.",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-lien-quan-den-vu-an-hinh-su-lua-dao-chiem-doat-tai-san-xay-ra-tai-ninh-binh-1763721150"
+  ],
+  "declared_count": "2.",
+  "notes": {},
+  "record_ids": [
+   "T43-F07-001",
+   "T43-F07-002"
+  ]
+ },
+ {
+  "source_id": "F08",
+  "title": "Lừa đảo trò chơi qua livestream và rửa tiền",
+  "authority": "Công an tỉnh Hưng Yên phối hợp Công an tỉnh Lạng Sơn",
+  "publisher": null,
+  "official_notice": null,
+  "published_on": "2025-12-17",
+  "scam_category_candidate": "online_prize_fraud",
+  "evidence_context": "Thông báo tìm bị hại trong vụ án lừa đảo chiếm đoạt tài sản và rửa tiền, liệt kê các tài khoản được sử dụng để thực hiện hành vi lừa đảo.",
+  "source_urls": [
+   "https://congan.hungyen.gov.vn/co-quan-an-ninh-dieu-tra-cong-an-tinh-hung-yen-thong-bao-tim-bi-hai-trong-vu-an-lua-dao-chiem-doat-t-c232281.html"
+  ],
+  "declared_count": "28.",
+  "notes": {},
+  "record_ids": [
+   "T43-F08-001",
+   "T43-F08-002",
+   "T43-F08-003",
+   "T43-F08-004",
+   "T43-F08-005",
+   "T43-F08-006",
+   "T43-F08-007",
+   "T43-F08-008",
+   "T43-F08-009",
+   "T43-F08-010",
+   "T43-F08-011",
+   "T43-F08-012",
+   "T43-F08-013",
+   "T43-F08-014",
+   "T43-F08-015",
+   "T43-F08-016",
+   "T43-F08-017",
+   "T43-F08-018",
+   "T43-F08-019",
+   "T43-F08-020",
+   "T43-F08-021",
+   "T43-F08-022",
+   "T43-F08-023",
+   "T43-F08-024",
+   "T43-F08-025",
+   "T43-F08-026",
+   "T43-F08-027",
+   "T43-F08-028"
+  ]
+ },
+ {
+  "source_id": "F09",
+  "title": "Nghi vấn lừa đảo bán cát đãi vàng",
+  "authority": "Công an tỉnh Sơn La",
+  "publisher": null,
+  "official_notice": null,
+  "published_on": "2026-05-29",
+  "scam_category_candidate": "online_shopping_fraud",
+  "evidence_context": "Cơ quan điều tra đang xác minh vụ việc có dấu hiệu tội phạm liên quan đến hoạt động bán cát đãi vàng qua mạng.",
+  "source_urls": [
+   "https://bocongan.gov.vn/bai-viet/tim-bi-hai-trong-vu-viec-lua-dao-chiem-doat-tai-san-tren-khong-gian-mang-xay-ra-tai-tinh-son-la-va-cac-tinh-lien-quan-1780049777"
+  ],
+  "declared_count": "7.",
+  "notes": {
+   "Important": "Đây là nhóm tài khoản liên quan đến vụ việc đang xác minh. Không tự động elevate thành verified fraud evidence hoặc RED chỉ vì nguồn là cơ quan Công an."
+  },
+  "record_ids": [
+   "T43-F09-001",
+   "T43-F09-002",
+   "T43-F09-003",
+   "T43-F09-004",
+   "T43-F09-005",
+   "T43-F09-006",
+   "T43-F09-007"
+  ]
+ },
+ {
+  "source_id": "F10",
+  "title": "Lừa đảo đầu tư giả danh quỹ VinFast",
+  "authority": "Cục Cảnh sát hình sự, Bộ Công an",
+  "publisher": "Báo Công an Nhân dân",
+  "official_notice": null,
+  "published_on": "2026-11-30",
+  "scam_category_candidate": "investment_fraud",
+  "evidence_context": "Thông báo tìm bị hại trong vụ án lừa đảo đầu tư, công bố các tài khoản được sử dụng để nhận tiền của người bị hại.",
+  "source_urls": [
+   "https://cand.vn/cuc-canh-sat-hinh-su-thong-bao-tim-nguoi-bi-hai-trong-vu-an-post829115.html"
+  ],
+  "declared_count": "30 unique accounts.",
+  "notes": {
+   "Data quality note": "Bài công bố có 31 dòng nhưng MB Bank 3674936366 xuất hiện hai lần ở dòng 16 và 21. Dataset đã deduplicate."
+  },
+  "record_ids": [
+   "T43-F10-001",
+   "T43-F10-002",
+   "T43-F10-003",
+   "T43-F10-004",
+   "T43-F10-005",
+   "T43-F10-006",
+   "T43-F10-007",
+   "T43-F10-008",
+   "T43-F10-009",
+   "T43-F10-010",
+   "T43-F10-011",
+   "T43-F10-012",
+   "T43-F10-013",
+   "T43-F10-014",
+   "T43-F10-015",
+   "T43-F10-016",
+   "T43-F10-017",
+   "T43-F10-018",
+   "T43-F10-019",
+   "T43-F10-020",
+   "T43-F10-021",
+   "T43-F10-022",
+   "T43-F10-023",
+   "T43-F10-024",
+   "T43-F10-025",
+   "T43-F10-026",
+   "T43-F10-027",
+   "T43-F10-028",
+   "T43-F10-029",
+   "T43-F10-030"
+  ]
+ },
+ {
+  "source_id": "F11",
+  "title": "Lừa đảo mua bán đá quý, vụ án khác",
+  "authority": "Công an tỉnh Ninh Bình",
+  "publisher": "Báo Ninh Bình",
+  "official_notice": "822/TB-ANĐT-Đ1, ngày 2025-11-12.",
+  "published_on": "2025-11-19",
+  "scam_category_candidate": "online_shopping_fraud",
+  "evidence_context": "Thông báo tìm bị hại trong vụ án mua bán đá quý qua livestream, khác vụ án F07.",
+  "source_urls": [
+   "https://baoninhbinh.org.vn/cong-an-tinh-ninh-binh-thong-bao-tim-bi-hai-251119161236167.html"
+  ],
+  "declared_count": "3.",
+  "notes": {},
+  "record_ids": [
+   "T43-F11-001",
+   "T43-F11-002",
+   "T43-F11-003"
+  ]
+ }
+]

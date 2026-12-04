@@ -1,0 +1,163 @@
+[
+  {
+    "bank": "AGRIBANK",
+    "bank_bin": "970405",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "BIDV",
+    "bank_bin": "970418",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "VIETINBANK",
+    "bank_bin": "970415",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "VIETCOMBANK",
+    "bank_bin": "970436",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "MB",
+    "bank_bin": "970422",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "VPBANK",
+    "bank_bin": "970432",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "TECHCOMBANK",
+    "bank_bin": "970407",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "HDBANK",
+    "bank_bin": "970437",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "ACB",
+    "bank_bin": "970416",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "SACOMBANK",
+    "bank_bin": "970403",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "SHB",
+    "bank_bin": "970443",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "LPBANK",
+    "bank_bin": "970449",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "VIB",
+    "bank_bin": "970441",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "TPBANK",
+    "bank_bin": "970423",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "NAMABANK",
+    "bank_bin": "970428",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "MSB",
+    "bank_bin": "970426",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "SEABANK",
+    "bank_bin": "970440",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "OCB",
+    "bank_bin": "970448",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "ABBANK",
+    "bank_bin": "970425",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "EXIMBANK",
+    "bank_bin": "970431",
+    "in_identity_shortlist": true,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "PVCOMBANK",
+    "bank_bin": "970412",
+    "in_identity_shortlist": false,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "SAIGONBANK",
+    "bank_bin": "970400",
+    "in_identity_shortlist": false,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  },
+  {
+    "bank": "BVBANK",
+    "bank_bin": "970454",
+    "in_identity_shortlist": false,
+    "bin_source_url": "https://www.vietqr.io/api-bank/demo",
+    "mvp_supported": null
+  }
+]

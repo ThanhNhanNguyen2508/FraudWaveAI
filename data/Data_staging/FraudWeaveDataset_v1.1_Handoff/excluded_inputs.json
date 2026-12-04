@@ -1,0 +1,14 @@
+[
+  {
+    "organization": "Quỹ Tấm lòng Việt",
+    "bank": "VIETCOMBANK",
+    "bank_bin": "970436",
+    "currency": "USD",
+    "user_supplied_account": "123458688",
+    "published_account": "1234588688",
+    "source_url": "https://www.vtv.gov.vn/news/vtv-vi-cong-dong/quy-tam-long-viet-dai-truyen-hinh-viet-nam-se-xay-lai-nha-cho-37-ho-dan-thon-lang-nu-lao-cai",
+    "reason": "User-supplied value differs from VTV official publication; USD not supported by VND transfer fixture. Do not normalize into a VND recipient or generate a payment QR.",
+    "import_target": "excluded_only",
+    "allow_green": false
+  }
+]

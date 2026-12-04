@@ -1,0 +1,21 @@
+{
+ "dataset_version": "T43-public-warnings-v1",
+ "status": "candidate_not_approved",
+ "extracted_on": "2026-12-03",
+ "source": {
+  "kind": "claude_code_session_prompt",
+  "session_file": "c09c29d5-129a-4fdb-a699-bb0084dda078.jsonl",
+  "jsonl_line": 2467,
+  "message_timestamp": "2026-12-02T04:27:43.568Z",
+  "prompt_text_sha256": "fa7d29361efaefc73ba111259fbabb5d661183a5d6eb3287715c7979361218e7"
+ },
+ "record_count": 79,
+ "unique_pairs": 79,
+ "files_sha256": {
+  "original_section6.md": "11e892bc462f93cbbb1dac68a1d42c8a02a4debb5ef86bca1d0afe73f31bfd7c",
+  "README.md": "0c9b7f4d4366c7817e01dfd8896602b3f39fb65c306173517b82e2b38457f565",
+  "source_manifest.json": "49cc045a8c19892e1458969b6e74e3ab5c90ab2d46a3236036c8511237f3c48d",
+  "validation_report.json": "cd8fb82b7bd1e4122563f65333b0da8e5ec26ff3c540bd7a47f71aa46c5dd6f0",
+  "warning_records.json": "8c066770676a173b4f3959f5ebc1e04a37eecf261e77c6c045e556580c29db24"
+ }
+}

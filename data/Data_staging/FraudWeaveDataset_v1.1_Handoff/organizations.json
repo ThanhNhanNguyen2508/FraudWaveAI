@@ -1,0 +1,1182 @@
+[
+  {
+    "org_id": "bhxh_ha_noi",
+    "canonical_name": "Bảo hiểm xã hội Thành phố Hà Nội",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội Thành phố Hà Nội",
+      "BHXH Hà Nội",
+      "BHXH TP Hà Nội",
+      "Bảo hiểm xã hội Hà Nội"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-001"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_ba_dinh",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Ba Đình",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Ba Đình",
+      "BHXH cơ sở Ba Đình",
+      "BHXH Ba Đình",
+      "Bảo hiểm xã hội Ba Đình"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-002"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_hoan_kiem",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Hoàn Kiếm",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Hoàn Kiếm",
+      "BHXH cơ sở Hoàn Kiếm",
+      "BHXH Hoàn Kiếm",
+      "Bảo hiểm xã hội Hoàn Kiếm"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-003"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_tay_ho",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Tây Hồ",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Tây Hồ",
+      "BHXH cơ sở Tây Hồ",
+      "BHXH Tây Hồ",
+      "Bảo hiểm xã hội Tây Hồ"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-004"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_long_bien",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Long Biên",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Long Biên",
+      "BHXH cơ sở Long Biên",
+      "BHXH Long Biên",
+      "Bảo hiểm xã hội Long Biên"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-005"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_cau_giay",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Cầu Giấy",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Cầu Giấy",
+      "BHXH cơ sở Cầu Giấy",
+      "BHXH Cầu Giấy",
+      "Bảo hiểm xã hội Cầu Giấy"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-006"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_dong_da",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Đống Đa",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Đống Đa",
+      "BHXH cơ sở Đống Đa",
+      "BHXH Đống Đa",
+      "Bảo hiểm xã hội Đống Đa"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-007"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_hai_ba_trung",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Hai Bà Trưng",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Hai Bà Trưng",
+      "BHXH cơ sở Hai Bà Trưng",
+      "BHXH Hai Bà Trưng",
+      "Bảo hiểm xã hội Hai Bà Trưng"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-008"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_hoang_mai",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Hoàng Mai",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Hoàng Mai",
+      "BHXH cơ sở Hoàng Mai",
+      "BHXH Hoàng Mai",
+      "Bảo hiểm xã hội Hoàng Mai"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-009"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_thanh_xuan",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Thanh Xuân",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Thanh Xuân",
+      "BHXH cơ sở Thanh Xuân",
+      "BHXH Thanh Xuân",
+      "Bảo hiểm xã hội Thanh Xuân"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-010"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_soc_son",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Sóc Sơn",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Sóc Sơn",
+      "BHXH cơ sở Sóc Sơn",
+      "BHXH Sóc Sơn",
+      "Bảo hiểm xã hội Sóc Sơn"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-011"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_dong_anh",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Đông Anh",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Đông Anh",
+      "BHXH cơ sở Đông Anh",
+      "BHXH Đông Anh",
+      "Bảo hiểm xã hội Đông Anh"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-012"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_gia_lam",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Gia Lâm",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Gia Lâm",
+      "BHXH cơ sở Gia Lâm",
+      "BHXH Gia Lâm",
+      "Bảo hiểm xã hội Gia Lâm"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-013"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_tu_liem",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Từ Liêm",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Từ Liêm",
+      "BHXH cơ sở Từ Liêm",
+      "BHXH Từ Liêm",
+      "Bảo hiểm xã hội Từ Liêm"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-014"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_thanh_tri",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Thanh Trì",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Thanh Trì",
+      "BHXH cơ sở Thanh Trì",
+      "BHXH Thanh Trì",
+      "Bảo hiểm xã hội Thanh Trì"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-015"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_son_tay",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Sơn Tây",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Sơn Tây",
+      "BHXH cơ sở Sơn Tây",
+      "BHXH Sơn Tây",
+      "Bảo hiểm xã hội Sơn Tây"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-016"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_ba_vi",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Ba Vì",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Ba Vì",
+      "BHXH cơ sở Ba Vì",
+      "BHXH Ba Vì",
+      "Bảo hiểm xã hội Ba Vì"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-017"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_dan_phuong",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Đan Phượng",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Đan Phượng",
+      "BHXH cơ sở Đan Phượng",
+      "BHXH Đan Phượng",
+      "Bảo hiểm xã hội Đan Phượng"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-018"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_quoc_oai",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Quốc Oai",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Quốc Oai",
+      "BHXH cơ sở Quốc Oai",
+      "BHXH Quốc Oai",
+      "Bảo hiểm xã hội Quốc Oai"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-019"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_thach_that",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Thạch Thất",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Thạch Thất",
+      "BHXH cơ sở Thạch Thất",
+      "BHXH Thạch Thất",
+      "Bảo hiểm xã hội Thạch Thất"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-020"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_chuong_my",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Chương Mỹ",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Chương Mỹ",
+      "BHXH cơ sở Chương Mỹ",
+      "BHXH Chương Mỹ",
+      "Bảo hiểm xã hội Chương Mỹ"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-021"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_thanh_oai",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Thanh Oai",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Thanh Oai",
+      "BHXH cơ sở Thanh Oai",
+      "BHXH Thanh Oai",
+      "Bảo hiểm xã hội Thanh Oai"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-022"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_phu_xuyen",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Phú Xuyên",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Phú Xuyên",
+      "BHXH cơ sở Phú Xuyên",
+      "BHXH Phú Xuyên",
+      "Bảo hiểm xã hội Phú Xuyên"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-023"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_ung_hoa",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Ứng Hòa",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Ứng Hòa",
+      "BHXH cơ sở Ứng Hòa",
+      "BHXH Ứng Hòa",
+      "Bảo hiểm xã hội Ứng Hòa"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-024"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_my_duc",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Mỹ Đức",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Mỹ Đức",
+      "BHXH cơ sở Mỹ Đức",
+      "BHXH Mỹ Đức",
+      "Bảo hiểm xã hội Mỹ Đức"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-025"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_me_linh",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Mê Linh",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Mê Linh",
+      "BHXH cơ sở Mê Linh",
+      "BHXH Mê Linh",
+      "Bảo hiểm xã hội Mê Linh"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-026"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_co_so_tay_tuu",
+    "canonical_name": "Bảo hiểm xã hội cơ sở Tây Tựu",
+    "category": "social_insurance",
+    "aliases": [
+      "Bảo hiểm xã hội cơ sở Tây Tựu",
+      "BHXH cơ sở Tây Tựu",
+      "BHXH Tây Tựu",
+      "Bảo hiểm xã hội Tây Tựu"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "bhxh_ha_noi",
+    "parent_relation_status": "proposed_from_source_grouping",
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-01"
+    ],
+    "recipient_record_ids": [
+      "T34-027"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bhxh_hcm",
+    "canonical_name": "BHXH Thành phố Hồ Chí Minh",
+    "category": "social_insurance",
+    "aliases": [
+      "BHXH Thành phố Hồ Chí Minh",
+      "BHXH TP.HCM",
+      "Bảo hiểm xã hội TP HCM",
+      "Bảo hiểm xã hội Thành phố Hồ Chí Minh"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-02"
+    ],
+    "recipient_record_ids": [
+      "T34-028",
+      "T34-029",
+      "T34-030",
+      "T34-031"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "dien_luc_tay_ninh",
+    "canonical_name": "Công ty Điện lực Tây Ninh",
+    "category": "electricity",
+    "aliases": [
+      "Công ty Điện lực Tây Ninh",
+      "Điện lực Tây Ninh",
+      "PC Tây Ninh"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [
+      "pctayninh.evnspc.vn"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-03"
+    ],
+    "recipient_record_ids": [
+      "T34-032",
+      "T34-033",
+      "T34-034",
+      "T34-035",
+      "T34-036",
+      "T34-037",
+      "T34-038",
+      "T34-039",
+      "T34-040",
+      "T34-041",
+      "T34-042",
+      "T34-043",
+      "T34-044"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "ban_van_dong_cuu_tro_trung_uong",
+    "canonical_name": "Ban Vận động cứu trợ Trung ương",
+    "category": "charity",
+    "aliases": [
+      "Ban Vận động cứu trợ Trung ương",
+      "Ban cứu trợ Trung ương"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-04"
+    ],
+    "recipient_record_ids": [
+      "T34-045",
+      "T34-046",
+      "T34-047",
+      "T34-048"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "mttq_hcm",
+    "canonical_name": "Ủy ban MTTQ Việt Nam TP.HCM",
+    "category": "charity",
+    "aliases": [
+      "Ủy ban MTTQ Việt Nam TP.HCM",
+      "MTTQ TP.HCM",
+      "Ủy ban Mặt trận Tổ quốc Việt Nam TP.HCM"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [
+      "ubmttq.hochiminhcity.gov.vn"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-05"
+    ],
+    "recipient_record_ids": [
+      "T34-049"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "mttq_phuoc_son",
+    "canonical_name": "Ủy ban MTTQ Việt Nam xã Phước Sơn",
+    "category": "charity",
+    "aliases": [
+      "Ủy ban MTTQ Việt Nam xã Phước Sơn",
+      "MTTQ xã Phước Sơn",
+      "Ủy ban Mặt trận Tổ quốc Việt Nam xã Phước Sơn"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-06"
+    ],
+    "recipient_record_ids": [
+      "T34-050"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "mttq_lan_phong",
+    "canonical_name": "Ủy ban MTTQ Việt Nam xã Lân Phong",
+    "category": "charity",
+    "aliases": [
+      "Ủy ban MTTQ Việt Nam xã Lân Phong",
+      "MTTQ xã Lân Phong",
+      "Ủy ban Mặt trận Tổ quốc Việt Nam xã Lân Phong"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-07"
+    ],
+    "recipient_record_ids": [
+      "T34-051"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "quy_vi_nguoi_ngheo_phuong_hai_duong",
+    "canonical_name": "Quỹ Vì người nghèo phường Hải Dương",
+    "category": "charity",
+    "aliases": [
+      "Quỹ Vì người nghèo phường Hải Dương"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-08"
+    ],
+    "recipient_record_ids": [
+      "T34-052"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "quy_vi_nguoi_ngheo_dong_tien_hung",
+    "canonical_name": "Quỹ Vì người nghèo xã Đông Tiên Hưng",
+    "category": "charity",
+    "aliases": [
+      "Quỹ Vì người nghèo xã Đông Tiên Hưng"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-09"
+    ],
+    "recipient_record_ids": [
+      "T34-053"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "rmit_viet_nam",
+    "canonical_name": "RMIT Việt Nam",
+    "category": "education",
+    "aliases": [
+      "RMIT Việt Nam",
+      "Đại học RMIT Việt Nam",
+      "RMIT University Vietnam",
+      "RMIT Việt Nam – TP.HCM",
+      "RMIT Việt Nam – Hà Nội",
+      "RMIT Việt Nam – Đà Nẵng"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [
+      "www.rmit.edu.vn"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-10"
+    ],
+    "recipient_record_ids": [
+      "T34-054",
+      "T34-055",
+      "T34-056"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "dai_hoc_van_hien",
+    "canonical_name": "Trường Đại học Văn Hiến",
+    "category": "education",
+    "aliases": [
+      "Trường Đại học Văn Hiến",
+      "Đại học Văn Hiến",
+      "VHU"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [
+      "csnh.vhu.edu.vn"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-11"
+    ],
+    "recipient_record_ids": [
+      "T34-057"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "cap_nuoc_nghe_an",
+    "canonical_name": "Công ty cổ phần cấp nước Nghệ An",
+    "category": "water",
+    "aliases": [
+      "Công ty cổ phần cấp nước Nghệ An",
+      "Cấp nước Nghệ An"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [
+      "www.nawasco.com.vn"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-12"
+    ],
+    "recipient_record_ids": [
+      "T34-058"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "emb_hung_yen",
+    "canonical_name": "Công ty Cổ phần EMB-Hưng Yên",
+    "category": "electricity",
+    "aliases": [
+      "Công ty Cổ phần EMB-Hưng Yên",
+      "EMB Hưng Yên"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [
+      "emb.vn"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-13"
+    ],
+    "recipient_record_ids": [
+      "T34-059"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "agribank_cn_an_phu",
+    "canonical_name": "Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam – CN An Phú",
+    "category": "bank",
+    "aliases": [
+      "Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam – CN An Phú",
+      "Agribank CN An Phú",
+      "Agribank Chi nhánh An Phú"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-14"
+    ],
+    "recipient_record_ids": [
+      "T34-060"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "vib_binh_duong",
+    "canonical_name": "Ngân hàng TMCP Quốc tế Việt Nam – VIB Bình Dương",
+    "category": "bank",
+    "aliases": [
+      "Ngân hàng TMCP Quốc tế Việt Nam – VIB Bình Dương",
+      "VIB Bình Dương",
+      "VIB CN Bình Dương"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-15"
+    ],
+    "recipient_record_ids": [
+      "T34-061"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "bvbank",
+    "canonical_name": "Ngân hàng TMCP Bản Việt",
+    "category": "bank",
+    "aliases": [
+      "Ngân hàng TMCP Bản Việt",
+      "BVBank",
+      "Ngân hàng Bản Việt"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-16"
+    ],
+    "recipient_record_ids": [
+      "T34-062"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "quy_hy_vong",
+    "canonical_name": "Quỹ Hy vọng",
+    "category": "charity",
+    "aliases": [
+      "Quỹ Hy vọng",
+      "Hope Foundation",
+      "Quỹ Hy vọng VnExpress",
+      "Quỹ Hy vọng FPT"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [
+      "quyhyvong.com"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-17",
+      "SRC-18",
+      "SRC-19"
+    ],
+    "recipient_record_ids": [
+      "T34-063",
+      "T34-064",
+      "T34-065",
+      "T34-066",
+      "T34-067",
+      "T34-068",
+      "T34-069"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "quy_tam_long_viet",
+    "canonical_name": "Quỹ Tấm lòng Việt",
+    "category": "charity",
+    "aliases": [
+      "Quỹ Tấm lòng Việt",
+      "Quỹ Tấm lòng Việt VTV",
+      "Quỹ Tấm lòng Việt Đài Truyền hình Việt Nam"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [
+      "tamlongviet.vtv.vn"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-20"
+    ],
+    "recipient_record_ids": [
+      "T34-070",
+      "T34-071"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "hoi_chu_thap_do_viet_nam",
+    "canonical_name": "Trung ương Hội Chữ thập đỏ Việt Nam",
+    "category": "charity",
+    "aliases": [
+      "Trung ương Hội Chữ thập đỏ Việt Nam",
+      "Hội Chữ thập đỏ Việt Nam",
+      "TW Hội Chữ thập đỏ Việt Nam",
+      "Vietnam Red Cross"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": null,
+    "parent_relation_status": null,
+    "official_domains": [],
+    "domain_candidates": [
+      "redcross.org.vn"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-21"
+    ],
+    "recipient_record_ids": [
+      "T34-072"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  },
+  {
+    "org_id": "hoi_chu_thap_do_tphcm",
+    "canonical_name": "Hội Chữ thập đỏ Thành phố Hồ Chí Minh",
+    "category": "charity",
+    "aliases": [
+      "Hội Chữ thập đỏ Thành phố Hồ Chí Minh",
+      "Hội Chữ thập đỏ TP.HCM",
+      "Hội Chữ thập đỏ TPHCM",
+      "Quỹ hoạt động Chữ thập đỏ TP.HCM"
+    ],
+    "alias_status": "curated_suggestions_not_independently_verified",
+    "parent_org_id": "hoi_chu_thap_do_viet_nam",
+    "parent_relation_status": "suggested_not_inherited",
+    "official_domains": [],
+    "domain_candidates": [
+      "chuthapdotphcm.org.vn"
+    ],
+    "domain_trust_enabled": false,
+    "source_ids": [
+      "SRC-22"
+    ],
+    "recipient_record_ids": [
+      "T34-073"
+    ],
+    "identity_status": "candidate",
+    "verified_at": null
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "reference_id": "QRREF-T34-065",
+    "record_id": "T34-065",
+    "image_url": "https://quyhyvong.com/wp-content/themes/hope_redesign/assets/images/graphics/qrcode-banking/Vietcombank.jpg",
+    "source_page_url": "https://quyhyvong.com/ung-ho",
+    "status": "issuer_site_image_viewed_download_failed",
+    "downloaded": false,
+    "decoded": false,
+    "local_file": null
+  },
+  {
+    "reference_id": "QRREF-T34-069",
+    "record_id": "T34-069",
+    "image_url": "https://vcdn1-vnexpress.vnecdn.net/2025/10/30/QRcode-73007300404-jpeg-176068-7410-9560-1761801880.webp",
+    "source_page_url": "https://vnexpress.net/hanh-trinh-ky-luc-banh-mi-giup-thanh-thieu-nien-kho-khan-4957806.html",
+    "status": "image_link_found_fetch_403",
+    "downloaded": false,
+    "decoded": false,
+    "local_file": null
+  },
+  {
+    "reference_id": "QRREF-T34-073",
+    "record_id": "T34-073",
+    "image_url": "https://chuthapdotphcm.org.vn/_next/image?q=75&url=https%3A%2F%2Fs3.chuthapdotphcm.org.vn%2Fhctd%2Fhoi-chu-thap-do-final%2Fcdd9847dc27b53f53bba2c3e7838f6f06a00d3a212e373bab5f0dafc1aed2c17.png&w=3840",
+    "source_page_url": "https://chuthapdotphcm.org.vn/ung-ho",
+    "status": "issuer_site_image_viewed_download_failed",
+    "downloaded": false,
+    "decoded": false,
+    "local_file": null
+  }
+]
