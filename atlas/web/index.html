@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FraudWave Atlas · Knowledge Graph điều tra lừa đảo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%2305060a' stroke='%2322d3ee' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23f43f5e'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div id="graph"></div>
+  <div class="vignette"></div>
+  <div class="scan"></div>
+  <div id="wave-flash"></div>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 2l12 7v14l-12 7-12-7V9z" fill="none" stroke="url(#lg)" stroke-width="1.6"/>
+        <path d="M16 9l6 3.5v7L16 23l-6-3.5v-7z" fill="none" stroke="#22d3ee" stroke-opacity=".5" stroke-width="1"/>
+        <circle cx="16" cy="16" r="2.6" fill="#f43f5e"/>
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+      </svg>
+      <div>
+        <div class="title">FraudWave <b>Atlas</b></div>
+        <div class="subtitle">Knowledge Graph truy vết lừa đảo · Guardians × SafeTransfer</div>
+      </div>
+    </div>
+
+    <div class="search">
+      <svg viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 015.9 12.1l4.2 4.2-1.4 1.4-4.2-4.2A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
+      <input id="search" placeholder="Tìm STK che, SĐT, domain, tổ chức, nhóm…" autocomplete="off" />
+      <kbd>Ctrl K</kbd>
+      <div id="search-results" class="dropdown glass hidden"></div>
+    </div>
+
+    <div class="live-pill" id="live-pill"><span class="dot"></span><span id="live-label">LIVE</span> · <b id="epm">0</b>&nbsp;sự kiện/phút</div>
+
+    <div class="controls">
+      <div class="seg" id="seg-mode"><button data-v="2d" class="on">2D</button><button data-v="3d">3D</button></div>
+      <div class="seg" id="seg-color"><button data-v="type" class="on">Loại</button><button data-v="ring">Đường dây</button><button data-v="risk">Rủi ro</button></div>
+      <button class="btn ghost" id="btn-sim" title="Tạm dừng / chạy luồng sự kiện mô phỏng">⏸</button>
+      <button class="btn warn" id="btn-wave" title="Mô phỏng một đợt sóng lừa đảo">⚡ Đợt sóng</button>
+      <button class="btn ghost" id="btn-ring" title="Một đường dây mới xuất hiện">＋ Đường dây</button>
+      <button class="btn ghost" id="btn-arch" title="Kiến trúc">◈ Kiến trúc</button>
+    </div>
+  </header>
+
+  <aside class="left glass">
+    <section class="kpis" id="kpis"></section>
+    <section>
+      <h3><span class="h-ico wave">≋</span> Cảnh báo đợt sóng <span class="hint">burst detection</span></h3>
+      <div id="waves" class="waves"><div class="empty">Chưa phát hiện đợt sóng bất thường</div></div>
+    </section>
+    <section class="grow">
+      <h3><span class="h-ico">◎</span> Đường dây phát hiện <span class="hint">Louvain community</span></h3>
+      <div id="rings" class="rings"></div>
+    </section>
+  </aside>
+
+  <aside class="right glass hidden" id="inspector"></aside>
+
+  <div class="legend glass" id="legend"></div>
+  <div class="pathbar glass hidden" id="pathbar"><span class="spin"></span><span id="pathbar-text">Chọn node đích để truy vết đường đi…</span><button class="btn ghost sm" id="path-cancel">Huỷ</button></div>
+  <div class="focusbar glass hidden" id="focusbar"><span id="focus-text"></span><button class="btn ghost sm" id="focus-clear">Bỏ tập trung</button></div>
+
+  <footer class="bottom glass">
+    <div class="timebar">
+      <button class="btn ghost sm" id="btn-replay" title="Phát lại lịch sử: xem các đường dây hình thành">▶ Replay</button>
+      <span class="tlabel">TIME-TRAVEL</span>
+      <input type="range" id="time" min="0" max="1000" value="1000" />
+      <span class="tval" id="time-val">LIVE</span>
+      <button class="btn sm live-btn on" id="btn-live">● LIVE</button>
+    </div>
+    <div class="feed" id="feed"></div>
+  </footer>
+
+  <div class="toasts" id="toasts"></div>
+  <div class="tooltip glass hidden" id="tooltip"></div>
+
+  <div class="modal hidden" id="modal-dossier"><div class="modal-card glass" id="dossier"></div></div>
+  <div class="modal hidden" id="modal-arch"><div class="modal-card glass wide" id="arch"></div></div>
+
+  <script src="/vendor/force-graph.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
