@@ -11,7 +11,7 @@ import secrets
 import time
 from dataclasses import dataclass
 
-from fraudwave_atlas import keys, views
+from fraudwave_atlas import dna, keys, views
 from fraudwave_atlas.analytics import Engine
 from fraudwave_atlas.contracts import PLATFORM_HOSTS, AtlasEvent, Indicator, split_url
 from fraudwave_atlas.registry import Registry
@@ -55,6 +55,7 @@ class Parsed:
     claimed_org: str | None
     accounts: list[tuple[str, str, str]]  # (node id, bank, raw number): request memory only
     skipped: list[str]  # masked accounts that are outside the demo range
+    script_sig: str | None = None
 
 
 def parse(text: str, key: bytes, registry: Registry, demo_only: bool = True) -> Parsed:
@@ -110,7 +111,7 @@ def parse(text: str, key: bytes, registry: Registry, demo_only: bool = True) -> 
     claimed = next(
         (org for alias, org in registry.aliases.items() if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", low)), None
     )
-    return Parsed(list(found.values()), claimed, accounts, skipped)
+    return Parsed(list(found.values()), claimed, accounts, skipped, dna.signature(text, key))
 
 
 @dataclass
@@ -147,6 +148,7 @@ class Lab:
                 group="Case Lab",
                 tier=tier,
                 scam_type=scam_type,
+                script_sig=parsed.script_sig,
             )
         )
         engine = base.fork(sandbox)
@@ -176,11 +178,37 @@ def describe(base: Engine, case: Case) -> dict:
         )
     # the ring the message points into: links first (that is what scammers reuse)
     order = sorted(case.node_ids, key=lambda n: (not n.startswith(("domain:", "url:")), n))
-    ring_id = next((engine.analysis.ring_of[n] for n in order if n in engine.analysis.ring_of), None)
+    established = {r["id"] for r in engine.analysis.rings if r["size"] >= 5 or r["verified"]}
+    ring_id = next((engine.analysis.ring_of[n] for n in order if engine.analysis.ring_of.get(n) in established), None)
+    # nothing shared by infrastructure: does the wording match a known ring?
+    match = None
+    if ring_id is None:
+        hits = [engine.analysis.dna[n] for n in case.node_ids if n in engine.analysis.dna]
+        if hits:
+            match = dict(max(hits, key=lambda h: h["similarity"]))
+            ring_id = match["ring"]
+            node = match["script"]
+            # messages of that ring that used the script, not counting this one
+            match["messages"] = sum(
+                1
+                for e in store.events
+                if e.script_sig
+                and any(engine.analysis.ring_of.get(i.node_id) == ring_id for i in e.indicators)
+                and engine.store.g.has_edge(e.indicators[0].node_id, node)
+            )
+    elif ring_id is None:
+        ring_id = next((engine.analysis.ring_of[n] for n in order if n in engine.analysis.ring_of), None)
     ring = views.find_ring(engine, ring_id)
     members = views.ring_members(engine, ring_id) if ring else []
     wanted = {m["id"] for m in members} | set(case.node_ids)
+    if match:
+        wanted.add(match["script"])
+        wanted.update(
+            n for n in engine.store.g[match["script"]] if n in wanted or engine.analysis.ring_of.get(n) == ring_id
+        )
     for nid in list(wanted):
+        if engine.store.g.nodes[nid]["type"] == "script":
+            continue
         wanted.update(m for m in engine.store.g[nid] if engine.store.g.nodes[m]["type"] in ("org", "case"))
     sub = engine.store.g.subgraph(wanted)
     shadows = [
@@ -194,6 +222,7 @@ def describe(base: Engine, case: Case) -> dict:
         "claimed_org": case.claimed_org,
         "chips": chips,
         "ring": ring,
+        "dna": match,
         "nodes": [views.node_json(engine, n) for n in wanted],
         "links": [views.link_json(engine, u, v) for u, v in sub.edges],
         "shadows": shadows[:12],

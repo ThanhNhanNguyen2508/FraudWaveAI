@@ -11,10 +11,11 @@ import random
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from fraudwave_atlas import keys, registry
+from fraudwave_atlas import keys, registry, scripts
 from fraudwave_atlas.contracts import AtlasEvent, Indicator
 
 BANKS = list(keys.BANK_BINS)
+AMOUNT_BANDS = ["lt_1m", "1m_10m", "10m_50m", "gt_50m"]
 HISTORY_DAYS = 14
 
 
@@ -114,6 +115,13 @@ SAMPLES = [
         "Đồng bào vùng lũ cần giúp gấp! Xem tại cuutro-vunglu.demo và chuyển khoản ủng hộ TCB 9990007702002.",
     ),
     Sample(
+        "fresh",
+        "STK mới tinh, kịch bản quen",
+        "Không dùng chung gì với ai: chỉ kịch bản giống. Một mình nó chỉ tạo lead, chưa đổi verdict.",
+        "Em là nhân viên điện lực EVN. Quý khách được hoàn 2.150.000đ tiền điện tháng này, truy cập "
+        "evn-uudai-moi.demo rồi chuyển phí xác minh vào MB 9990007705005 giúp em, gấp trong hôm nay ạ.",
+    ),
+    Sample(
         "official",
         "Kẻ gian dán link và hotline chính chủ",
         "Kênh chính chủ được hiển thị là bị lợi dụng, không bao giờ truyền rủi ro.",
@@ -121,6 +129,7 @@ SAMPLES = [
         "Nợ cước xin chuyển gấp vào VCB 9990007703003.",
     ),
 ]
+FRESH = ("MB", "9990007705005", "evn-uudai-moi.demo")  # never seen infrastructure, familiar script
 _SHOWCASE = {  # sample id -> (ring code, bank, number): accounts seen with a ring, never reported
     "evn": ("EVN", "MB", "9990007701001"),
     "telegram": ("INVEST", "TPB", "9990007704004"),
@@ -266,6 +275,7 @@ class World:
         self._new_ring_idx = 0
         self.truth: dict[str, set[str]] = {}  # node id -> gangs that own it
         self.innocent: set[str] = set()  # bystanders that merely appeared next to a scam
+        self.rotations: list[tuple[str, str, str]] = []  # (account node, ring code, event id)
         for ring in self.rings:
             self._own(ring, *ring.pool())
 
@@ -293,7 +303,21 @@ class World:
             lure=ring.lure,
             tier=tier,
             reason_codes=["C1", "C7"] + (["C6"] if ring.never_asks_transfer else []),
+            script_sig=self._sig(ring),
         )
+
+    def _sig(self, ring: Ring) -> str | None:
+        return scripts.signature_for(ring.code.rstrip("0123456789"), self.key, self.rng)
+
+    def _script_rotation(self, ring: Ring, ts: datetime, inds: list[Indicator] | None = None) -> AtlasEvent:
+        """The case Scam DNA exists for: same script, but the account, link and phone are all new."""
+        if inds is None:
+            fresh_dom = self.f.domain(f"{ring.code.lower()}-moi-{self.rng.randint(100, 999)}.demo")
+            inds = [fresh_dom, self.f.account()]
+        self._own(ring, *inds)
+        ev = self._screening(ring, ts, inds, 1)
+        self.rotations.append((next(i.node_id for i in inds if i.type == "account"), ring.code, ev.event_id))
+        return ev
 
     # -- event generators ---------------------------------------------------------------------
     def official_events(self, ts: datetime) -> list[AtlasEvent]:
@@ -342,6 +366,7 @@ class World:
                 scam_type=ring.scam_type,
                 verdict=verdict,
                 reason_codes=reasons,
+                amount_band=rng.choice(AMOUNT_BANDS),
             )
         return self._event(
             ts,
@@ -435,6 +460,44 @@ class World:
             link = ring.links[0]
             events.append(self._screening(ring, at(days - 3, days - 2), [link, ring.accounts[0]], 2))
             events.append(self._screening(ring, at(days - 2, days - 1), [link, shadow], 1))
+
+        # Script rotation: everything new except the wording.
+        for ring in self.rings:
+            for _ in range(2):
+                events.append(self._script_rotation(ring, at(days * 0.6, days - 0.2)))
+        bank, number, domain = FRESH
+        fresh = [self.f.domain(domain), self.f.account(bank, number)]
+        evn = by["EVN"]
+        events.append(self._script_rotation(evn, now - timedelta(hours=2), fresh))
+        events.append(
+            self._event(
+                now - timedelta(hours=1),
+                "transfer_check",
+                "safetransfer",
+                [fresh[1]],
+                verdict="grey",
+                amount_band="10m_50m",
+                group=evn.groups[0],
+            )
+        )
+        # The organisation's own notice: remembered as official wording, never clustered.
+        official_dom = next(
+            (o.indicator for o in self.registry.entries.values() if o.org == evn.org and o.indicator.type == "domain"),
+            None,
+        )
+        if official_dom:
+            notice = scripts.fill(scripts.OFFICIAL_NOTICE, rng, official_dom.key)
+            events.append(
+                self._event(
+                    at(0, 1),
+                    "screening",
+                    "guardians",
+                    [official_dom],
+                    group=rng.choice(GROUPS),
+                    tier=0,
+                    script_sig=scripts.dna.signature(notice, self.key),
+                )
+            )
 
         # Innocent bystanders: someone quotes a scam link and writes their own account beside it.
         for ring in rng.sample([r for r in self.rings if r.links], 4):

@@ -171,6 +171,7 @@ class Atlas:
         msg = {
             "type": "update",
             "event": event_summary(ev),
+            "removed": sorted(delta.removed),
             "nodes": [views.node_json(self.engine, n) for n in delta.nodes],
             "links": [views.link_json(self.engine, u, v) for u, v in delta.links],
             "scores": self.scores(),
@@ -506,6 +507,7 @@ def create_app(
     async def analyze(msg: LabMessage) -> dict:
         parsed = lab.parse(msg.text, atlas.key, atlas.registry)
         if not parsed.indicators:
+            # nothing to link to, so nothing to fold in
             return {"case_id": None, "chips": [], "skipped": parsed.skipped, "engine": "regex"}
         tier, scam, reader = 1, None, "regex"
         if cfg.guardians.configured:

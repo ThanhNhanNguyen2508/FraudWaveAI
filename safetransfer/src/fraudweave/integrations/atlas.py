@@ -9,8 +9,10 @@ Off unless `FW_ATLAS_URL` is set. Two independent directions:
   daemon thread with a bounded queue: a slow or dead Atlas can never delay, fail or change a check.
 
 Sent: recipient_key, masked account, verdict, reason codes, registry org name, guild hash, keyed
-phone hash, link host. Never: raw account or phone number, message text, memo, QR payload, amount
-or any Discord ID. Checks marked with the sandbox header (Atlas Case Lab what-ifs) are not mirrored.
+phone hash, link host, amount band and, with `FW_ATLAS_SCRIPT_SIG=1`, a keyed MinHash of the
+message (not reversible to text). Never: raw account or phone number, message text, memo, QR
+payload, exact amount or any Discord ID. Checks marked with the sandbox header (Atlas Case Lab
+what-ifs) are not mirrored.
 """
 
 import hashlib
@@ -25,6 +27,7 @@ import uuid
 from typing import Any
 from urllib.parse import quote, urlencode, urlsplit
 
+from fraudweave.common import scam_dna
 from fraudweave.config import NetworkSettings
 
 log = logging.getLogger("fraudweave.atlas")
@@ -158,6 +161,7 @@ def transfer_event(body: Any, result: Any) -> dict[str, Any] | None:
         claimed_role=claim.claimed_role if claim else None,
         group=claim.guild_hash if claim else None,
         verdict=result.verdict,
+        amount_band=body.amount_band,
         reason_codes=codes,
         scam_type=summary.scam_types[0] if summary and summary.scam_types else None,
         is_synthetic=bool(result.demo_data_used or body.mode == "demo")
@@ -194,7 +198,7 @@ def evidence_event(body: Any, response: Any, hmac_key: bytes) -> dict[str, Any] 
 
 
 def screening_event(
-    body: Any, result: Any, hmac_key: bytes, *, demo: bool
+    body: Any, result: Any, hmac_key: bytes, *, demo: bool, script: bool = False
 ) -> dict[str, Any] | None:
     """Guardians `POST /v1/screen`; tier 0 is never mirrored."""
     if result.tier < 1:
@@ -220,6 +224,7 @@ def screening_event(
         tier=result.tier,
         reason_codes=[c.code for c in result.contradictions],
         scam_type=result.scam_type,
+        script_sig=scam_dna.signature(body.message.text, hmac_key) if script else None,
         is_synthetic=demo,
     )
 
@@ -238,7 +243,15 @@ def screened(
     network: NetworkSettings, body: Any, result: Any, hmac_key: bytes, headers: Any, *, demo: bool
 ) -> None:
     if network.url and SANDBOX_HEADER not in headers:
-        _mirror(network, screening_event, body, result, hmac_key, demo=demo)
+        _mirror(
+            network,
+            screening_event,
+            body,
+            result,
+            hmac_key,
+            demo=demo,
+            script=network.script_sig,
+        )
 
 
 def _mirror(network: NetworkSettings, build: Any, *args: Any, **kwargs: Any) -> None:

@@ -36,6 +36,7 @@ API_DOCS_ENV = "FW_API_DOCS"
 ATLAS_URL_ENV = "FW_ATLAS_URL"
 ATLAS_KEY_ENV = "FW_ATLAS_KEY"
 ATLAS_TIMEOUT_MS_ENV = "FW_ATLAS_TIMEOUT_MS"
+ATLAS_SCRIPT_SIG_ENV = "FW_ATLAS_SCRIPT_SIG"
 DEFAULT_ATLAS_TIMEOUT_MS = 800
 LOOKUP_PROVIDER_ENV = "FW_LOOKUP_PROVIDER"
 CASSO_APP_ID_ENV = "FW_CASSO_APP_ID"
@@ -347,6 +348,8 @@ class NetworkSettings:
     url: str = ""
     key: str = field(default="", repr=False)
     timeout_ms: int = DEFAULT_ATLAS_TIMEOUT_MS
+    # send a keyed script fingerprint (never text) with mirrored Guardians alerts
+    script_sig: bool = False
 
 
 def parse_network_settings(env: Mapping[str, str]) -> NetworkSettings:
@@ -359,6 +362,7 @@ def parse_network_settings(env: Mapping[str, str]) -> NetworkSettings:
             raise ConfigError(f"{ATLAS_URL_ENV} must be https, or http on localhost")
     return NetworkSettings(
         url=url,
+        script_sig=_lookup_switch(env, ATLAS_SCRIPT_SIG_ENV, "1", "0"),
         key=env.get(ATLAS_KEY_ENV, "").strip(),
         timeout_ms=_lookup_int(
             env, ATLAS_TIMEOUT_MS_ENV, DEFAULT_ATLAS_TIMEOUT_MS, minimum=50, maximum=5000

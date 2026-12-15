@@ -13,6 +13,8 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from fraudwave_atlas import dna
+
 IndicatorType = Literal["account", "phone", "domain", "url"]
 EventKind = Literal[
     "screening",  # Guardians /v1/screen: a message in a group was tiered 0-3
@@ -24,6 +26,7 @@ EventKind = Literal[
 ]
 EventSource = Literal["guardians", "safetransfer", "discord_mod", "authority", "registry"]
 Verdict = Literal["red", "amber", "grey", "green"]
+AmountBand = Literal["lt_1m", "1m_10m", "10m_50m", "gt_50m"]
 
 # A verdict that SafeTransfer reached because of this graph must never feed back into it.
 NETWORK_REASON = "network_association"
@@ -136,10 +139,20 @@ class AtlasEvent(BaseModel):
     lure: str | None = Field(default=None, max_length=120)
     tier: int | None = Field(default=None, ge=0, le=3)
     verdict: Verdict | None = None
+    amount_band: AmountBand | None = None  # the band only, never the amount
     reason_codes: list[str] = Field(default_factory=list, max_length=16)
     authority: str | None = Field(default=None, max_length=160)
     source_url: str | None = Field(default=None, max_length=500)
     is_synthetic: bool = True
+    # keyed MinHash of the message's script (see dna.py); never the text
+    script_sig: str | None = Field(default=None, max_length=344, repr=False)
+
+    @field_validator("script_sig")
+    @classmethod
+    def _signature(cls, v: str | None) -> str | None:
+        if v is not None:
+            dna.decode(v)
+        return v
 
     @field_validator("event_id")
     @classmethod

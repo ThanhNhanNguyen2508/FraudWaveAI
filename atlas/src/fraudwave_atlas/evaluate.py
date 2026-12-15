@@ -8,7 +8,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from statistics import mean, median
 
-from fraudwave_atlas import keys
+from fraudwave_atlas import dna_eval, keys
 from fraudwave_atlas.analytics import Engine, infra_subgraph
 from fraudwave_atlas.graph import INDICATOR_TYPES, GraphStore
 from fraudwave_atlas.world import World
@@ -67,6 +67,17 @@ def one_seed(seed: int) -> dict:
     early = [n for n in unconfirmed if past.pre_emptive(past.analysis, n)]
     rest = [n for n in unconfirmed if n not in set(early)]
 
+    # the old mule rule (spans two Louvain rings), kept visible next to the new one
+    infra = infra_subgraph(store)
+    old = {
+        n
+        for n in infra.nodes
+        if store.g.nodes[n]["type"] in INDICATOR_TYPES
+        and len({an.ring_of.get(m) for m in [n, *infra.neighbors(n)]} - {None}) >= 2
+    }
+    scripted = dna_eval.rotation_scores(world, events, store.scripts.tau)
+    bystanders = [n for n in leads if n in world.innocent]
+
     lead_times = [r["lead_hours"] for r in an.rings if r["lead_hours"] is not None]
     return {
         "ring_purity": _ratio(majority, labelled),
@@ -79,6 +90,9 @@ def one_seed(seed: int) -> dict:
         "holdout_confirmed": _ratio(sum(n in later for n in early), len(early)),
         "holdout_baseline": _ratio(sum(n in later for n in rest), len(rest)),
         "lead_hours": median(lead_times) if lead_times else None,
+        "mule_precision_old": _ratio(len(old & mules), len(old)),
+        "innocent_amber_share": _ratio(len(bystanders), len(leads)),
+        **{f"dna_{k}": v for k, v in scripted.items()},
     }
 
 
@@ -88,4 +102,14 @@ def evaluate(seeds: range = range(1, 6)) -> dict:
     for name in runs[0]:
         values = [r[name] for r in runs if r[name] is not None]
         out[name] = round(mean(values), 3) if values else None
-    return {"seeds": list(seeds), "holdout_days": HOLDOUT_DAYS, "synthetic": True, "metrics": out}
+    world = World(seeds[0], key=keys.DEMO_KEY)
+    events = world.history(now=NOW)
+    curve = [{"tau": t, **dna_eval.rotation_scores(world, events, t)} for t in dna_eval.TAUS]
+    return {
+        "seeds": list(seeds),
+        "holdout_days": HOLDOUT_DAYS,
+        "synthetic": True,
+        "metrics": out,
+        "dna_curve": curve,
+        "dna_real": dna_eval.real_messages(),
+    }

@@ -41,6 +41,7 @@ def node_json(engine: Engine, nid: str) -> dict:
         "abused": indicator and store.is_abused_official(nid),
         "synthetic": a["synthetic"],
         "degree": store.g.degree(nid),
+        "dna": an.dna.get(nid),
     }
 
 
@@ -84,6 +85,12 @@ def reasons(engine: Engine, nid: str) -> list[str]:
         why.append(f"Liên đới hạ tầng: cách nguồn bằng chứng {len(path) - 1} bước (×0.7/bước, trần 70%)")
     if engine.network_lead(nid) and not an.base.get(nid, 0) >= 1:
         why.append("Gần bằng chứng đã xác minh: SafeTransfer được phép nâng lên VÀNG (không bao giờ ĐỎ)")
+    if nid in an.dna:
+        hit = an.dna[nid]
+        why.append(
+            f"Khớp {round(hit['similarity'] * 100)}% kịch bản với đường dây {hit['ring']}: chỉ là manh mối, "
+            "vì kịch bản có thể bị sao chép (không đổi verdict)"
+        )
     if nid in an.bridges:
         why.append(f"Cầu nối: được dùng dưới nhiều danh nghĩa giả ({', '.join(sorted(a['claims']))})")
     return why

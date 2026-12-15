@@ -369,7 +369,7 @@ def test_case_lab_walkthrough_leaves_the_shared_graph_untouched():
     c = app_client()
     atlas = c.app.state.atlas
     before = (atlas.store.g.number_of_nodes(), atlas.store.g.number_of_edges(), len(atlas.store.events))
-    expect = {"evn": True, "telegram": True, "charity": False, "official": False}
+    expect = {"evn": True, "telegram": True, "charity": False, "official": False, "fresh": False}
     for s in c.get("/api/lab/samples").json():
         a = c.post("/api/lab/analyze", json={"text": s["text"]})
         case = a.json()["case_id"]

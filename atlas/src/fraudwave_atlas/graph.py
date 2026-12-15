@@ -16,10 +16,11 @@ from datetime import datetime
 import networkx as nx
 
 from fraudwave_atlas.contracts import NETWORK_REASON, AtlasEvent, Indicator
+from fraudwave_atlas.dna import ScriptIndex
 from fraudwave_atlas.registry import Registry
 
 INDICATOR_TYPES = ("account", "phone", "domain", "url")
-CONTEXT_TYPES = ("org", "group", "case")
+CONTEXT_TYPES = ("org", "group", "case", "script")
 # Signals FraudWave itself saw, as opposed to what an authority or the registry published.
 FW_KINDS = ("screening", "transfer_check", "user_report")
 
@@ -29,6 +30,7 @@ CLAIMS = "claims"  # indicator was used while claiming to be this org
 OFFICIAL = "official_account"  # registry: indicator IS this org's official channel
 SEEN_IN = "seen_in"  # indicator appeared in this group
 WARNED_BY = "warned_by"  # indicator listed in this authority case / notice
+USES_SCRIPT = "uses_script"  # indicator came in a message written from this template
 
 
 def ms(ts: datetime) -> int:
@@ -39,6 +41,7 @@ def ms(ts: datetime) -> int:
 class Delta:
     nodes: set[str] = field(default_factory=set)
     links: set[tuple[str, str]] = field(default_factory=set)
+    removed: set[str] = field(default_factory=set)  # nodes merged away (script clusters)
 
 
 def event_summary(ev: AtlasEvent) -> dict:
@@ -67,6 +70,7 @@ class GraphStore:
         self.g = nx.Graph()
         self.events: list[AtlasEvent] = []
         self.registry = registry or Registry()
+        self.scripts = ScriptIndex()
         self._seen_ids: set[str] = set()
 
     def has_event(self, event_id: str) -> bool:
@@ -76,6 +80,7 @@ class GraphStore:
         """An independent copy for what-if analysis: writing to it leaves this store untouched."""
         twin = GraphStore(self.registry)
         twin.events = list(self.events)
+        twin.scripts = self.scripts.copy()
         twin._seen_ids = set(self._seen_ids)
         twin.g = self.g.copy()
         for _, a in twin.g.nodes(data=True):
@@ -83,6 +88,7 @@ class GraphStore:
                 a[name] = Counter(a[name])
             for name in ("authorities", "source_urls", "groups"):
                 a[name] = set(a[name])
+            a["sigs"] = deque(a["sigs"], maxlen=8)
             a["timeline"] = deque(a["timeline"], maxlen=30)
         return twin
 
@@ -152,6 +158,8 @@ class GraphStore:
             self._touch(gid, "group", ev.group, t, delta, synthetic=ev.is_synthetic)
             for u in ind_ids:
                 self._link(u, gid, SEEN_IN, t, delta)
+        if ev.script_sig:
+            self._script(ev, ind_ids, t, delta)
         if ev.kind == "public_warning":
             cid = f"case:{ev.source_url}"
             self._touch(cid, "case", ev.authority or "Cơ quan chức năng", t, delta, synthetic=ev.is_synthetic)
@@ -159,6 +167,38 @@ class GraphStore:
             for u in ind_ids:
                 self._link(u, cid, WARNED_BY, t, delta)
         return delta
+
+    def _script(self, ev: AtlasEvent, ind_ids: list[str], t: int, delta: Delta) -> None:
+        """Link the message's indicators to its script cluster.
+
+        A notice sent by the organisation itself is remembered as official text and never
+        clustered: scammers copy such notices word for word, which would otherwise tie their
+        accounts to whoever else quoted the real thing.
+        """
+        official = all(nid in self.registry or self.g.nodes[nid]["official_of"] for nid in ind_ids)
+        if official:
+            self.scripts.official.add(ev.script_sig)
+            return
+        if self.scripts.is_official_text(ev.script_sig):
+            return
+        cluster, absorbed = self.scripts.add(ev.script_sig)
+        node = f"script:{cluster}"
+        self._touch(node, "script", f"Kịch bản {cluster}", t, delta, synthetic=ev.is_synthetic)
+        for old in (f"script:{c}" for c in absorbed):
+            if old in self.g:
+                for other in list(self.g[old]):
+                    self._link(other, node, USES_SCRIPT, self.g.edges[old, other]["first_seen"], delta)
+                self.g.remove_node(old)
+                delta.removed.add(old)
+                delta.nodes.discard(old)
+                delta.links = {(u, v) for u, v in delta.links if old not in (u, v)}
+        for nid in ind_ids:
+            a = self.g.nodes[nid]
+            if a["official_of"]:
+                continue
+            if ev.script_sig not in a["sigs"]:
+                a["sigs"].append(ev.script_sig)
+            self._link(nid, node, USES_SCRIPT, t, delta)
 
     def _indicator(self, ind: Indicator, ev: AtlasEvent, t: int, delta: Delta) -> str:
         nid = ind.node_id
@@ -194,6 +234,7 @@ class GraphStore:
                 authorities=set(),
                 source_urls=set(),
                 groups=set(),
+                sigs=deque(maxlen=8),
                 timeline=deque(maxlen=30),
             )
         a = self.g.nodes[nid]

@@ -12,6 +12,7 @@
     org: { c: "#a78bfa", vi: "Tổ chức bị giả danh", r: 9 },
     group: { c: "#34d399", vi: "Nhóm cộng đồng", r: 6.5 },
     case: { c: "#e2e8f0", vi: "Chuyên án / cảnh báo", r: 7.5 },
+    script: { c: "#d8b4fe", vi: "Kịch bản (Scam DNA)", r: 5 },
   };
   const REL = {
     co_occurs: { c: "148,163,184", a: 0.28, vi: "cùng xuất hiện" },
@@ -19,6 +20,7 @@
     official_account: { c: "34,197,94", a: 0.6, vi: "TK chính thức" },
     seen_in: { c: "52,211,153", a: 0.07, vi: "xuất hiện tại" },
     warned_by: { c: "226,232,240", a: 0.45, vi: "bị cảnh báo bởi" },
+    uses_script: { c: "245,158,11", a: 0.5, vi: "cùng kịch bản" },
   };
   const TIER = {
     critical: { c: "#ef4444", vi: "NGHIÊM TRỌNG" },
@@ -72,7 +74,7 @@
     nodes: new Map(), links: new Map(), rings: [], stats: {}, waves: [], events: [],
     mode: "2d", colorBy: "type", selected: null, hover: null, focusRing: null,
     hl: new Set(), hlLinks: new Set(), pathMode: false, pathNodes: new Set(), pathLinks: new Set(),
-    timeCursor: null, minTs: Date.now(), live: true, showGroups: false, focus: null, extra: { nodes: [], links: [] }, frozen: null, sim: { running: true, speed: 1 },
+    timeCursor: null, minTs: Date.now(), live: true, showGroups: false, showScripts: false, focus: null, extra: { nodes: [], links: [] }, frozen: null, sim: { running: true, speed: 1 },
     evTimes: [], seenWaves: new Set(), graph: null, detail: null, showHulls: true, fitted: false,
   };
 
@@ -80,7 +82,7 @@
   function visibleData() {
     const t = S.timeCursor;
     // group membership edges swamp the picture, so groups stay hidden until asked for
-    const nodes = [...S.nodes.values(), ...S.extra.nodes].filter((n) => (t == null || n.first_seen <= t) && (S.showGroups || n.type !== "group"));
+    const nodes = [...S.nodes.values(), ...S.extra.nodes].filter((n) => (t == null || n.first_seen <= t) && (S.showGroups || n.type !== "group") && (S.showScripts || S.focus || n.type !== "script"));
     const ids = new Set(nodes.map((n) => n.id));
     const links = [...S.links.values(), ...S.extra.links].filter((l) => (t == null || l.first_seen <= t) && ids.has(sid(l.source)) && ids.has(sid(l.target)));
     return { nodes, links };
@@ -108,6 +110,9 @@
       ctx.closePath();
     } else if (type === "case") {
       ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath();
+    } else if (type === "script") {
+      for (let i = 0; i < 8; i++) { const a = (Math.PI / 4) * i, q = i % 2 ? r * 0.55 : r * 1.25; ctx[i ? "lineTo" : "moveTo"](x + q * Math.cos(a), y + q * Math.sin(a)); }
+      ctx.closePath();
     } else if (type === "group") {
       const s = r * 0.85; ctx.roundRect ? ctx.roundRect(x - s, y - s, 2 * s, 2 * s, s * 0.35) : ctx.rect(x - s, y - s, 2 * s, 2 * s);
     } else if (type === "domain") {
@@ -255,6 +260,7 @@
       .nodeCanvasObject(drawNode)
       .nodePointerAreaPaint((n, color, ctx) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(n.x, n.y, nodeRadius(n) + 3, 0, 2 * Math.PI); ctx.fill(); })
       .linkColor(linkColor)
+      .linkLineDash((l) => (l.rel === "uses_script" ? [4, 3] : null))
       .linkWidth(linkWidth)
       .linkDirectionalParticleWidth((l) => (S.pathLinks.has(linkKey(sid(l.source), sid(l.target))) ? 4 : 2.6))
       .linkDirectionalParticleColor((l) => (S.pathLinks.has(linkKey(sid(l.source), sid(l.target))) ? "#67e8f9" : "#a5f3fc"))
@@ -360,6 +366,10 @@
   function applyUpdate(m) {
     let added = false;
     const fresh = [];
+    for (const id of m.removed || []) { // script clusters that merged into one
+      added = S.nodes.delete(id) || added;
+      for (const [key, l] of S.links) if (sid(l.source) === id || sid(l.target) === id) S.links.delete(key);
+    }
     for (const n of m.nodes) if (upsertNode(n, true)) { added = true; fresh.push(n); }
     const touched = [];
     for (const l of m.links) { const [a, obj] = upsertLink(l); added = added || a; touched.push(obj); }
@@ -837,6 +847,7 @@
   });
   document.querySelectorAll(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.classList.add("hidden"); }));
 
+  $("#btn-scripts").onclick = () => { S.showScripts = !S.showScripts; $("#btn-scripts").classList.toggle("primary", S.showScripts); refreshGraph(); };
   $("#btn-groups").onclick = () => { S.showGroups = !S.showGroups; $("#btn-groups").classList.toggle("primary", S.showGroups); refreshGraph(); };
 
   // While a viewer works through Case Lab or the public page, their picture stands still.

@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 
+from fraudweave.common import scam_dna
 from fraudweave.common.contracts import (
     ClaimContext,
     EvidenceCreateRequest,
@@ -131,7 +132,8 @@ def test_a_mirrored_check_carries_no_raw_number_memo_or_amount() -> None:
     )
     event = atlas.transfer_event(body, _response())
     sent = json.dumps(event)
-    assert "9990007701001" not in sent and "secret memo" not in sent and "1m_10m" not in sent
+    assert "9990007701001" not in sent and "secret memo" not in sent
+    assert event["amount_band"] == "1m_10m"  # the band is what SafeTransfer itself may store
     assert event["indicators"][0] == {
         "type": "account",
         "key": RK,
@@ -190,14 +192,37 @@ def test_screening_mirrors_guardian_indicators_without_raw_values() -> None:
             Indicator(type="domain", key="evil.demo", display="evil[.]demo"),
         ]
 
+    class Message:
+        text = "Công an yêu cầu chuyển tiền vào tài khoản tạm giữ để xác minh ngay trong hôm nay"
+
     class Body:
         guild_hash = "g_demo"
+        message = Message()
 
     event = atlas.screening_event(Body(), Result(), KEY, demo=False)
     assert "84912345678" not in json.dumps(event)
     assert [i["type"] for i in event["indicators"]] == ["account", "phone", "domain"]
+    assert "script_sig" not in event
+    signed = atlas.screening_event(Body(), Result(), KEY, demo=False, script=True)
+    assert len(signed["script_sig"]) == 344 and "tạm giữ" not in json.dumps(signed)
     Result.tier = 0
     assert atlas.screening_event(Body(), Result(), KEY, demo=False) is None
+
+
+def test_script_fingerprint_is_keyed_stable_and_off_by_default() -> None:
+    text = (
+        "EVN hoàn tiền điện 1.200.000đ, truy cập abc.demo "
+        "rồi chuyển vào MB 9990007701001 ngay hôm nay"
+    )
+    same = (
+        "EVN hoan tien dien 5.000.000đ, truy cap xyz.demo "
+        "roi chuyen vao VCB 9990000000123 ngay hom nay"
+    )
+    sig = scam_dna.signature(text, KEY)
+    assert sig == scam_dna.signature(same, KEY) != scam_dna.signature(text, b"another-key" * 4)
+    assert "9990007701001" not in scam_dna.normalize(text)[0]
+    assert scam_dna.signature("chào bạn", KEY) is None
+    assert parse_network_settings({}).script_sig is False
 
 
 def test_nothing_is_queued_when_atlas_is_off() -> None:

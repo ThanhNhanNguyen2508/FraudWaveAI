@@ -89,6 +89,7 @@
       return `<p class="lead">Phần còn lại của đồ thị mờ đi. Đây là những gì tin nhắn này chạm vào.</p>
         ${a.chips.map((c) => `${chipLine(c)}<div class="caption">${c.node.status === "official" ? `Kênh chính thức của <b>${esc(c.node.official_of)}</b>${c.node.abused ? ", đang bị kẻ gian chèn vào tin" : ""}`
           : c.known ? `Đã xuất hiện <b>${c.events}</b> lần ở <b>${c.groups}</b> nhóm${c.ring ? `, thuộc đường dây <b>${esc(c.ring)}</b>` : ""}` : "Chưa từng thấy trước tin nhắn này"}</div>`).join("")}
+        ${a.dna ? `<div class="note warn"><b>Không chung hạ tầng với ai, nhưng khớp ${Math.round(a.dna.similarity * 100)}% kịch bản với ${a.dna.messages} tin của ${esc(a.dna.ring)}.</b><br>Đây là manh mối (cạnh đứt), chưa phải bằng chứng: kịch bản có thể bị sao chép.</div>` : ""}
         <button class="btn primary next" data-go="3">${a.ring ? "Mở rộng đường dây →" : "Tiếp →"}</button>`;
     }
     if (L.step === 3) {
@@ -219,15 +220,24 @@
     ["holdout_confirmed", "Holdout thời gian: được xác nhận sau đó", "Giấu mọi thứ sau mốc t; tỷ lệ STK bị gắn cờ tại t về sau bị báo cáo / ĐỎ."],
     ["holdout_baseline", "Holdout: nhóm không bị gắn cờ", "Cùng phép đo trên các STK không bị gắn cờ (mức nền)."],
     ["lead_hours", "Lead time trung vị (ngày)", "Từ tín hiệu đầu tiên tới cảnh báo / xác nhận đầu tiên."],
+    ["mule_precision_old", "Cầu nối theo cách cũ: precision", "Đếm theo cộng đồng Louvain. Giữ lại để thấy vì sao đã bỏ; 100% ở trên mang tính vòng tròn."],
+    ["innocent_amber_share", "VÀNG sai trên người vô tội", "Tỷ lệ STK được nâng VÀNG mà thật ra là người đứng cạnh link."],
+    ["dna_recall_without_dna", "Xoay vòng: nối đúng khi KHÔNG có Scam DNA", "STK, link, SĐT đều mới; chỉ có hạ tầng."],
+    ["dna_recall_with_dna", "Xoay vòng: nối đúng khi CÓ Scam DNA", "Thêm dấu vân tay kịch bản."],
+    ["dna_false_link_rate", "Scam DNA: tỷ lệ nối nhầm", "Ứng viên bị gán sai đường dây."],
+    ["dna_shared_kit_false_rate", "Scam DNA: nối nhầm khi hai băng mua chung kịch bản", "Lý do kịch bản một mình không được đổi verdict."],
   ];
   async function renderMetrics(el) {
     el.innerHTML = '<div class="note"><span class="spin"></span> Đang đo trên ground truth của bộ sinh dữ liệu…</div>';
     let m;
     try { m = await API.call("api/metrics"); } catch (e) { el.innerHTML = `<div class="note warn">${esc(e.message)}</div>`; return; }
     const fmt = (k, v) => (v == null ? "—" : k === "lead_hours" ? (v / 24).toFixed(1) : `${Math.round(v * 100)}%`);
-    el.innerHTML = `<div class="note warn"><b>Số đo trên dữ liệu mô phỏng</b> mà chính nhóm viết luật sinh ra. Chúng cho thấy thuật toán làm đúng điều nó nói trên thế giới đó, không phải hiệu năng trên dữ liệu thật.</div>
+    const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
+    const real = m.dna_real ? `<b>[dữ liệu thật, n=${m.dna_real.n}]</b> purity ${pct(m.dna_real.purity)} · ARI ${m.dna_real.ari}` : "Scam DNA trên tin thật: <b>chưa có dữ liệu thật</b> (chờ team nạp scam_messages_real.jsonl).";
+    const curve = `<h4>Scam DNA theo ngưỡng τ <span class="hint">[mô phỏng]</span></h4><table class="t metrics"><tr><th>τ</th><th>Nối đúng</th><th>Nối nhầm</th></tr>${(m.dna_curve || []).map((c) => `<tr><td>${c.tau}</td><td class="num">${pct(c.recall_with_dna)}</td><td class="num">${pct(c.false_link_rate)}</td></tr>`).join("")}</table><div class="note">${real}</div>`;
+    el.innerHTML = `<div class="note warn"><b>[mô phỏng] Số đo trên dữ liệu mô phỏng</b> mà chính nhóm viết luật sinh ra. Chúng cho thấy thuật toán làm đúng điều nó nói trên thế giới đó, không phải hiệu năng trên dữ liệu thật.</div>
       <table class="t metrics"><tr><th>Chỉ số</th><th>Giá trị</th><th>Ý nghĩa</th></tr>${METRICS.map(([k, n, d]) => `<tr><td>${n}</td><td class="num">${fmt(k, m.metrics[k])}</td><td>${d}</td></tr>`).join("")}</table>
-      <div class="small">Trung bình ${m.seeds.length} seed · holdout ${m.holdout_days} ngày cuối. Cầu nối được định nghĩa theo "≥2 tổ chức bị giả danh", mà bộ sinh cũng gán theo băng, nên precision cầu nối mang tính vòng.</div>`;
+      <div class="small">Trung bình ${m.seeds.length} seed · holdout ${m.holdout_days} ngày cuối. Cầu nối được định nghĩa theo "≥2 tổ chức bị giả danh", mà bộ sinh cũng gán theo băng, nên precision cầu nối mang tính vòng.</div>${curve}`;
   }
 
   // ---------------------------------------------------------------- wiring

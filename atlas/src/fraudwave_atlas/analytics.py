@@ -24,6 +24,7 @@ from statistics import median
 
 import networkx as nx
 
+from fraudwave_atlas.dna import decode, similarity
 from fraudwave_atlas.graph import INDICATOR_TYPES, GraphStore
 
 HOP_DECAY = 0.7
@@ -31,6 +32,8 @@ ASSOCIATION_CAP = 0.7
 REPORT_CAP = 0.3  # anti-poisoning: unverified reports alone stay LOW/MEDIUM
 LEAD_THRESHOLD = 0.45  # verified evidence at most two hops away (0.7, 0.49; three hops is 0.34)
 SHOWN_THRESHOLD = 0.3
+DNA_DOMINANCE = 0.6  # share of a script cluster's ring members that must be in one ring
+ESTABLISHED_RING = 5  # a ring this large (or with verified evidence) is not a "new, isolated" group
 RING_MIN_SIZE = 3
 ACTIVE_WINDOW_MS = 10 * 60 * 1000
 
@@ -124,6 +127,7 @@ class Analysis:
     rings: list[dict] = field(default_factory=list)
     bridges: dict[str, float] = field(default_factory=dict)
     centrality: dict[str, float] = field(default_factory=dict)
+    dna: dict[str, dict] = field(default_factory=dict)  # node -> {"ring", "similarity", "script"}
     stats: dict = field(default_factory=dict)
 
 
@@ -169,6 +173,7 @@ class Engine:
             an.bridges = {n: round(btw.get(n, 0.0), 4) for n in mules}
 
         an.rings = self._ring_summaries(an)
+        an.dna = self._dna_candidates(an)
         an.stats = self._stats(an)
         self.analysis = an
         return an
@@ -253,6 +258,33 @@ class Engine:
         rings.sort(key=lambda r: (r["active"], r["risk_max"], r["size"], r["id"]), reverse=True)
         return rings
 
+    def _dna_candidates(self, an: Analysis) -> dict[str, dict]:
+        """Indicators outside any established ring whose message follows that ring's script.
+
+        This is a lead for a person, nothing else: it adds no risk and never reaches /watch.
+        """
+        store, g = self.store, self.store.g
+        established = {r["id"] for r in an.rings if r["size"] >= ESTABLISHED_RING or r["verified"]}
+        out: dict[str, dict] = {}
+        for node, a in g.nodes(data=True):
+            if a["type"] != "script":
+                continue
+            users = [n for n in g[node] if g.nodes[n]["type"] in INDICATOR_TYPES and store.status(n) != "official"]
+            placed = Counter(an.ring_of[n] for n in users if an.ring_of.get(n) in established)
+            if not placed:
+                continue
+            ring, count = placed.most_common(1)[0]
+            if count < 2 or count / sum(placed.values()) < DNA_DOMINANCE:
+                continue
+            known = [decode(s) for n in users if an.ring_of.get(n) == ring for s in g.nodes[n]["sigs"]]
+            for n in users:
+                if an.ring_of.get(n) in established or an.base.get(n, 0) >= 1:
+                    continue
+                score = max((similarity(decode(s), k) for s in g.nodes[n]["sigs"] for k in known), default=0.0)
+                if score >= store.scripts.tau and score > out.get(n, {}).get("similarity", 0):
+                    out[n] = {"ring": ring, "similarity": round(score, 2), "script": node}
+        return out
+
     def _stats(self, an: Analysis) -> dict:
         g = self.store.g
         types = Counter(a["type"] for _, a in g.nodes(data=True))
@@ -275,6 +307,8 @@ class Engine:
             "median_lead_hours": round(median(leads), 1) if leads else None,
             "real_entities": sum(not g.nodes[n]["synthetic"] for n in ind),
             "cases": types.get("case", 0),
+            "scripts": types.get("script", 0),
+            "dna_candidates": len(an.dna),
         }
 
     def pre_emptive(self, an: Analysis, nid: str) -> bool:
