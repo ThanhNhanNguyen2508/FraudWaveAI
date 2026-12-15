@@ -18,7 +18,8 @@ verdict. First match wins:
     3b  historical verified evidence (expired less than 730 days ago)
                                                        -> amber  historical_fraud_report
     4   claim confirmed by its own account             -> green
-    5   unverified evidence or claimed org not in registry -> amber
+    5   unverified evidence, claimed org not in registry, or a graph lead on an account that is
+        not any org's official account                  -> amber
     4b  no claim at all and the account is an official account of exactly one registry org
                                                        -> green  registry_official_account
     5b  no claim at all and the account lookup succeeded  -> green  no_known_risk
@@ -27,6 +28,9 @@ verdict. First match wins:
 `screening_expired` is appended to every verdict whose `screening_state` is invalid (P1: a red
 verdict has no other reason codes). The lookup result is never an input of rules 1-5.
 (Rule 0, a recipient that cannot be normalised, is an HTTP 422 raised before the policy runs.)
+The graph lead (`network_lead`, FraudWave Atlas) is association, not evidence: it can turn grey
+or `no_known_risk` into amber and nothing else. It never fires a contradiction or red, and never
+touches a confirmed claim or a registry official account.
 Soft signals C7-C9, memo pressure words and amount_band are deliberately not inputs
 (D-039, SPEC s4).
 """
@@ -40,6 +44,7 @@ from fraudweave.safetransfer.account_lookup import LookupStatus
 
 POLICY_VERSION = "st-policy-0.4"  # D-118 (0.3: D-110, D-111; 0.2: D-041, D-048)
 SCREENING_EXPIRED = "screening_expired"  # reason code for a screening_id that is not usable
+NETWORK_ASSOCIATION = "network_association"  # reason code for a graph lead
 NEVER_ASKS_TRANSFER = "transfer"  # D-038: the only never_asks token the MVP supports
 
 C3_ROLES: frozenset[str] = frozenset({"org_staff", "bank_staff", "police"})  # D-036
@@ -83,6 +88,7 @@ class PolicyInput:
     screening_state: ScreeningState = "absent"
     registry_match: RegistryMatch = "none"  # independent of the claim (SPEC s4d.1)
     lookup_status: PolicyLookupStatus = "not_attempted"  # only rules 5b and 6 read it
+    network_lead: bool = False  # graph association with verified evidence; rule 5 only
 
     @property
     def claim_absent(self) -> bool:
@@ -104,7 +110,7 @@ class PolicyInput:
         _check_choice("screening_state", self.screening_state, get_args(ScreeningState))
         _check_choice("registry_match", self.registry_match, get_args(RegistryMatch))
         _check_choice("lookup_status", self.lookup_status, get_args(PolicyLookupStatus))
-        for name in ("org_never_asks_transfer", "match_official", "match_declared"):
+        for name in ("org_never_asks_transfer", "match_official", "match_declared", "network_lead"):
             if type(getattr(self, name)) is not bool:
                 raise ValueError(f"{name} must be a bool")
         for name in ("verified_evidence", "unverified_evidence", "historical_verified"):
@@ -246,6 +252,8 @@ def decide(p: PolicyInput) -> PolicyDecision:
         amber_reasons.append("unverified_reports")
     if p.org_claim == "unresolved":
         amber_reasons.append("org_not_in_registry")
+    if p.network_lead and p.registry_match == "none":
+        amber_reasons.append(NETWORK_ASSOCIATION)
     if amber_reasons:
         return _decision(p, "amber", reasons=tuple(amber_reasons))
     if p.claim_absent and p.registry_match == "unique":  # rule 4b (D-118, SPEC s4d)

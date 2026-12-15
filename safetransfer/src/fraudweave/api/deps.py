@@ -17,6 +17,7 @@ from fraudweave.api.qr_decoder import QrDecoder
 from fraudweave.api.rate_limit import ConcurrencyGate, RateLimiter
 from fraudweave.config import Settings, client_for_key
 from fraudweave.evidence.ingestion import EvidenceIngestionService
+from fraudweave.integrations.atlas import AtlasNetwork
 from fraudweave.registry.service import GroupTrustService, OrgRegistryService
 from fraudweave.safetransfer.account_lookup import (
     AccountLookup,
@@ -139,6 +140,7 @@ def get_service(request: Request) -> TransferRiskService:
                 settings.hmac_key,
                 name_inquiry,
                 state.screening_cache,  # read now: an install that replaced it earlier wins
+                network=AtlasNetwork(settings.network) if settings.network.url else None,
             )
         return state.service
 

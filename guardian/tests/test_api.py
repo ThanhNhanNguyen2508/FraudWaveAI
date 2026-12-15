@@ -1,12 +1,15 @@
 """`/v1/screen` mounted inside TV3's real app shell (auth, error envelope, rate limit, cache)."""
 
+import json
 import logging
+from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
 from fraudweave.api.main import create_app
 from fraudweave.api.rate_limit import RateLimiter
-from fraudweave.config import Settings
+from fraudweave.config import NetworkSettings, Settings
+from fraudweave.integrations import atlas
 from fraudweave.safetransfer.claim_providers import InMemoryScreeningCache
 
 from fraudweave_guardian.api import _ModeBoundScreeningWriter, install_guardian
@@ -116,6 +119,26 @@ def test_screens_and_writes_the_shared_cache(make_client):
     # SafeTransfer reads the same object with the same API (ScreeningLookup.get)
     cached = cache.get(data["screening_id"], NOW, mode="live")
     assert cached is not None and cached.claimed_org_id == "gd_cong_an"
+
+
+def test_alerts_are_mirrored_to_atlas_without_raw_values(make_client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(atlas, "send", lambda network, event: sent.append(event))
+    client, _ = make_client()
+    headers = {"X-API-Key": BOT_KEY}
+    assert client.post("/v1/screen", json=body(), headers=headers).status_code == 200
+    assert sent == []  # Atlas is off unless FW_ATLAS_URL is set
+
+    state = client.app.state
+    state.settings = replace(state.settings, network=NetworkSettings(url="http://127.0.0.1:9"))
+    sandbox = {**headers, "X-FraudWave-Sandbox": "case-1"}
+    assert client.post("/v1/screen", json=body(), headers=sandbox).status_code == 200
+    assert sent == []  # a Case Lab what-if never reaches the shared graph
+
+    assert client.post("/v1/screen", json=body(), headers=headers).status_code == 200
+    (event,) = sent
+    assert event["kind"] == "screening" and event["group"] == "g_demo_lop5a"
+    assert "0912345678" not in json.dumps(event) and "tạm giữ" not in json.dumps(event)
 
 
 def test_matches_the_request_tv2_already_sends(make_client):

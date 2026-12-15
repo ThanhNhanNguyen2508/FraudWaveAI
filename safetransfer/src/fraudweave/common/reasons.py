@@ -52,6 +52,12 @@ MESSAGES_VI = MappingProxyType(
             "Tổ chức được nhắc tới chưa có trong danh sách của chúng tôi. "
             "Hãy gọi kiểm tra qua kênh chính thức trước khi chuyển."
         ),
+        # rule 5: a graph lead (FraudWave Atlas); association, so it must not read as a finding
+        "network_association": (
+            "Tài khoản này liên quan (qua đường link hoặc số điện thoại dùng chung) tới cảnh báo "
+            "đã được xác minh. Đây là manh mối, chưa phải kết luận. "
+            "Hãy gọi kiểm tra qua kênh chính thức trước khi chuyển."
+        ),
         # rule 3b (SPEC s4b.4): does not claim the account is scamming now
         "historical_fraud_report": (
             "Tài khoản này từng xuất hiện trong cảnh báo đã được xác minh của cơ quan chức năng "

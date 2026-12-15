@@ -30,6 +30,8 @@ POLICY_REASON_CODES = {
     "account_lookup_failed",
     # st-policy-0.4 (SPEC s4d.2)
     "registry_official_account",
+    # rule 5 with a graph lead (FraudWave Atlas)
+    "network_association",
 }
 
 

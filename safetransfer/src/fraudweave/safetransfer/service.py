@@ -9,8 +9,9 @@ Request bodies (account number, QR payload, memo) are never logged; only excepti
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
+from typing import Protocol
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
@@ -59,6 +60,12 @@ from fraudweave.storage.models import AuditLog
 logger = logging.getLogger(__name__)
 
 Clock = Callable[[], datetime]
+
+
+class NetworkLookup(Protocol):
+    """The knowledge graph's lead for one payee. It must not raise: no answer means no lead."""
+
+    def lead(self, recipient_key: str, *, mode: str, case: str | None = None) -> bool: ...
 
 
 def require_one_recipient_form(recipient: RecipientInput) -> None:
@@ -242,6 +249,7 @@ class TransferRiskService:
         *,
         clock: Clock = lambda: datetime.now(UTC),
         timer: Callable[[], float] = time.perf_counter,
+        network: NetworkLookup | None = None,
     ) -> None:
         self._sessions = session_factory
         self._hmac_key = hmac_key
@@ -249,6 +257,7 @@ class TransferRiskService:
         self._screening = screening
         self._clock = clock
         self._timer = timer
+        self._network = network
 
     def _lookup_account(
         self,
@@ -301,6 +310,28 @@ class TransferRiskService:
             raise self._storage_unavailable(exc, request_id) from exc
         return lookup_may_change(_policy_input(facts, recipient.recipient_key, "not_attempted"))
 
+    def _network_lead(
+        self,
+        request: TransferRiskRequest,
+        recipient: NormalizedRecipient,
+        lookup_status: PolicyLookupStatus,
+        now: datetime,
+        request_id: str,
+        case: str | None,
+    ) -> bool:
+        """Ask the graph only when a lead could change the answer, with no DB session open."""
+        if self._network is None:
+            return False
+        try:
+            with self._sessions() as session:
+                facts = self._gather(session, request, recipient, now)
+        except SQLAlchemyError as exc:
+            raise self._storage_unavailable(exc, request_id) from exc
+        policy_input = _policy_input(facts, recipient.recipient_key, lookup_status)
+        if decide(replace(policy_input, network_lead=True)) == decide(policy_input):
+            return False
+        return self._network.lead(recipient.recipient_key, mode=request.mode, case=case)
+
     def assess(
         self,
         request: TransferRiskRequest,
@@ -308,13 +339,20 @@ class TransferRiskService:
         *,
         account_lookup: AccountLookup | None = None,
         lookup_client: str | None = None,
+        use_network: bool = True,
+        network_case: str | None = None,
     ) -> TransferRiskResponse:
         """Return the verdict for one payee; raises ApiError for bad input or a failed lookup.
 
         The `/v1` router passes no provider, so it never reaches rule 5b.
         """
         return self.assess_with_lookup(
-            request, request_id, account_lookup=account_lookup, lookup_client=lookup_client
+            request,
+            request_id,
+            account_lookup=account_lookup,
+            lookup_client=lookup_client,
+            use_network=use_network,
+            network_case=network_case,
         ).response
 
     def assess_with_lookup(
@@ -324,6 +362,8 @@ class TransferRiskService:
         *,
         account_lookup: AccountLookup | None = None,
         lookup_client: str | None = None,
+        use_network: bool = True,
+        network_case: str | None = None,
     ) -> AssessOutcome:
         """Like `assess`, but also returns the lookup status and holder name (the web page, T-42).
 
@@ -349,10 +389,13 @@ class TransferRiskService:
             lookup_status, holder_name = self._lookup_account(
                 request, recipient, account_lookup, lookup_client
             )
+        lead = use_network and self._network_lead(
+            request, recipient, lookup_status, now, request_id, network_case
+        )
         try:
             with self._sessions() as session:
                 response = self._assess_in_session(
-                    session, request, recipient, request_id, now, started, lookup_status
+                    session, request, recipient, request_id, now, started, lookup_status, lead
                 )
                 session.commit()
         except SQLAlchemyError as exc:
@@ -399,10 +442,13 @@ class TransferRiskService:
         now: datetime,
         started: float,
         lookup_status: PolicyLookupStatus,
+        network_lead: bool = False,
     ) -> TransferRiskResponse:
         facts = self._gather(session, request, recipient, now)
         claim, lookup, holder = facts.claim, facts.evidence, facts.holder
         policy_input = _policy_input(facts, recipient.recipient_key, lookup_status)
+        if network_lead:
+            policy_input = replace(policy_input, network_lead=True)
         decision = decide(policy_input)
 
         contradictions = _contradictions(decision, policy_input, claim, lookup)

@@ -180,9 +180,21 @@ def post_screen(
         ",".join(c.code for c in result.contradictions),
         result.latency_ms,
     )
+    _mirror_to_atlas(body, request, result)
     response.headers[REQUEST_ID_HEADER] = request_id
     response.headers["Cache-Control"] = "no-store"
     return result
+
+
+def _mirror_to_atlas(body: ScreenRequest, request: Request, result: ScreenResponse) -> None:
+    """Mirror tier >= 1 alerts to the FraudWave Atlas graph; no-op unless FW_ATLAS_URL is set."""
+    try:
+        from fraudweave.integrations import atlas
+    except ImportError:  # an older fraudweave pin without the integration
+        return
+    settings = get_settings(request)
+    demo = (body.mode or _guardian_mode()) == "demo"
+    atlas.screened(settings.network, body, result, settings.hmac_key, request.headers, demo=demo)
 
 
 def install_guardian(

@@ -33,6 +33,10 @@ WEB_LIMIT_ENVS = {
 }
 WebMode = Literal["off", "demo", "live"]
 API_DOCS_ENV = "FW_API_DOCS"
+ATLAS_URL_ENV = "FW_ATLAS_URL"
+ATLAS_KEY_ENV = "FW_ATLAS_KEY"
+ATLAS_TIMEOUT_MS_ENV = "FW_ATLAS_TIMEOUT_MS"
+DEFAULT_ATLAS_TIMEOUT_MS = 800
 LOOKUP_PROVIDER_ENV = "FW_LOOKUP_PROVIDER"
 CASSO_APP_ID_ENV = "FW_CASSO_APP_ID"
 CASSO_APP_SECRET_ENV = "FW_CASSO_APP_SECRET"
@@ -337,6 +341,32 @@ def parse_lookup_settings(env: Mapping[str, str]) -> LookupSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class NetworkSettings:
+    """FraudWave Atlas, the fraud knowledge graph. Off (no URL) unless the operator sets it."""
+
+    url: str = ""
+    key: str = field(default="", repr=False)
+    timeout_ms: int = DEFAULT_ATLAS_TIMEOUT_MS
+
+
+def parse_network_settings(env: Mapping[str, str]) -> NetworkSettings:
+    """Plain http is accepted only for this machine: the key and account keys cross this link."""
+    url = env.get(ATLAS_URL_ENV, "").strip().rstrip("/")
+    if url:
+        parts = urlsplit(url)
+        local = parts.scheme == "http" and parts.hostname in LOOPBACK_ORIGIN_HOSTS
+        if not (local or (parts.scheme == "https" and parts.hostname)):
+            raise ConfigError(f"{ATLAS_URL_ENV} must be https, or http on localhost")
+    return NetworkSettings(
+        url=url,
+        key=env.get(ATLAS_KEY_ENV, "").strip(),
+        timeout_ms=_lookup_int(
+            env, ATLAS_TIMEOUT_MS_ENV, DEFAULT_ATLAS_TIMEOUT_MS, minimum=50, maximum=5000
+        ),
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     database_url: str = field(repr=False)
     hmac_key: bytes = field(repr=False)
@@ -350,6 +380,8 @@ class Settings:
     web: WebSettings = field(default_factory=WebSettings)
     # Account lookup provider (T-40): off by default.
     lookup: LookupSettings = field(default_factory=LookupSettings)
+    # FraudWave Atlas graph: off by default.
+    network: NetworkSettings = field(default_factory=NetworkSettings)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> "Settings":
@@ -367,4 +399,5 @@ class Settings:
             name_inquiry_file=Path(override) if override else DEFAULT_NAME_INQUIRY_FILE,
             web=parse_web_settings(env),
             lookup=parse_lookup_settings(env),
+            network=parse_network_settings(env),
         )
