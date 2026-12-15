@@ -19,6 +19,7 @@
     const [route] = path.split("?");
     if (route === "api/graph") return structuredClone(R.graph);
     if (route === "api/metrics") return R.metrics;
+    if (route === "api/queue") return R.queue || { leads: [], record: {} };
     if (route === "api/lab/samples") return R.samples;
     if (route.startsWith("api/node/")) return R.nodes[decodeURIComponent(route.slice(9))] || fail("Bản ghi không có chi tiết node này");
     if (route === "api/search") {

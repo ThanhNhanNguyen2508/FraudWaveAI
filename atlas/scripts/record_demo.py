@@ -62,6 +62,7 @@ def main() -> None:
         "lab": lab,
         "lookups": {q.lower(): call("api/lookup", {"q": q}) for q in LOOKUPS},
         "metrics": call("api/metrics"),
+        "queue": call("api/queue"),
         "updates": _capture(base.url, call, base.updates),
     }
     text = json.dumps(recording, ensure_ascii=False, separators=(",", ":"))

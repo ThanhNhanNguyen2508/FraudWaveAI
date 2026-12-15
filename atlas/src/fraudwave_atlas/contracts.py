@@ -23,8 +23,11 @@ EventKind = Literal[
     "mod_confirm",  # moderator /confirm: verified evidence
     "public_warning",  # an authority published the indicator (needs source_url)
     "official_account",  # registry: this account IS the org's official account
+    "analyst_confirm",  # investigator decisions from the queue (created by Atlas only)
+    "analyst_reject",
+    "analyst_needs_more",
 ]
-EventSource = Literal["guardians", "safetransfer", "discord_mod", "authority", "registry"]
+EventSource = Literal["guardians", "safetransfer", "discord_mod", "authority", "registry", "analyst"]
 Verdict = Literal["red", "amber", "grey", "green"]
 AmountBand = Literal["lt_1m", "1m_10m", "10m_50m", "gt_50m"]
 
@@ -126,7 +129,7 @@ class AtlasEvent(BaseModel):
     ts: datetime = Field(default_factory=lambda: datetime.now(UTC))
     kind: EventKind
     source: EventSource
-    indicators: list[Indicator] = Field(min_length=1, max_length=64)
+    indicators: list[Indicator] = Field(default_factory=list, max_length=64)
     # Indicators of the message that led to this event, resolved by the server from `join_key`.
     # They are linked to `indicators` and stored; the key itself is not.
     linked: list[Indicator] = Field(default_factory=list, max_length=64)
@@ -144,6 +147,10 @@ class AtlasEvent(BaseModel):
     authority: str | None = Field(default=None, max_length=160)
     source_url: str | None = Field(default=None, max_length=500)
     is_synthetic: bool = True
+    analyst: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{2,24}$")  # a pseudonym
+    reason: str | None = Field(default=None, max_length=200)
+    lead_id: str | None = Field(default=None, max_length=240)
+    lead_type: str | None = Field(default=None, max_length=24)
     # keyed MinHash of the message's script (see dna.py); never the text
     script_sig: str | None = Field(default=None, max_length=344, repr=False)
 
@@ -166,7 +173,7 @@ class AtlasEvent(BaseModel):
     def _aware(cls, v: datetime) -> datetime:
         return v if v.tzinfo else v.replace(tzinfo=UTC)
 
-    @field_validator("claimed_org", "claimed_role", "scam_type", "lure", "authority")
+    @field_validator("claimed_org", "claimed_role", "scam_type", "lure", "authority", "reason")
     @classmethod
     def _no_numbers(cls, v: str | None) -> str | None:
         if v is not None and LONG_DIGITS.search(v):
@@ -199,13 +206,30 @@ class AtlasEvent(BaseModel):
     def _rules(self) -> "AtlasEvent":
         self.indicators = [i for i in self.indicators if not i.is_platform_root]
         self.linked = [i for i in self.linked if not i.is_platform_root]
-        if not self.indicators:
+        decision = self.kind.startswith("analyst_")
+        if decision and not (self.analyst and self.lead_id and self.lead_type and self.source == "analyst"):
+            raise ValueError("an analyst decision needs analyst, lead_id and lead_type")
+        if not self.indicators and not decision:
             raise ValueError("no usable indicator: a platform domain alone identifies nobody")
         if self.kind == "public_warning" and not (self.authority and self.source_url):
             raise ValueError("public_warning needs authority and source_url (K05)")
         if self.kind == "official_account" and not self.claimed_org:
             raise ValueError("official_account needs claimed_org")
         return self
+
+
+class Decision(BaseModel):
+    lead_id: str = Field(min_length=3, max_length=240)
+    decision: Literal["confirm", "reject", "needs_more"]
+    analyst: str = Field(pattern=r"^[A-Za-z0-9_-]{2,24}$")
+    reason: str = Field(default="", max_length=200)
+
+    @field_validator("reason")
+    @classmethod
+    def _no_numbers(cls, v: str) -> str:
+        if LONG_DIGITS.search(v):
+            raise ValueError("do not write account or phone numbers in the reason")
+        return v
 
 
 class SimCommand(BaseModel):

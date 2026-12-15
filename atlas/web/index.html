@@ -58,8 +58,9 @@
       <div id="waves" class="waves"><div class="empty">Chưa phát hiện đợt sóng bất thường</div></div>
     </section>
     <section class="grow">
-      <h3><span class="h-ico">◎</span> Đường dây phát hiện <span class="hint">Louvain community</span></h3>
+      <div class="seg tabs" id="seg-list"><button data-v="rings" class="on">◎ Đường dây</button><button data-v="queue">⚑ Hàng chờ <b id="queue-count"></b></button></div>
       <div id="rings" class="rings"></div>
+      <div id="queue" class="rings hidden"></div>
     </section>
   </aside>
 
@@ -93,5 +94,6 @@
   <script src="api.js"></script>
   <script src="app.js"></script>
   <script src="modes.js"></script>
+  <script src="queue.js"></script>
 </body>
 </html>

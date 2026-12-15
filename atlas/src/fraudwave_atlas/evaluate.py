@@ -8,7 +8,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from statistics import mean, median
 
-from fraudwave_atlas import dna_eval, keys
+from fraudwave_atlas import dna_eval, keys, queue_eval
 from fraudwave_atlas.analytics import Engine, infra_subgraph
 from fraudwave_atlas.graph import INDICATOR_TYPES, GraphStore
 from fraudwave_atlas.world import World
@@ -111,5 +111,6 @@ def evaluate(seeds: range = range(1, 6)) -> dict:
         "synthetic": True,
         "metrics": out,
         "dna_curve": curve,
+        "queue_rounds": queue_eval.rounds(world, events),
         "dna_real": dna_eval.real_messages(),
     }

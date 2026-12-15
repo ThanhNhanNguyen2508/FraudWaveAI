@@ -326,3 +326,7 @@ table.metrics td.num { font: 700 16px var(--mono); color: var(--cyan); }
 .topbar { gap: 10px; }
 .search { min-width: 150px; }
 @media (max-width: 1750px) { .search kbd, .live-pill { display: none; } .seg button { padding: 6px 8px; } .brand .subtitle { display: none; } .brand { min-width: 0; } }
+.tabs button { flex: 1; }
+.lead-card .small { margin-top: 4px; }
+.lead-card h4 { margin: 8px 0 4px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.lead-card .reason { width: 100%; margin: 8px 0 6px; background: rgba(255,255,255,.04); border: 1px solid var(--line-2); border-radius: 8px; color: var(--text); padding: 6px 8px; font: 12px var(--sans); }

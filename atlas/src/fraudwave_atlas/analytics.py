@@ -66,7 +66,7 @@ def risk_tier(r: float) -> str:
 def base_risk(store: GraphStore, nid: str) -> float:
     a = store.g.nodes[nid]
     st = store.status(nid)
-    if st == "official":
+    if st in ("official", "rejected"):
         return 0.0
     if st in ("verified", "conflict"):
         return 1.0
@@ -89,7 +89,7 @@ def infra_subgraph(store: GraphStore) -> nx.Graph:
     keep = [
         n
         for n, a in store.g.nodes(data=True)
-        if (a["type"] in INDICATOR_TYPES and store.status(n) != "official") or a["type"] == "case"
+        if (a["type"] in INDICATOR_TYPES and store.status(n) not in ("official", "rejected")) or a["type"] == "case"
     ]
     return store.g.subgraph(keep)
 

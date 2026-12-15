@@ -234,10 +234,11 @@
     const fmt = (k, v) => (v == null ? "—" : k === "lead_hours" ? (v / 24).toFixed(1) : `${Math.round(v * 100)}%`);
     const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
     const real = m.dna_real ? `<b>[dữ liệu thật, n=${m.dna_real.n}]</b> purity ${pct(m.dna_real.purity)} · ARI ${m.dna_real.ari}` : "Scam DNA trên tin thật: <b>chưa có dữ liệu thật</b> (chờ team nạp scam_messages_real.jsonl).";
+    const rounds = `<h4>Hàng chờ: precision@5 qua từng vòng phản hồi <span class="hint">[mô phỏng: điều tra viên trả lời bằng ground truth]</span></h4><table class="t metrics"><tr>${(m.queue_rounds || []).map((_, i) => `<th>Vòng ${i + 1}</th>`).join("")}</tr><tr>${(m.queue_rounds || []).map((v) => `<td class="num">${pct(v)}</td>`).join("")}</tr></table>`;
     const curve = `<h4>Scam DNA theo ngưỡng τ <span class="hint">[mô phỏng]</span></h4><table class="t metrics"><tr><th>τ</th><th>Nối đúng</th><th>Nối nhầm</th></tr>${(m.dna_curve || []).map((c) => `<tr><td>${c.tau}</td><td class="num">${pct(c.recall_with_dna)}</td><td class="num">${pct(c.false_link_rate)}</td></tr>`).join("")}</table><div class="note">${real}</div>`;
     el.innerHTML = `<div class="note warn"><b>[mô phỏng] Số đo trên dữ liệu mô phỏng</b> mà chính nhóm viết luật sinh ra. Chúng cho thấy thuật toán làm đúng điều nó nói trên thế giới đó, không phải hiệu năng trên dữ liệu thật.</div>
       <table class="t metrics"><tr><th>Chỉ số</th><th>Giá trị</th><th>Ý nghĩa</th></tr>${METRICS.map(([k, n, d]) => `<tr><td>${n}</td><td class="num">${fmt(k, m.metrics[k])}</td><td>${d}</td></tr>`).join("")}</table>
-      <div class="small">Trung bình ${m.seeds.length} seed · holdout ${m.holdout_days} ngày cuối. Cầu nối được định nghĩa theo "≥2 tổ chức bị giả danh", mà bộ sinh cũng gán theo băng, nên precision cầu nối mang tính vòng.</div>${curve}`;
+      <div class="small">Trung bình ${m.seeds.length} seed · holdout ${m.holdout_days} ngày cuối. Cầu nối được định nghĩa theo "≥2 tổ chức bị giả danh", mà bộ sinh cũng gán theo băng, nên precision cầu nối mang tính vòng.</div>${rounds}${curve}`;
   }
 
   // ---------------------------------------------------------------- wiring

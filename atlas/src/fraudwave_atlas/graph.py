@@ -33,6 +33,9 @@ WARNED_BY = "warned_by"  # indicator listed in this authority case / notice
 USES_SCRIPT = "uses_script"  # indicator came in a message written from this template
 
 
+AMOUNT_ORDER = [None, "lt_1m", "1m_10m", "10m_50m", "gt_50m"]
+
+
 def ms(ts: datetime) -> int:
     return int(ts.timestamp() * 1000)
 
@@ -124,6 +127,13 @@ class GraphStore:
                 a["source_urls"].add(ev.source_url)
             if ev.kind == "mod_confirm":
                 a["authorities"].add("Moderator /confirm")
+            if ev.kind.startswith("analyst_") and ev.lead_type in ("shadow_account", "dna_candidate"):
+                if ev.kind != "analyst_needs_more":
+                    a["decision"] = ev.kind
+                if ev.kind == "analyst_confirm":
+                    a["authorities"].add("Điều tra viên xác nhận")
+            if ev.amount_band and AMOUNT_ORDER.index(ev.amount_band) > AMOUNT_ORDER.index(a["band"]):
+                a["band"] = ev.amount_band
             if ev.kind in ("public_warning", "mod_confirm"):
                 a["first_warned"] = t if a["first_warned"] is None else min(a["first_warned"], t)
             if ev.kind in FW_KINDS:
@@ -140,7 +150,7 @@ class GraphStore:
 
         # Indicators named together in one message are linked. A public notice that lists 30
         # accounts links them through its case node instead (no 30-clique).
-        if ev.kind not in ("public_warning", "official_account"):
+        if ev.kind not in ("public_warning", "official_account") and not ev.kind.startswith("analyst_"):
             for i, u in enumerate(ind_ids):
                 for v in ind_ids[i + 1 :]:
                     self._link(u, v, CO_OCCURS, t, delta)
@@ -235,6 +245,8 @@ class GraphStore:
                 source_urls=set(),
                 groups=set(),
                 sigs=deque(maxlen=8),
+                decision=None,
+                band=None,
                 timeline=deque(maxlen=30),
             )
         a = self.g.nodes[nid]
@@ -266,6 +278,10 @@ class GraphStore:
             return a["type"]
         k = a["kinds"]
         warned = k["mod_confirm"] or k["public_warning"]
+        if a["decision"] == "analyst_confirm":
+            warned = True
+        elif a["decision"] == "analyst_reject" and not warned:
+            return "rejected"  # an investigator cleared it: no risk, and nothing passes through
         if a["official_of"]:
             # official channel AND verified fraud evidence: needs a human
             return "conflict" if warned else "official"

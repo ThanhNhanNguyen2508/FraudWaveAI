@@ -27,19 +27,22 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from fraudwave_atlas import __version__, keys, lab, registry, views
+from fraudwave_atlas import __version__, keys, lab, queue, registry, views
 from fraudwave_atlas.analytics import Engine, WaveDetector
 from fraudwave_atlas.clients import Service, ServiceError, screen_message, transfer_check
 from fraudwave_atlas.contracts import (
     NETWORK_REASON,
     AtlasEvent,
     CaseRef,
+    Decision,
+    Indicator,
     LabMessage,
     LookupQuery,
     SearchQuery,
@@ -55,7 +58,7 @@ from fraudwave_atlas.world import SAMPLES, World
 ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "web"
 LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost", "testclient"})
-RESERVED_IDS = ("sim_", "lab.", "t43_")  # ids this service generates itself
+RESERVED_IDS = ("sim_", "lab.", "t43_", "an.")  # ids this service generates itself
 JOIN_TTL_S = 30 * 60  # the Guardians screening cache lives this long
 MAX_JOINS = 5000
 LAB_CHECKS_PER_MIN = 40  # each one costs two SafeTransfer calls
@@ -183,10 +186,71 @@ class Atlas:
         self.hub.publish(msg)
         return msg
 
+    def decide(self, d: Decision) -> dict:
+        """Record an investigator's decision and report what it changed."""
+        board = queue.build(self.engine, self.waves.snapshot())
+        lead = next((x for x in board["leads"] if x["id"] == d.lead_id), None)
+        if lead is None:
+            raise KeyError(d.lead_id)
+        node = self.store.g.nodes.get(lead["subject"]) if lead["type"] in queue.NODE_LEADS else None
+        if node and d.decision == "reject" and (node["kinds"]["public_warning"] or node["kinds"]["mod_confirm"]):
+            raise ValueError("this item carries verified evidence; it cannot be rejected here")
+        indicators = []
+        if node:
+            key = lead["subject"].split(":", 1)[1]
+            indicators = [Indicator(type=node["type"], key=key, display=node["label"], bank=node["bank"])]
+        before = dict(self.engine.analysis.risk)
+        old = {x["id"] for x in board["leads"]}
+        event = AtlasEvent(
+            event_id=f"an.{uuid4().hex}",
+            kind=f"analyst_{d.decision}",
+            source="analyst",
+            indicators=indicators,
+            analyst=d.analyst,
+            reason=d.reason or None,
+            lead_id=d.lead_id,
+            lead_type=lead["type"],
+            is_synthetic=lead["synthetic"],  # a demo decision stays in demo data
+        )
+        self.log.append(event)
+        self.process(event)
+        after = self.engine.analysis.risk
+        changed = [
+            {
+                "id": n,
+                "label": self.store.g.nodes[n]["label"],
+                "before": round(r, 2),
+                "after": round(after.get(n, 0), 2),
+            }
+            for n, r in before.items()
+            if n in self.store.g
+            and self.store.g.nodes[n]["type"] in INDICATOR_TYPES
+            and abs(after.get(n, 0) - r) > 0.01
+        ]
+        board = queue.build(self.engine, self.waves.snapshot())
+        dropped = sorted(old - {x["id"] for x in board["leads"]} - {d.lead_id})
+        return {"changed": changed, "dropped_leads": dropped, "queue": board}
+
+    def audit(self) -> list[dict]:
+        return [
+            {
+                "ts": int(e.ts.timestamp() * 1000),
+                "analyst": e.analyst,
+                "decision": e.kind.removeprefix("analyst_"),
+                "lead_id": e.lead_id,
+                "reason": e.reason,
+                "synthetic": e.is_synthetic,
+            }
+            for e in reversed(self.store.events)
+            if e.kind.startswith("analyst_")
+        ]
+
     def accept(self, ev: AtlasEvent) -> bool:
         """An event from outside: join it to its alert, persist it, apply it. False = already seen."""
         if ev.event_id.startswith(RESERVED_IDS):
             raise ValueError("event_id prefix is reserved")
+        if ev.kind.startswith("analyst_"):
+            raise ValueError("analyst decisions are made in the queue, not ingested")
         if self.store.has_event(ev.event_id):
             return False
         ev = self._join(ev)
@@ -477,6 +541,25 @@ def create_app(
             spawn(atlas.new_ring())
         atlas.hub.publish({"type": "sim", "sim": {"running": atlas.sim_running, "speed": atlas.sim_speed}})
         return {"running": atlas.sim_running, "speed": atlas.sim_speed}
+
+    @app.get("/api/queue")
+    async def queue_view() -> dict:
+        return queue.build(atlas.engine, atlas.waves.snapshot())
+
+    @app.post("/api/queue/decide")
+    async def queue_decide(decision: Decision, request: Request) -> dict:
+        require_trusted(request, console=True)
+        try:
+            return atlas.decide(decision)
+        except KeyError as e:
+            raise HTTPException(404, "lead is no longer in the queue") from e
+        except ValueError as e:
+            raise HTTPException(409, str(e)) from e
+
+    @app.get("/api/audit")
+    async def audit(request: Request) -> list[dict]:
+        require_trusted(request)
+        return atlas.audit()
 
     @app.get("/api/stix/{ring_id}")
     async def stix(ring_id: str) -> JSONResponse:
