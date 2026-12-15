@@ -1,0 +1,56 @@
+{
+  "_note": "Synthetic official channels (same shape as SafeTransfer data/seed/orgs.json). Listed channels never pass or receive risk. Never put a real account number in this file: real data is not stored in Git as plaintext.",
+  "orgs": [
+    {
+      "org_id": "evn_demo",
+      "name": "EVN-demo",
+      "aliases": ["evn", "điện lực", "dien luc"],
+      "domains": ["evn-chinhthuc.demo"],
+      "hotlines": ["1900000001"],
+      "official_accounts": [
+        {"bank": "VCB", "account_no": "9990000000001"},
+        {"bank": "VCB", "account_no": "9990000000010"}
+      ]
+    },
+    {
+      "org_id": "bhxh_demo",
+      "name": "BHXH-demo",
+      "aliases": ["bhxh", "bảo hiểm xã hội", "bao hiem xa hoi", "vssid"],
+      "domains": ["bhxh-chinhthuc.demo"],
+      "hotlines": ["1900000002"],
+      "official_accounts": [{"bank": "BIDV", "account_no": "9990000000021"}]
+    },
+    {
+      "org_id": "cong_an_demo",
+      "name": "Công an-demo",
+      "aliases": ["công an", "cong an", "vneid"],
+      "domains": ["congan-chinhthuc.demo"],
+      "hotlines": ["1900000003"],
+      "official_accounts": []
+    },
+    {
+      "org_id": "quy_thien_nguyen_demo",
+      "name": "Quỹ thiện nguyện-demo",
+      "aliases": ["quỹ thiện nguyện", "quy thien nguyen", "ủng hộ đồng bào"],
+      "domains": ["thiennguyen-chinhthuc.demo"],
+      "hotlines": [],
+      "official_accounts": [{"bank": "VCB", "account_no": "9990000000031"}]
+    },
+    {
+      "org_id": "truong_th_demo",
+      "name": "Trường TH-demo",
+      "aliases": ["trường", "cô giáo", "co giao", "quỹ lớp", "quy lop"],
+      "domains": [],
+      "hotlines": [],
+      "official_accounts": [{"bank": "VCB", "account_no": "9990000000041"}]
+    },
+    {
+      "org_id": "san_tmdt_demo",
+      "name": "Sàn TMĐT-demo",
+      "aliases": ["sàn tmđt", "cộng tác viên", "cong tac vien", "chốt đơn"],
+      "domains": [],
+      "hotlines": [],
+      "official_accounts": []
+    }
+  ]
+}

@@ -2,45 +2,48 @@
 
 Accounts live in the 999000... range (same convention as SafeTransfer), orgs carry a "-demo"
 suffix, domains use the non-existent `.demo` TLD and authority cases point at example.invalid.
-Keys are HMAC'd with a public demo key: this is not FW_HMAC_KEY and protects nothing.
+
+The world also keeps ground truth (which indicator belongs to which gang, which ones are
+innocent bystanders), so the graph's inferences can be measured instead of merely shown.
 """
 
-import hashlib
-import hmac
 import random
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
+from fraudwave_atlas import keys, registry
 from fraudwave_atlas.contracts import AtlasEvent, Indicator
 
-DEMO_KEY = b"atlas-demo-key-not-a-secret"
-BANKS = ["VCB", "MB", "TCB", "ACB", "VPB", "TPB", "BIDV", "Agribank", "VIB", "Sacombank"]
-
-
-def _h(prefix: str, raw: str) -> str:
-    return prefix + hmac.new(DEMO_KEY, raw.encode(), hashlib.sha256).hexdigest()[:32]
+BANKS = list(keys.BANK_BINS)
+HISTORY_DAYS = 14
 
 
 class Factory:
-    def __init__(self, rng: random.Random) -> None:
+    def __init__(self, rng: random.Random, key: bytes) -> None:
         self.rng = rng
-        self.acc_n = 0
-        self.ph_n = 0
+        self.key = key
 
-    def account(self, bank: str | None = None) -> Indicator:
-        self.acc_n += 1
+    def account(self, bank: str | None = None, number: str | None = None) -> Indicator:
         bank = bank or self.rng.choice(BANKS)
-        no = f"999000{self.rng.randint(0, 9_999_999):07d}"
-        return Indicator(type="account", key=_h("rk_", f"{bank}:{no}"), display="******" + no[-4:], bank=bank)
+        number = number or f"{keys.SYNTHETIC_PREFIX}{self.rng.randint(0, 9_999_999):07d}"
+        return Indicator(
+            type="account",
+            key=keys.recipient_key(keys.BANK_BINS[bank], number, self.key),
+            display=keys.mask_account(number),
+            bank=bank,
+        )
 
     def phone(self) -> Indicator:
-        self.ph_n += 1
-        no = f"09{self.rng.randint(0, 99_999_999):08d}"
-        return Indicator(type="phone", key=_h("ph_", no), display=no[:2] + "******" + no[-2:])
+        number = f"09{self.rng.randint(0, 99_999_999):08d}"
+        return Indicator(type="phone", key=keys.phone_key(number, self.key), display=keys.mask_phone(number))
 
     @staticmethod
     def domain(name: str) -> Indicator:
         return Indicator(type="domain", key=name, display=name)
+
+    @staticmethod
+    def url(value: str) -> Indicator:
+        return Indicator(type="url", key=value, display=value)
 
 
 @dataclass
@@ -53,7 +56,7 @@ class Ring:
     role: str | None = None
     accounts: list[Indicator] = field(default_factory=list)
     phones: list[Indicator] = field(default_factory=list)
-    domains: list[Indicator] = field(default_factory=list)
+    links: list[Indicator] = field(default_factory=list)  # domains and channel urls
     activity: float = 1.0
     verify: str | None = None  # "mod" | "authority" | None
     authority: str | None = None
@@ -61,10 +64,20 @@ class Ring:
 
     def pool(self) -> list[Indicator]:
         """Interleaved so a ring's first events already mix accounts with channels."""
-        out, lists = [], [self.domains, self.accounts, self.phones]
+        out, lists = [], [self.links, self.accounts, self.phones]
         for i in range(max(map(len, lists))):
             out += [lst[i] for lst in lists if i < len(lst)]
         return out
+
+
+@dataclass(frozen=True)
+class Sample:
+    """A Case Lab message. The account numbers are synthetic and exist to be typed in."""
+
+    id: str
+    title: str
+    teaches: str
+    text: str
 
 
 GROUPS = [
@@ -80,9 +93,43 @@ GROUPS = [
     "Cộng đồng Crypto VN-demo",
 ]
 
+SAMPLES = [
+    Sample(
+        "evn",
+        "Hoàn tiền điện (STK chưa ai báo cáo)",
+        "Link đã gắn với đường dây có cảnh báo, nên STK mới tinh cũng cần xác minh.",
+        "Em là nhân viên EVN. Anh/chị được hoàn 1.250.000đ tiền điện, truy cập https://evn-hoantien.demo "
+        "rồi chuyển phí xác minh vào STK MB 9990007701001 giúp em, gấp trong hôm nay ạ.",
+    ),
+    Sample(
+        "telegram",
+        "Nhóm tín hiệu đầu tư trên Telegram",
+        "Một kênh t.me là một nút riêng; t.me trần không nối ai với ai.",
+        "Vào nhóm t.me/vip_signal_demo nhận kèo lãi 30%/tháng. Nạp vốn vào TPB 9990007704004 nhé.",
+    ),
+    Sample(
+        "charity",
+        "Quyên góp lũ lụt (chưa ai xác minh)",
+        "Có liên kết nhưng chưa có bằng chứng xác minh: đồ thị không được làm đổi kết quả.",
+        "Đồng bào vùng lũ cần giúp gấp! Xem tại cuutro-vunglu.demo và chuyển khoản ủng hộ TCB 9990007702002.",
+    ),
+    Sample(
+        "official",
+        "Kẻ gian dán link và hotline chính chủ",
+        "Kênh chính chủ được hiển thị là bị lợi dụng, không bao giờ truyền rủi ro.",
+        "Thông báo EVN: tra cứu tại evn-chinhthuc.demo, tổng đài 1900000001. "
+        "Nợ cước xin chuyển gấp vào VCB 9990007703003.",
+    ),
+]
+_SHOWCASE = {  # sample id -> (ring code, bank, number): accounts seen with a ring, never reported
+    "evn": ("EVN", "MB", "9990007701001"),
+    "telegram": ("INVEST", "TPB", "9990007704004"),
+    "charity": ("CHARITY", "TCB", "9990007702002"),
+}
+
 
 def build_rings(f: Factory) -> list[Ring]:
-    d = Factory.domain
+    d = f.domain
     rings = [
         Ring(
             "EVN",
@@ -92,7 +139,7 @@ def build_rings(f: Factory) -> list[Ring]:
             GROUPS[2:4] + [GROUPS[8]],
             accounts=[f.account() for _ in range(6)],
             phones=[f.phone() for _ in range(3)],
-            domains=[d("evn-hoantien.demo"), d("evn-cskh-24h.demo")],
+            links=[d("evn-hoantien.demo"), d("evn-cskh-24h.demo")],
             activity=1.4,
             verify="authority",
             authority="Công an tỉnh A (mô phỏng)",
@@ -105,7 +152,7 @@ def build_rings(f: Factory) -> list[Ring]:
             [GROUPS[4], GROUPS[2], GROUPS[8]],
             accounts=[f.account() for _ in range(2)],
             phones=[f.phone() for _ in range(3)],
-            domains=[d("bhxh-vneid.demo"), d("vssid-capnhat.demo"), d("dichvucong-bhxh.demo")],
+            links=[d("bhxh-vneid.demo"), d("vssid-capnhat.demo"), d("dichvucong-bhxh.demo")],
             activity=1.2,
             verify="mod",
             never_asks_transfer=True,
@@ -130,7 +177,7 @@ def build_rings(f: Factory) -> list[Ring]:
             GROUPS[5:7],
             accounts=[f.account() for _ in range(8)],
             phones=[f.phone() for _ in range(3)],
-            domains=[d("san-ctv-online.demo"), d("nhiemvu-hoahong.demo")],
+            links=[d("san-ctv-online.demo"), f.url("t.me/ctv_hoahong_demo"), d("nhiemvu-hoahong.demo")],
             activity=1.1,
         ),
         Ring(
@@ -141,7 +188,7 @@ def build_rings(f: Factory) -> list[Ring]:
             [GROUPS[9], GROUPS[6]],
             accounts=[f.account() for _ in range(12)],
             phones=[f.phone(), f.phone()],
-            domains=[d("vn-crypto-profit.demo"), d("quy-dautu-an.demo")],
+            links=[f.url("t.me/vip_signal_demo"), d("vn-crypto-profit.demo"), d("quy-dautu-an.demo")],
             activity=0.8,
             verify="authority",
             authority="Cục CSHS (mô phỏng)",
@@ -154,7 +201,7 @@ def build_rings(f: Factory) -> list[Ring]:
             [GROUPS[7], GROUPS[8]],
             accounts=[f.account() for _ in range(3)],
             phones=[f.phone()],
-            domains=[d("cuutro-vunglu.demo")],
+            links=[d("cuutro-vunglu.demo")],
             activity=0.7,
         ),
         Ring(
@@ -165,7 +212,7 @@ def build_rings(f: Factory) -> list[Ring]:
             [GROUPS[8], GROUPS[3]],
             accounts=[f.account() for _ in range(2)],
             phones=[f.phone() for _ in range(2)],
-            domains=[d("dichvucong-congan.demo")],
+            links=[d("dichvucong-congan.demo")],
             activity=0.9,
             never_asks_transfer=True,
         ),
@@ -206,41 +253,54 @@ NEW_RING_TEMPLATES = [
     ),
 ]
 
-OFFICIAL = [("EVN-demo", 2), ("BHXH-demo", 1), ("Quỹ thiện nguyện-demo", 1), ("Trường TH-demo", 1)]
-
 
 class World:
-    def __init__(self, seed: int = 7) -> None:
+    def __init__(self, seed: int = 7, key: bytes | None = None, reg: registry.Registry | None = None) -> None:
         self.rng = random.Random(seed)
-        self.f = Factory(self.rng)
+        self.key = key or keys.active_key()
+        self.f = Factory(self.rng, self.key)
+        self.registry = reg if reg is not None else registry.load(key=self.key)
         self.rings = build_rings(self.f)
-        self.officials: dict[str, list[Indicator]] = {
-            org: [self.f.account("VCB") for _ in range(n)] for org, n in OFFICIAL
-        }
         self.n = 0
         self.introduced: dict[str, int] = {r.code: 2 for r in self.rings}
         self._new_ring_idx = 0
+        self.truth: dict[str, set[str]] = {}  # node id -> gangs that own it
+        self.innocent: set[str] = set()  # bystanders that merely appeared next to a scam
+        for ring in self.rings:
+            self._own(ring, *ring.pool())
+
+    def _own(self, ring: Ring, *indicators: Indicator) -> None:
+        for ind in indicators:
+            self.truth.setdefault(ind.node_id, set()).add(ring.code)
 
     def _id(self) -> str:
         self.n += 1
-        return f"ev_{self.n:06d}"
+        return f"sim_{self.n:06d}"
+
+    def _event(self, ts: datetime, kind: str, source: str, inds: list[Indicator], **kw) -> AtlasEvent:
+        return AtlasEvent(event_id=self._id(), ts=ts, kind=kind, source=source, indicators=_uniq(inds), **kw)
+
+    def _screening(self, ring: Ring, ts: datetime, inds: list[Indicator], tier: int, group=None) -> AtlasEvent:
+        return self._event(
+            ts,
+            "screening",
+            "guardians",
+            inds,
+            claimed_org=ring.org,
+            claimed_role=ring.role,
+            group=group or self.rng.choice(ring.groups),
+            scam_type=ring.scam_type,
+            lure=ring.lure,
+            tier=tier,
+            reason_codes=["C1", "C7"] + (["C6"] if ring.never_asks_transfer else []),
+        )
 
     # -- event generators ---------------------------------------------------------------------
     def official_events(self, ts: datetime) -> list[AtlasEvent]:
-        out = []
-        for org, accs in self.officials.items():
-            for a in accs:
-                out.append(
-                    AtlasEvent(
-                        event_id=self._id(),
-                        ts=ts,
-                        kind="official_account",
-                        source="registry",
-                        indicators=[a],
-                        claimed_org=org,
-                    )
-                )
-        return out
+        return [
+            self._event(ts, "official_account", "registry", [o.indicator], claimed_org=o.org)
+            for o in self.registry.entries.values()
+        ]
 
     def ring_event(self, ring: Ring, ts: datetime, grow: float = 0.08) -> AtlasEvent:
         rng = self.rng
@@ -250,7 +310,6 @@ class World:
             k += 1
             self.introduced[ring.code] = k
         visible = pool[:k] if k >= 2 else pool[:2]
-        # Order matters for growth: interleave so early events already span types.
         roll = rng.random()
         group = rng.choice(ring.groups)
         if roll < 0.45:
@@ -260,21 +319,7 @@ class World:
                 accs = [i for i in visible if i.type == "account"]
                 if accs:
                     inds.append(rng.choice(accs))
-            tier = rng.choice([1, 2, 2, 3])
-            return AtlasEvent(
-                event_id=self._id(),
-                ts=ts,
-                kind="screening",
-                source="guardians",
-                indicators=_uniq(inds),
-                claimed_org=ring.org,
-                claimed_role=ring.role,
-                group=group,
-                scam_type=ring.scam_type,
-                lure=ring.lure,
-                tier=tier,
-                reason_codes=["C1", "C7"] + (["C6"] if ring.never_asks_transfer else []),
-            )
+            return self._screening(ring, ts, inds, rng.choice([1, 2, 2, 3]), group)
         if roll < 0.82:
             accs = [i for i in visible if i.type == "account"] or [ring.accounts[0]]
             inds = [rng.choice(accs)]
@@ -283,15 +328,14 @@ class World:
                 if others:
                     inds.append(rng.choice(others))
             verdict = "red" if rng.random() < 0.5 else "amber"
-            reasons = ["C2"] if verdict == "red" else ["registry_unknown"]
+            reasons = ["C2"] if verdict == "red" else ["unverified_reports"]
             if ring.never_asks_transfer and verdict == "red":
                 reasons.append("C6")
-            return AtlasEvent(
-                event_id=self._id(),
-                ts=ts,
-                kind="transfer_check",
-                source="safetransfer",
-                indicators=_uniq(inds),
+            return self._event(
+                ts,
+                "transfer_check",
+                "safetransfer",
+                inds,
                 claimed_org=ring.org,
                 claimed_role=ring.role,
                 group=group,
@@ -299,13 +343,11 @@ class World:
                 verdict=verdict,
                 reason_codes=reasons,
             )
-        inds = [rng.choice(visible)]
-        return AtlasEvent(
-            event_id=self._id(),
-            ts=ts,
-            kind="user_report",
-            source="discord_mod",
-            indicators=inds,
+        return self._event(
+            ts,
+            "user_report",
+            "discord_mod",
+            [rng.choice(visible)],
             claimed_org=ring.org,
             group=group,
             scam_type=ring.scam_type,
@@ -315,24 +357,21 @@ class World:
         k = self.introduced[ring.code]
         accs = [i for i in ring.pool()[:k] if i.type == "account"] or ring.accounts[:1]
         if ring.verify == "mod":
-            return AtlasEvent(
-                event_id=self._id(),
-                ts=ts,
-                kind="mod_confirm",
-                source="discord_mod",
-                indicators=accs[:1],
+            return self._event(
+                ts,
+                "mod_confirm",
+                "discord_mod",
+                accs[:1],
                 claimed_org=ring.org,
                 group=ring.groups[0],
                 scam_type=ring.scam_type,
             )
         if ring.verify == "authority":
-            listed = accs[: max(2, len(accs) // 2)]
-            return AtlasEvent(
-                event_id=self._id(),
-                ts=ts,
-                kind="public_warning",
-                source="authority",
-                indicators=listed,
+            return self._event(
+                ts,
+                "public_warning",
+                "authority",
+                accs[: max(2, len(accs) // 2)],
                 claimed_org=ring.org,
                 scam_type=ring.scam_type,
                 authority=ring.authority,
@@ -340,15 +379,42 @@ class World:
             )
         return None
 
-    def history(self, days: int = 14) -> list[AtlasEvent]:
-        now = datetime.now(UTC)
+    def _rotation(self, ring: Ring, ts: datetime) -> list[AtlasEvent]:
+        """A new account next to a known channel; some are reported or caught later, some never."""
+        fresh = self.f.account()
+        ring.accounts.append(fresh)
+        self._own(ring, fresh)
+        channel = self.rng.choice(ring.links + ring.phones)
+        out = [self._screening(ring, ts, [channel, fresh], 1)]
+        later = ts + timedelta(hours=self.rng.uniform(6, 60))
+        if self.rng.random() < 0.5 and later < datetime.now(UTC):
+            out.append(
+                self._event(
+                    later,
+                    "user_report",
+                    "discord_mod",
+                    [fresh],
+                    claimed_org=ring.org,
+                    group=self.rng.choice(ring.groups),
+                    scam_type=ring.scam_type,
+                )
+            )
+        return out
+
+    def history(self, days: int = HISTORY_DAYS, now: datetime | None = None) -> list[AtlasEvent]:
+        now = now or datetime.now(UTC)
         start = now - timedelta(days=days)
+        rng = self.rng
         events = self.official_events(start)
+
+        def at(lo: float, hi: float) -> datetime:
+            return start + timedelta(days=rng.uniform(lo, hi))
+
         for ring in self.rings:
-            begin = start + timedelta(days=self.rng.uniform(0, days * 0.55))
-            n = int(self.rng.randint(32, 48) * ring.activity)
+            begin = start + timedelta(days=rng.uniform(0, days * 0.55))
+            n = int(rng.randint(32, 48) * ring.activity)
             span = (now - timedelta(minutes=20) - begin).total_seconds()
-            stamps = sorted(begin + timedelta(seconds=self.rng.uniform(0, span)) for _ in range(n))
+            stamps = sorted(begin + timedelta(seconds=rng.uniform(0, span)) for _ in range(n))
             verify_at = int(n * 0.55)
             for i, ts in enumerate(stamps):
                 events.append(self.ring_event(ring, ts, grow=0.4))
@@ -356,35 +422,61 @@ class World:
                     ev = self.verification_event(ring, ts + timedelta(hours=2))
                     if ev:
                         events.append(ev)
+            # mule rotation: two new accounts per ring over the second half of its life
+            for _ in range(2):
+                events += self._rotation(ring, begin + timedelta(seconds=rng.uniform(span * 0.5, span * 0.95)))
+
+        # The accounts Case Lab asks about: seen once with a ring's channel, never reported.
+        by = {r.code: r for r in self.rings}
+        for code, bank, number in _SHOWCASE.values():
+            ring = by[code]
+            shadow = self.f.account(bank, number)
+            self._own(ring, shadow)
+            link = ring.links[0]
+            events.append(self._screening(ring, at(days - 3, days - 2), [link, ring.accounts[0]], 2))
+            events.append(self._screening(ring, at(days - 2, days - 1), [link, shadow], 1))
+
+        # Innocent bystanders: someone quotes a scam link and writes their own account beside it.
+        for ring in rng.sample([r for r in self.rings if r.links], 4):
+            bystander = self.f.account()
+            self.innocent.add(bystander.node_id)
+            events.append(self._screening(ring, at(1, days - 1), [rng.choice(ring.links), bystander], 1))
+        # Scammers paste an organisation's real website or hotline to look legitimate.
+        official = {(o.org, o.indicator.type): o.indicator for o in self.registry.entries.values()}
+        for ring in self.rings:
+            for kind in ("domain", "phone"):
+                pasted = official.get((ring.org, kind))
+                if pasted:
+                    accs = [i for i in ring.pool()[: self.introduced[ring.code]] if i.type == "account"]
+                    events.append(self._screening(ring, at(2, days - 1), [pasted, accs[0]], 2))
+
         # A few green checks to official accounts: the graph must keep them clean.
-        for _ in range(12):
-            org = self.rng.choice(list(self.officials))
-            ts = start + timedelta(seconds=self.rng.uniform(0, days * 86400))
+        officials = [o for o in self.registry.entries.values() if o.indicator.type == "account"]
+        for _ in range(12 if officials else 0):
+            o = rng.choice(officials)
             events.append(
-                AtlasEvent(
-                    event_id=self._id(),
-                    ts=ts,
-                    kind="transfer_check",
-                    source="safetransfer",
-                    indicators=[self.rng.choice(self.officials[org])],
-                    claimed_org=org,
-                    group=self.rng.choice(GROUPS),
+                self._event(
+                    at(0, days),
+                    "transfer_check",
+                    "safetransfer",
+                    [o.indicator],
+                    claimed_org=o.org,
+                    group=rng.choice(GROUPS),
                     verdict="green",
-                    reason_codes=[],
                 )
             )
         # Unlinked grey noise: isolated one-off checks.
         for _ in range(8):
-            ts = start + timedelta(seconds=self.rng.uniform(0, days * 86400))
+            noise = self.f.account()
+            self.innocent.add(noise.node_id)
             events.append(
-                AtlasEvent(
-                    event_id=self._id(),
-                    ts=ts,
-                    kind="transfer_check",
-                    source="safetransfer",
-                    indicators=[self.f.account()],
+                self._event(
+                    at(0, days),
+                    "transfer_check",
+                    "safetransfer",
+                    [noise],
                     verdict="grey",
-                    group=self.rng.choice(GROUPS),
+                    group=rng.choice(GROUPS),
                 )
             )
         events.sort(key=lambda e: e.ts)
@@ -395,56 +487,31 @@ class World:
         now = datetime.now(UTC)
         ring = self.rng.choices(self.rings, weights=[r.activity for r in self.rings])[0]
         # Scammers rotate mule accounts but reuse their channels: a brand-new account shows up
-        # next to a known domain/phone, and the graph links it before anyone reports it.
+        # next to a known link or phone, and the graph connects it before anyone reports it.
         if self.rng.random() < 0.12:
             fresh = self.f.account()
             ring.accounts.append(fresh)
-            chan = self.rng.choice(ring.phones + ring.domains or ring.accounts)
-            return AtlasEvent(
-                event_id=self._id(),
-                ts=now,
-                kind="screening",
-                source="guardians",
-                indicators=[chan, fresh],
-                claimed_org=ring.org,
-                claimed_role=ring.role,
-                group=self.rng.choice(ring.groups),
-                scam_type=ring.scam_type,
-                lure=ring.lure,
-                tier=1,
-                reason_codes=["C7"],
-            )
+            self._own(ring, fresh)
+            chan = self.rng.choice(ring.phones + ring.links or ring.accounts)
+            return self._screening(ring, now, [chan, fresh], 1)
         return self.ring_event(ring, now, grow=0.05)
 
     def wave_events(self, org: str | None = None, n: int = 14) -> list[AtlasEvent]:
         ring = next((r for r in self.rings if r.org == org), None) or next(r for r in self.rings if r.code == "BHXH")
         # The wave hits new groups with a fresh domain + fresh accounts.
-        fresh_dom = Factory.domain(f"{ring.code.lower()}-xacthuc-{self.rng.randint(10, 99)}.demo")
-        ring.domains.append(fresh_dom)
+        fresh_dom = self.f.domain(f"{ring.code.lower()}-xacthuc-{self.rng.randint(10, 99)}.demo")
         fresh_accs = [self.f.account() for _ in range(2)]
+        ring.links.append(fresh_dom)
         ring.accounts.extend(fresh_accs)
+        self._own(ring, fresh_dom, *fresh_accs)
         self.introduced[ring.code] = len(ring.pool())
         out = []
         for i in range(n):
-            now = datetime.now(UTC)
             inds = [fresh_dom] if i % 3 else [fresh_dom, self.rng.choice(fresh_accs)]
             if i % 4 == 0:
-                inds.append(self.rng.choice(ring.phones or ring.domains))
-            out.append(
-                AtlasEvent(
-                    event_id=self._id(),
-                    ts=now,
-                    kind="screening",
-                    source="guardians",
-                    indicators=_uniq(inds),
-                    claimed_org=ring.org,
-                    group=self.rng.choice(GROUPS),
-                    scam_type=ring.scam_type,
-                    lure=ring.lure,
-                    tier=self.rng.choice([2, 3]),
-                    reason_codes=["C1", "C4", "C7"],
-                )
-            )
+                inds.append(self.rng.choice(ring.phones or ring.links))
+            ev = self._screening(ring, datetime.now(UTC), inds, self.rng.choice([2, 3]), self.rng.choice(GROUPS))
+            out.append(ev)
         return out
 
     def spawn_ring(self) -> Ring:
@@ -458,10 +525,11 @@ class World:
             groups,
             accounts=[self.f.account() for _ in range(3)],
             phones=[self.f.phone()],
-            domains=[Factory.domain(d) for d in doms],
+            links=[self.f.domain(d) for d in doms],
             activity=2.2,
         )
         self.rings.append(ring)
+        self._own(ring, *ring.pool())
         self.introduced[ring.code] = 3
         return ring
 

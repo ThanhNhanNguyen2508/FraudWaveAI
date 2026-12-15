@@ -1,12 +1,14 @@
 /* FraudWave Atlas console. Vanilla JS + force-graph (2D canvas) / 3d-force-graph (WebGL, lazy). */
 (() => {
   "use strict";
+  const API = window.AtlasAPI;
 
   // ---------------------------------------------------------------- constants
   const TYPE = {
     account: { c: "#fb7185", vi: "Tài khoản", r: 4.2 },
     phone: { c: "#fbbf24", vi: "Số điện thoại", r: 3.6 },
     domain: { c: "#38bdf8", vi: "Tên miền", r: 4.4 },
+    url: { c: "#2dd4bf", vi: "Kênh / đường link", r: 4.4 },
     org: { c: "#a78bfa", vi: "Tổ chức bị giả danh", r: 9 },
     group: { c: "#34d399", vi: "Nhóm cộng đồng", r: 6.5 },
     case: { c: "#e2e8f0", vi: "Chuyên án / cảnh báo", r: 7.5 },
@@ -57,8 +59,12 @@
     if (s < 86400) return `${Math.floor(s / 3600)} giờ`;
     return `${Math.floor(s / 86400)} ngày`;
   };
-  const labelOf = (n) => (n.type === "domain" ? defang(n.label) : n.type === "account" && n.bank ? `${n.bank} ${n.label}` : n.label);
+  const labelOf = (n) => (n.type === "domain" || n.type === "url" ? defang(n.label) : n.type === "account" && n.bank ? `${n.bank} ${n.label}` : n.label);
   const linkKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const IND = { account: 1, phone: 1, domain: 1, url: 1 };
+  const CHECK = "#f59e0b"; // association only: "needs checking", never red
+  const riskColor = (n) => (n.status === "official" ? "#22c55e" : n.assoc ? CHECK : n.tier ? TIER[n.tier].c : "#94a3b8");
+  const riskLabel = (n) => (n.status === "official" ? "CHÍNH THỨC" : n.assoc && n.risk >= 0.3 ? "CẦN XÁC MINH" : n.tier ? TIER[n.tier].vi : "");
   const sid = (x) => (typeof x === "object" ? x.id : x);
 
   // ---------------------------------------------------------------- state
@@ -66,31 +72,29 @@
     nodes: new Map(), links: new Map(), rings: [], stats: {}, waves: [], events: [],
     mode: "2d", colorBy: "type", selected: null, hover: null, focusRing: null,
     hl: new Set(), hlLinks: new Set(), pathMode: false, pathNodes: new Set(), pathLinks: new Set(),
-    timeCursor: null, minTs: Date.now(), live: true, sim: { running: true, speed: 1 },
+    timeCursor: null, minTs: Date.now(), live: true, showGroups: false, focus: null, extra: { nodes: [], links: [] }, frozen: null, sim: { running: true, speed: 1 },
     evTimes: [], seenWaves: new Set(), graph: null, detail: null, showHulls: true, fitted: false,
   };
 
   // ---------------------------------------------------------------- graph
   function visibleData() {
     const t = S.timeCursor;
-    const nodes = [...S.nodes.values()].filter((n) => t == null || n.first_seen <= t);
+    // group membership edges swamp the picture, so groups stay hidden until asked for
+    const nodes = [...S.nodes.values(), ...S.extra.nodes].filter((n) => (t == null || n.first_seen <= t) && (S.showGroups || n.type !== "group"));
     const ids = new Set(nodes.map((n) => n.id));
-    const links = [...S.links.values()].filter((l) => (t == null || l.first_seen <= t) && ids.has(sid(l.source)) && ids.has(sid(l.target)));
+    const links = [...S.links.values(), ...S.extra.links].filter((l) => (t == null || l.first_seen <= t) && ids.has(sid(l.source)) && ids.has(sid(l.target)));
     return { nodes, links };
   }
 
   function nodeColor(n) {
     if (S.colorBy === "ring") return n.ring ? ringColor(n.ring) : n.type in { org: 1, group: 1, case: 1 } ? TYPE[n.type].c : "#334155";
-    if (S.colorBy === "risk") {
-      if (n.status === "official") return "#22c55e";
-      if (!n.tier) return TYPE[n.type].c;
-      return TIER[n.tier].c;
-    }
+    if (S.colorBy === "risk") return n.tier || n.status === "official" ? riskColor(n) : TYPE[n.type].c;
     if (n.status === "official") return "#22c55e";
     return TYPE[n.type].c;
   }
   const nodeRadius = (n) => TYPE[n.type].r + Math.min(Math.sqrt(n.hits || 1) * 0.55, 6);
   const dimmed = (n) => {
+    if (S.focus) return !S.focus.has(n.id);
     if (S.pathNodes.size) return !S.pathNodes.has(n.id);
     if (S.focusRing) return n.ring !== S.focusRing && !S.hl.has(n.id);
     if (S.hl.size) return !S.hl.has(n.id);
@@ -122,13 +126,17 @@
     ctx.globalAlpha = dim ? 0.12 : 1;
 
     // risk halo (critical pulses)
-    if (!dim && n.tier && (n.tier === "critical" || n.tier === "high")) {
+    if (!dim && !n.assoc && n.tier && (n.tier === "critical" || n.tier === "high")) {
       const p = n.tier === "critical" ? 0.5 + 0.5 * Math.sin(now / 280 + n.x) : 0.4;
       const g = ctx.createRadialGradient(n.x, n.y, r * 0.6, n.x, n.y, r * (2.6 + p));
       g.addColorStop(0, n.tier === "critical" ? `rgba(239,68,68,${0.35 + 0.25 * p})` : "rgba(249,115,22,.22)");
       g.addColorStop(1, "rgba(239,68,68,0)");
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(n.x, n.y, r * (2.6 + p), 0, 2 * Math.PI); ctx.fill();
+    }
+    if (!dim && n.assoc && n.risk >= 0.3) {
+      ctx.strokeStyle = CHECK; ctx.lineWidth = 1.2; ctx.setLineDash([2, 2.5]);
+      ctx.beginPath(); ctx.arc(n.x, n.y, r + 3.5, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
     }
     // flash on fresh activity
     if (n._flash) {
@@ -145,7 +153,7 @@
     ctx.fill();
     ctx.shadowBlur = 0;
     // inner core for indicators
-    if (n.type in { account: 1, phone: 1 }) {
+    if (n.type === "account" || n.type === "phone") {
       ctx.fillStyle = "rgba(5,6,10,.55)"; ctx.beginPath(); ctx.arc(n.x, n.y, r * 0.42, 0, 2 * Math.PI); ctx.fill();
     }
     // status rings
@@ -159,7 +167,7 @@
       ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(n.x, n.y, r + 8 + Math.sin(now / 200) * 1.5, 0, 2 * Math.PI); ctx.stroke();
     }
     // label
-    const showLabel = !dim && (n.type in { org: 1, group: 1, case: 1 } ? k > 0.9 : k > 2.4 || n.tier === "critical" && k > 1.3 || S.hl.has(n.id) || S.pathNodes.has(n.id) || S.hover === n.id);
+    const showLabel = !dim && (n.type in { org: 1, group: 1, case: 1 } ? k > 0.9 : k > 2.4 || n.tier === "critical" && k > 1.3 || (S.focus && S.focus.has(n.id)) || S.hl.has(n.id) || S.pathNodes.has(n.id) || S.hover === n.id);
     if (showLabel) {
       const fs = Math.max(10 / k, 2.2);
       ctx.font = `${n.type in { org: 1, case: 1 } ? 600 : 500} ${fs}px ${n.type in { org: 1, group: 1, case: 1 } ? "Segoe UI, system-ui" : "Cascadia Code, Consolas, monospace"}`;
@@ -270,7 +278,7 @@
   function load3D() {
     if (ForceGraph3DLoaded) return ForceGraph3DLoaded;
     ForceGraph3DLoaded = new Promise((res, rej) => {
-      const s = document.createElement("script"); s.src = "/vendor/3d-force-graph.min.js"; s.onload = res; s.onerror = rej; document.body.appendChild(s);
+      const s = document.createElement("script"); s.src = "vendor/3d-force-graph.min.js"; s.onload = res; s.onerror = rej; document.body.appendChild(s);
     });
     return ForceGraph3DLoaded;
   }
@@ -361,11 +369,11 @@
       const other = l && S.nodes.get(l.source === n.id ? l.target : l.source);
       if (other && other.x != null) { n.x = other.x + (Math.random() - 0.5) * 30; n.y = other.y + (Math.random() - 0.5) * 30; if (other.z != null) n.z = other.z; }
     }
-    for (const [id, [risk, ring, bridge]] of Object.entries(m.scores)) {
+    for (const [id, [risk, ring, bridge, assoc, status]] of Object.entries(m.scores)) {
       const n = S.nodes.get(id);
       if (!n) continue;
-      n.risk = risk; n.ring = ring; n.bridge = bridge;
-      if (n.type in { account: 1, phone: 1, domain: 1 }) n.tier = tierOf(risk);
+      n.risk = risk; n.ring = ring; n.bridge = bridge; n.status = status;
+      if (n.type in IND) { n.tier = tierOf(risk); n.assoc = assoc; }
     }
     S.rings = m.rings; S.stats = m.stats; S.waves = m.waves;
     S.events.unshift(m.event); S.events.length = Math.min(S.events.length, 40);
@@ -381,14 +389,14 @@
     if (m.new_wave && !S.seenWaves.has(m.new_wave.org)) {
       S.seenWaves.add(m.new_wave.org);
       const w = m.new_wave;
-      toast("red", `⚡ ĐỢT SÓNG: ${w.org}`, `Tỷ trọng tăng ×${w.ratio} so với nền · ${w.count} tin / 60s · ${w.groups} nhóm · ${w.indicators} chỉ dấu`);
+      toast("red", w.kind === "new" ? `⚡ CHIẾN DỊCH MỚI: ${w.org}` : `⚡ ĐỢT SÓNG: ${w.org}`, `${w.ratio ? `Tỷ trọng tăng ×${w.ratio} so với nền` : "Chưa từng thấy trước đây"} · ${w.count} tin / 60s · ${w.groups} nhóm · ${w.indicators} chỉ dấu`);
       $("#wave-flash").classList.add("on"); setTimeout(() => $("#wave-flash").classList.remove("on"), 1600);
     }
     for (const w of S.seenWaves) if (!S.waves.find((x) => x.org === w)) S.seenWaves.delete(w);
     // brand-new account pulled into a known ring before any report = the money shot
     for (const n of fresh) {
-      if (n.type === "account" && (n.tier === "high" || n.tier === "medium") && n.status === "observed") {
-        toast("cyan", "◎ Phát hiện sớm", `${labelOf(n)} chưa từng bị báo cáo, nhưng dùng chung hạ tầng với ${n.ring || "đường dây đã biết"} → rủi ro ${Math.round(n.risk * 100)}%`, n.id);
+      if (n.type === "account" && n.assoc && n.risk >= 0.3 && n.status === "observed") {
+        toast("cyan", "◎ Phát hiện sớm", `${labelOf(n)} chưa từng bị báo cáo, nhưng dùng chung hạ tầng với ${n.ring || "đường dây đã biết"} → cần xác minh`, n.id);
       }
     }
     if (S.selected && m.nodes.some((n) => n.id === S.selected)) loadDetail(S.selected, true);
@@ -399,7 +407,7 @@
     const s = S.stats, t = s.tiers || {}, st = s.statuses || {};
     const items = [
       ["Thực thể", s.entities, "#22d3ee"],
-      ["Liên kết", s.links, "#818cf8"],
+      ["Sớm hơn cảnh báo (trung vị)", s.median_lead_hours == null ? "—" : `${(s.median_lead_hours / 24).toFixed(1)}<span style="color:var(--dim);font-size:13px"> ngày</span>`, "#818cf8"],
       ["Đường dây", `${s.active_rings ?? 0}<span style="color:var(--dim);font-size:13px">/${s.rings ?? 0}</span>`, "#f472b6"],
       ["Rủi ro cao+", (t.critical || 0) + (t.high || 0), "#ef4444"],
       ["Đã xác minh", st.verified || 0, "#e2e8f0"],
@@ -422,6 +430,7 @@
           ${r.active ? '<span class="chip live">ĐANG HOẠT ĐỘNG</span>' : `<span class="chip">im ${ago(r.last_seen)}</span>`}
           ${r.verified ? `<span class="chip ok">✓ ${r.verified} xác minh</span>` : '<span class="chip amber">chưa xác minh</span>'}
           ${r.bridges ? `<span class="chip mule">⇄ ${r.bridges} cầu nối</span>` : ""}
+          ${r.lead_hours ? `<span class="chip cyan">thấy sớm ${(r.lead_hours / 24).toFixed(1)} ngày</span>` : ""}
           <span class="chip">${r.groups} nhóm</span>
           ${r.authorities.length ? `<span class="chip red">🚨 ${esc(r.authorities[0])}</span>` : ""}
         </div></div>`;
@@ -432,7 +441,7 @@
     const el = $("#waves");
     if (!S.waves.length) { el.innerHTML = '<div class="empty">Chưa phát hiện đợt sóng bất thường · nhấn <b>⚡ Đợt sóng</b> để mô phỏng</div>'; return; }
     el.innerHTML = S.waves.map((w) => `<div class="wave-card" data-org="${esc(w.org)}">
-      <div class="top"><span>⚡</span><span>${esc(w.org)}</span><span class="ratio">×${w.ratio}</span></div>
+      <div class="top"><span>⚡</span><span>${esc(w.org)}</span><span class="ratio">${w.ratio ? "×" + w.ratio : "MỚI"}</span></div>
       <div class="meta">${w.count} tin/60s · ${w.groups} nhóm · ${w.indicators} chỉ dấu · tỷ trọng ${Math.round(w.share_now * 100)}% (nền ${Math.round(w.share_hist * 100)}%)</div>
     </div>`).join("");
   }
@@ -478,6 +487,7 @@
     html += `<span class="it"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#f8fafc" stroke-width="1.6"/></svg>Đã xác minh</span>`;
     html += `<span class="it"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#f0abfc" stroke-dasharray="3 2"/></svg>Cầu nối (mule)</span>`;
     html += `<span class="it"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="rgba(239,68,68,.45)"/></svg>Halo = rủi ro cao</span>`;
+    html += `<span class="it"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#f59e0b" stroke-dasharray="2 2.5"/></svg>Cần xác minh (chỉ liên đới)</span>`;
     $("#legend").innerHTML = html;
   }
 
@@ -513,9 +523,9 @@
   function loadDetail(id, soft) {
     clearTimeout(detailTimer);
     detailTimer = setTimeout(async () => {
-      const r = await fetch(`/api/node/${encodeURIComponent(id)}`);
-      if (!r.ok || S.selected !== id) return;
-      S.detail = await r.json();
+      const detail = await API.call(`api/node/${encodeURIComponent(id)}`).catch(() => null);
+      if (!detail || S.selected !== id) return;
+      S.detail = detail;
       renderInspector(S.detail, soft);
     }, soft ? 400 : 0);
   }
@@ -535,15 +545,14 @@
     const el = $("#inspector");
     const scroll = el.scrollTop;
     el.classList.remove("hidden");
-    const isInd = d.type in { account: 1, phone: 1, domain: 1 };
-    const tier = d.tier ? TIER[d.tier] : null;
-    const st = STATUS_VI[d.status];
+    const isInd = d.type in IND;
+        const st = STATUS_VI[d.status];
     const v = d.verdicts || {};
     const vt = (v.red || 0) + (v.amber || 0) + (v.grey || 0) + (v.green || 0);
     const chain = d.explain_path.length > 1 ? `<div class="sec"><h4>Chuỗi lan truyền bằng chứng</h4><div class="chain">${d.explain_path.map((p, i) => `${i ? '<span class="arr">→</span>' : ""}<span class="n" data-id="${esc(p.id)}" style="border-color:${nodeColor(p)}55">${esc(labelOf(p))} <span style="color:var(--dim)">${Math.round(p.risk * 100)}%</span></span>`).join("")}</div></div>` : "";
     const neighGroups = {};
     for (const nb of d.neighbours) (neighGroups[nb.rel] = neighGroups[nb.rel] || []).push(nb);
-    const neigh = Object.entries(neighGroups).map(([rel, arr]) => `<div style="margin-top:6px"><div class="rel" style="font:10px var(--mono);color:var(--dim);margin:2px 7px">${esc((REL[rel] || {}).vi || rel)} · ${arr.length}</div>${arr.slice(0, 10).map((nb) => `<div class="li" data-id="${esc(nb.id)}">${nodeDot(nb)}<span class="lbl">${esc(labelOf(nb))}</span>${nb.tier ? `<span class="rel" style="color:${TIER[nb.tier].c}">${Math.round(nb.risk * 100)}%</span>` : `<span class="rel">×${nb.w}</span>`}</div>`).join("")}</div>`).join("");
+    const neigh = Object.entries(neighGroups).map(([rel, arr]) => `<div style="margin-top:6px"><div class="rel" style="font:10px var(--mono);color:var(--dim);margin:2px 7px">${esc((REL[rel] || {}).vi || rel)} · ${arr.length}</div>${arr.slice(0, 10).map((nb) => `<div class="li" data-id="${esc(nb.id)}">${nodeDot(nb)}<span class="lbl">${esc(labelOf(nb))}</span>${nb.tier ? `<span class="rel" style="color:${riskColor(nb)}">${Math.round(nb.risk * 100)}%</span>` : `<span class="rel">×${nb.w}</span>`}</div>`).join("")}</div>`).join("");
     const tl = d.timeline.slice(0, 12).map((e) => {
       const k = KIND[e.kind] || {};
       const vv = e.verdict ? ` · <b style="color:${VERDICT[e.verdict][1]}">${VERDICT[e.verdict][0]}</b>` : e.tier != null ? ` · cấp ${e.tier}` : "";
@@ -555,13 +564,15 @@
         ${st ? `<span class="chip ${st[1]}">${st[0]}</span>` : ""}
         ${d.ring ? `<span class="chip" style="color:${ringColor(d.ring)};border-color:${ringColor(d.ring)}66">${d.ring}</span>` : ""}
         ${d.bridge ? '<span class="chip mule">⇄ MULE</span>' : ""}
+        ${d.abused ? '<span class="chip amber">CHÍNH CHỦ, BỊ LỢI DỤNG</span>' : ""}
+        ${d.synthetic ? '<span class="chip">mô phỏng</span>' : '<span class="chip red">dữ liệu công bố thật</span>'}
         <button class="x" id="insp-close">×</button>
       </div>
       <div class="insp-label">${esc(labelOf(d))}</div>
-      <div class="insp-sub">${d.type === "account" ? "STK đã che · khoá HMAC recipient_key" : d.type === "domain" ? "Tên miền (defanged)" : d.type === "phone" ? "SĐT đã che · khoá băm" : esc(TYPE[d.type].vi)}${d.official_of ? ` · chính thức của <b>${esc(d.official_of)}</b>` : ""}</div>
-      ${isInd ? `<div class="gauge-row">${gaugeSvg(d.risk, d.status === "official" ? "#22c55e" : tier.c)}
-        <div class="gauge-txt"><div class="big" style="color:${d.status === "official" ? "#22c55e" : tier.c}">${Math.round(d.risk * 100)}<span style="font-size:14px">%</span></div>
-        <div class="tier" style="color:${d.status === "official" ? "#22c55e" : tier.c}">${d.status === "official" ? "CHÍNH THỨC" : tier.vi}</div>
+      <div class="insp-sub">${d.type === "account" ? "STK đã che · khoá HMAC recipient_key" : d.type === "domain" ? "Tên miền (defanged)" : d.type === "url" ? "Kênh / đường link (defanged)" : d.type === "phone" ? "SĐT đã che · khoá băm" : esc(TYPE[d.type].vi)}${d.official_of ? ` · chính thức của <b>${esc(d.official_of)}</b>` : ""}</div>
+      ${isInd ? `<div class="gauge-row">${gaugeSvg(d.risk, riskColor(d))}
+        <div class="gauge-txt"><div class="big" style="color:${riskColor(d)}">${Math.round(d.risk * 100)}<span style="font-size:14px">%</span></div>
+        <div class="tier" style="color:${riskColor(d)}">${riskLabel(d)}</div>
         <div class="small">bằng chứng riêng ${Math.round(d.base_risk * 100)}% · PageRank ${(d.centrality * 100).toFixed(2)}</div></div></div>` : ""}
       ${d.why.length ? `<div class="sec"><h4>Vì sao?</h4><ul class="why">${d.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
       ${chain}
@@ -599,8 +610,8 @@
   function endPath() { S.pathMode = false; $("#pathbar").classList.add("hidden"); }
   async function tracePath(a, b) {
     endPath();
-    const r = await (await fetch(`/api/path?src=${encodeURIComponent(a)}&dst=${encodeURIComponent(b)}`)).json();
-    if (!r.path.length) { toast("", "Không có đường nối", "Hai thực thể nằm ở hai mạng tách biệt."); return; }
+    const r = await API.call(`api/path?src=${encodeURIComponent(a)}&dst=${encodeURIComponent(b)}`).catch((e) => ({ path: [], links: [], error: e.message }));
+    if (!r.path.length) { toast("", "Không có đường nối", r.error || "Hai thực thể không dùng chung hạ tầng nào (không tính tổ chức và nhóm)."); return; }
     S.pathNodes = new Set(r.path.map((p) => p.id));
     S.pathLinks = new Set(r.links.map((l) => linkKey(l.source, l.target)));
     repaint3D();
@@ -630,17 +641,19 @@
 
   // ---------------------------------------------------------------- dossier
   async function openDossier(id) {
-    const d = await (await fetch(`/api/dossier/${encodeURIComponent(id)}`)).json();
+    const d = await API.call(`api/dossier/${encodeURIComponent(id)}`).catch((e) => { toast("", "Không mở được hồ sơ", e.message); return null; });
+    if (!d) return;
     const s = d.subject;
-    const tc = s.tier ? TIER[s.tier].c : "#94a3b8";
+    const tc = s.tier ? riskColor(s) : "#94a3b8";
+    const origin = { synthetic: "DỮ LIỆU MÔ PHỎNG", mixed: "CÓ DỮ LIỆU MÔ PHỎNG", public_warning: "DỮ LIỆU CẢNH BÁO CÔNG KHAI" }[d.data_origin];
     $("#dossier").innerHTML = `
-      <div class="m-head"><div><div class="stamp">HỒ SƠ TRUY VẾT · DỮ LIỆU MÔ PHỎNG</div><h2 style="margin-top:10px">${esc(d.title)}</h2>
+      <div class="m-head"><div><div class="stamp">HỒ SƠ TRUY VẾT · ${origin}</div><h2 style="margin-top:10px">${esc(d.title)}</h2>
         <div class="sub">Sinh lúc ${new Date(d.generated_at).toLocaleString("vi-VN")} · FraudWave Atlas · Zero-PII</div></div>
-        <div class="acts"><button class="btn sm" id="dl-json">⭳ JSON</button><button class="btn primary sm" id="dl-print">⎙ In / PDF</button><button class="btn ghost sm" id="dl-close">Đóng</button></div></div>
+        <div class="acts"><button class="btn sm" id="dl-json">⭳ JSON</button>${d.ring ? '<button class="btn sm" id="dl-stix">⭳ STIX 2.1</button>' : ""}<button class="btn primary sm" id="dl-print">⎙ In / PDF</button><button class="btn ghost sm" id="dl-close">Đóng</button></div></div>
       <div class="doc-grid">
         <div class="doc-box"><h4>Đối tượng</h4>
           <div style="font:600 20px var(--mono)">${esc(s.label)}</div>
-          <div style="color:var(--muted);margin:4px 0 10px">${esc(TYPE[s.type].vi)}${s.bank ? " · " + esc(s.bank) : ""} · <span style="color:${tc}">rủi ro ${Math.round(s.risk * 100)}% ${s.tier ? TIER[s.tier].vi : ""}</span></div>
+          <div style="color:var(--muted);margin:4px 0 10px">${esc(TYPE[s.type].vi)}${s.bank ? " · " + esc(s.bank) : ""} · <span style="color:${tc}">rủi ro ${Math.round(s.risk * 100)}% ${s.tier ? riskLabel(s) : ""}</span></div>
           <ul class="why">${d.why.map((w) => `<li>${esc(w)}</li>`).join("") || "<li>Không có tín hiệu rủi ro</li>"}</ul>
           ${d.explain_path.length > 1 ? `<h4 style="margin-top:12px">Chuỗi bằng chứng</h4><div class="chain">${d.explain_path.map((p, i) => `${i ? '<span class="arr">→</span>' : ""}<span class="n">${esc(p)}</span>`).join("")}</div>` : ""}
         </div>
@@ -666,11 +679,19 @@
     $("#modal-dossier").classList.remove("hidden");
     $("#dl-close").onclick = () => $("#modal-dossier").classList.add("hidden");
     $("#dl-print").onclick = () => window.print();
-    $("#dl-json").onclick = () => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" }));
-      a.download = `atlas-dossier-${s.label.replace(/[^\w.-]+/g, "_")}.json`; a.click();
+    $("#dl-json").onclick = () => download(`atlas-dossier-${s.label.replace(/[^\w.-]+/g, "_")}.json`, d);
+    if ($("#dl-stix")) $("#dl-stix").onclick = async () => {
+      const r = await fetch(`api/stix/${d.ring.id}`).catch(() => null);
+      if (!r || !r.ok) return toast("", "Không xuất được STIX", "Cần máy chủ đang chạy.");
+      download(`fraudwave-${d.ring.id}.stix.json`, await r.json());
+      toast("cyan", "Đã xuất STIX 2.1", `SHA-256 ${r.headers.get("x-bundle-sha256").slice(0, 32)}…`);
     };
+  }
+
+  function download(name, data) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    a.download = name; a.click();
   }
 
   // ---------------------------------------------------------------- architecture modal
@@ -678,12 +699,14 @@
     const s = S.stats;
     $("#arch").innerHTML = `
       <div class="m-head"><div><h2>Kiến trúc FraudWave Atlas</h2><div class="sub">Event-sourced Fraud Knowledge Graph · từ tín hiệu cộng đồng tới hồ sơ điều tra</div></div>
-        <div class="acts"><button class="btn ghost sm" id="arch-close">Đóng</button></div></div>
+        <div class="acts"><div class="seg" id="arch-tabs"><button data-t="arch" class="on">Kiến trúc</button><button data-t="measure">Đo lường</button></div><button class="btn ghost sm" id="arch-close">Đóng</button></div></div>
+      <div id="tab-measure" class="hidden"></div>
+      <div id="tab-arch">
       <div class="arch-flow">
         <div class="arch-node" style="--c:#5865f2"><div class="k">01 · CAPTURE</div><div class="n">Discord Bot</div><div class="d">Băm HMAC mọi ID tại bot. /report · /confirm</div></div>
         <div class="arch-node" style="--c:#38bdf8"><div class="k">02 · UNDERSTAND</div><div class="n">Guardians</div><div class="d">ViSoBERT Claim Frame V2 + luật B1–B5 → cấp 0–3 · <code>/v1/screen</code></div></div>
         <div class="arch-node" style="--c:#a78bfa"><div class="k">03 · DECIDE</div><div class="n">SafeTransfer</div><div class="d">HCSRI · claim–payee mismatch → ĐỎ/VÀNG/XÁM/XANH</div></div>
-        <div class="arch-node" style="--c:#f59e0b"><div class="k">04 · LOG</div><div class="n">Event Log</div><div class="d">Append-only, Zero-PII (<code>rk_</code> + STK che). <code>POST /api/ingest</code>, idempotent theo event_id</div></div>
+        <div class="arch-node" style="--c:#f59e0b"><div class="k">04 · LOG</div><div class="n">Event Log</div><div class="d">JSONL append-only, Zero-PII (<code>rk_</code> + STK che). <code>POST /api/ingest</code>, idempotent theo event_id</div></div>
         <div class="arch-node" style="--c:#22d3ee"><div class="k">05 · PROJECT</div><div class="n">Knowledge Graph</div><div class="d">Entity resolution theo recipient_key / SĐT băm / domain. ${s.nodes} node · ${s.links} cạnh · ${s.events} sự kiện</div></div>
         <div class="arch-node" style="--c:#ef4444"><div class="k">06 · ACT</div><div class="n">Atlas Console</div><div class="d">SSE real-time · time-travel · hồ sơ truy vết cho cơ quan chức năng</div></div>
       </div>
@@ -691,16 +714,22 @@
         <div class="algo"><div class="h"><span>A1</span>Evidence-Decay Propagation</div><p>Rủi ro lan từ bằng chứng đã xác minh qua <b>hạ tầng</b> (STK · SĐT · domain · chuyên án), ×0.7 mỗi bước, <b>trần 70%</b>: liên đới chỉ là manh mối, chỉ bằng chứng riêng mới lên NGHIÊM TRỌNG. Mỗi điểm có chuỗi giải thích.</p></div>
         <div class="algo"><div class="h"><span>A2</span>Không lan qua tổ chức</div><p>Node tổ chức & nhóm <b>không dẫn rủi ro</b>: nếu không, TK chính thức của EVN sẽ bị nhuộm đỏ chỉ vì kẻ gian giả danh EVN. Đây là claim–payee mismatch của SafeTransfer, áp dụng lên đồ thị.</p></div>
         <div class="algo"><div class="h"><span>A3</span>Louvain + ID ổn định</div><p>Phát hiện cộng đồng (đường dây) trên đồ thị hạ tầng có trọng số; ghép Jaccard giữa các lần tính để đường dây giữ tên & màu khi lớn dần.</p></div>
-        <div class="algo"><div class="h"><span>A4</span>Money-mule / cầu nối</div><p>Thực thể có láng giềng thuộc ≥2 đường dây = tài khoản trung chuyển; xếp hạng bằng betweenness. PageRank có trọng số cho mức độ trung tâm.</p></div>
+        <div class="algo"><div class="h"><span>A4</span>Money-mule / cầu nối</div><p>Thực thể được dùng dưới <b>≥2 danh nghĩa giả khác nhau</b> = hạ tầng dùng chung; xếp hạng bằng betweenness. (Cách đếm theo cộng đồng Louvain chỉ đúng ~30% trên dữ liệu mô phỏng nên đã bỏ.)</p></div>
         <div class="algo"><div class="h"><span>A5</span>Wave detection</div><p>Tỷ trọng của mỗi tổ chức bị giả danh trong 60s gần nhất so với nền dài hạn (≥3×, ≥9 tin) → cảnh báo sớm chiến dịch mới, không báo động khi lưu lượng chỉ tăng chung.</p></div>
-        <div class="algo"><div class="h"><span>A6</span>Anti-poisoning</div><p>Báo cáo chưa xác minh bị giới hạn 30%: kẻ xấu không thể "đầu độc" đồ thị để bôi đỏ tài khoản người vô tội bằng báo cáo giả.</p></div>
+        <div class="algo"><div class="h"><span>A6</span>Anti-poisoning</div><p>Báo cáo chưa xác minh tối đa 30%. SafeTransfer chỉ nhận manh mối khi có bằng chứng <b>đã xác minh</b> cách ≤2 bước, và chỉ nâng tối đa <b>VÀNG</b>. Verdict do đồ thị gây ra không được tính ngược lại.</p></div>
       </div>
       <div class="principles">
         <div class="pr"><b>AI để hiểu · Luật để quyết định · Người để xác nhận</b>Graph đưa manh mối; verdict vẫn do HCSRI, bằng chứng vẫn cần /confirm hoặc cơ quan chức năng.</div>
         <div class="pr"><b>Zero-PII by contract</b>Event schema từ chối STK/SĐT chưa che ngay tại cửa; không có trường nội dung tin nhắn.</div>
         <div class="pr"><b>Event-sourced → Time-travel</b>Đồ thị là projection của log bất biến: tua lại, phát lại, kiểm toán được mọi kết luận.</div>
-        <div class="pr"><b>Real-time</b>Ingest → recompute (&lt;100 ms với vài trăm node) → đẩy delta qua Server-Sent Events.</div>
-      </div>`;
+        <div class="pr"><b>Real-time</b>Ingest → recompute → đẩy delta qua Server-Sent Events.</div>
+      </div></div>`;
+    document.querySelectorAll("#arch-tabs button").forEach((b) => (b.onclick = () => {
+      document.querySelectorAll("#arch-tabs button").forEach((x) => x.classList.toggle("on", x === b));
+      $("#tab-arch").classList.toggle("hidden", b.dataset.t !== "arch");
+      $("#tab-measure").classList.toggle("hidden", b.dataset.t !== "measure");
+      if (b.dataset.t === "measure") window.AtlasModes.renderMetrics($("#tab-measure"));
+    }));
     $("#modal-arch").classList.remove("hidden");
     $("#arch-close").onclick = () => $("#modal-arch").classList.add("hidden");
   }
@@ -721,7 +750,7 @@
     const tt = $("#tooltip");
     document.body.style.cursor = n ? "pointer" : "";
     if (!n) { tt.classList.add("hidden"); return; }
-    tt.innerHTML = `<div class="l">${esc(labelOf(n))}</div><div class="s">${esc(TYPE[n.type].vi)}${n.tier ? ` · <span style="color:${TIER[n.tier].c}">rủi ro ${Math.round(n.risk * 100)}%</span>` : ""}${n.ring ? ` · ${n.ring}` : ""}${n.status && STATUS_VI[n.status] ? ` · ${STATUS_VI[n.status][0]}` : ""}</div>`;
+    tt.innerHTML = `<div class="l">${esc(labelOf(n))}</div><div class="s">${esc(TYPE[n.type].vi)}${n.tier ? ` · <span style="color:${riskColor(n)}">${n.assoc && n.risk >= 0.3 ? "cần xác minh" : "rủi ro"} ${Math.round(n.risk * 100)}%</span>` : ""}${n.ring ? ` · ${n.ring}` : ""}${n.status && STATUS_VI[n.status] ? ` · ${STATUS_VI[n.status][0]}` : ""}</div>`;
     tt.classList.remove("hidden");
   }
   document.addEventListener("mousemove", (e) => { const tt = $("#tooltip"); tt.style.left = e.clientX + 14 + "px"; tt.style.top = e.clientY + 14 + "px"; });
@@ -732,7 +761,7 @@
     const q = e.target.value.trim();
     if (!q) return $("#search-results").classList.add("hidden");
     searchTimer = setTimeout(async () => {
-      const res = await (await fetch(`/api/search?q=${encodeURIComponent(q)}`)).json();
+      const res = await API.call("api/search", { q }).catch(() => []);
       const dd = $("#search-results");
       dd.innerHTML = res.length ? res.map((n, i) => `<div class="dd-item${i ? "" : " act"}" data-id="${esc(n.id)}">${nodeDot(n)}<span class="lbl">${esc(labelOf(n))}</span><span class="chip">${esc(TYPE[n.type].vi)}</span>${n.tier ? `<span class="chip" style="color:${TIER[n.tier].c}">${Math.round(n.risk * 100)}%</span>` : ""}</div>`).join("") : '<div class="empty" style="padding:8px">Không tìm thấy</div>';
       dd.classList.remove("hidden");
@@ -787,7 +816,7 @@
     document.querySelectorAll("#seg-color button").forEach((x) => x.classList.toggle("on", x === b));
     repaint3D();
   }));
-  const sim = (action, extra = {}) => fetch("/api/sim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) }).then((r) => r.json());
+  const sim = (action, extra = {}) => API.call("api/sim", { action, ...extra }).catch((e) => { toast("", "Không điều khiển được mô phỏng", e.message); return S.sim; });
   $("#btn-sim").onclick = async () => { S.sim = await sim(S.sim.running ? "stop" : "start"); syncSimBtn(); };
   $("#btn-wave").onclick = () => { sim("wave", { org: "BHXH-demo" }); toast("", "Đang mô phỏng đợt sóng…", "Một chiến dịch giả danh BHXH-demo bùng phát trên nhiều nhóm với domain mới."); };
   $("#btn-ring").onclick = () => { sim("new_ring"); toast("", "Đường dây mới đang xuất hiện…", "Quan sát cộng đồng mới hình thành trên đồ thị."); };
@@ -808,9 +837,23 @@
   });
   document.querySelectorAll(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.classList.add("hidden"); }));
 
+  $("#btn-groups").onclick = () => { S.showGroups = !S.showGroups; $("#btn-groups").classList.toggle("primary", S.showGroups); refreshGraph(); };
+
+  // While a viewer works through Case Lab or the public page, their picture stands still.
+  function onStream(m) {
+    if (S.frozen) { S.frozen.push(m); if (S.frozen.length > 300) S.frozen.shift(); return; }
+    if (m.type === "update") applyUpdate(m);
+    else if (m.type === "sim") { S.sim = m.sim; syncSimBtn(); }
+  }
+  function freeze(on) {
+    API.paused = on;
+    if (on) S.frozen = S.frozen || [];
+    else if (S.frozen) { const held = S.frozen; S.frozen = null; held.forEach(onStream); }
+  }
+
   // ---------------------------------------------------------------- boot
   async function boot() {
-    const d = await (await fetch("/api/graph")).json();
+    const d = await API.boot();
     d.nodes.forEach((n) => upsertNode(n, false));
     d.links.forEach((l) => upsertLink(l));
     S.rings = d.rings; S.stats = d.stats; S.waves = d.waves; S.sim = d.sim;
@@ -819,15 +862,12 @@
     await setMode("2d");
     setTimeout(fitAll, 1800);
     syncSimBtn();
-
-    const es = new EventSource("/api/stream");
-    es.onmessage = (ev) => {
-      const m = JSON.parse(ev.data);
-      if (m.type === "update") applyUpdate(m);
-      else if (m.type === "sim") { S.sim = m.sim; syncSimBtn(); }
-    };
+    $("#offline-badge").classList.toggle("hidden", !API.offline);
+    API.stream(onStream);
     setInterval(updateEpm, 1000);
     setInterval(() => S.timeCursor == null && renderRings(), 15000);
+    window.AtlasModes.ready();
   }
-  boot();
+  window.Atlas = { S, $, esc, TYPE, TIER, labelOf, riskColor, riskLabel, ringColor, refreshGraph, repaint3D, select, focusRing, toast, download, freeze, fitAll };
+  window.addEventListener("DOMContentLoaded", boot);
 })();

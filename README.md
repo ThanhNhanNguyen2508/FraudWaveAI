@@ -118,6 +118,7 @@ FraudWaveAI/
 │   ├── scripts/             seed, import dataset, đánh giá, đóng gói deploy, TestKit
 │   ├── FraudWave_BTC_TestKit.zip   bộ ca kiểm thử cho Ban Tổ chức (chỉ dữ liệu mô phỏng)
 │   └── README.md, README_DEPLOY.md
+├── atlas/                   FraudWave Atlas: knowledge graph truy vết, Case Lab (xem atlas/README.md)
 ├── guardian/                Guardians: /v1/screen, ViSoBERT Claim Frame, bộ luật B1–B5
 ├── discord/                 Discord Bot + trình mô phỏng NPC
 ├── deploy/                  Docker Compose, Dockerfile, nginx, systemd (xem mục 4.5)

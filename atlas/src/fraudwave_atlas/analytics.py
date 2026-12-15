@@ -2,29 +2,35 @@
 
 1. Base risk        : from evidence only (verified > red verdict > tier > amber > reports).
 2. Evidence-Decay Propagation: risk flows to neighbours over the *infrastructure* subgraph
-   (accounts, phones, domains, authority cases), x0.6 per hop, capped at 0.7. Association is a
-   lead, never a verdict: an entity only reaches CRITICAL with its own verified evidence.
+   (accounts, phones, domains, urls, authority cases), x0.7 per hop, capped at 0.7. Association
+   is a lead, never a verdict: an entity only reaches CRITICAL with its own verified evidence.
    Org and group nodes are NOT conduits: otherwise EVN's official account would turn red just
    because scammers impersonate EVN (the claim-payee mismatch idea, applied to the graph).
-3. Scam rings       : Louvain communities on the infrastructure subgraph, ids kept stable across
+3. Network lead     : the same propagation seeded by *verified* evidence only. It is the single
+   thing SafeTransfer may act on (to AMBER at most), so unverified reports cannot poison it.
+4. Scam rings       : Louvain communities on the infrastructure subgraph, ids kept stable across
    recomputes by Jaccard matching so a ring keeps its name and colour while it grows.
-4. Bridges / mules  : entities whose neighbours span two or more rings (money-layering hubs),
-   ranked by betweenness centrality.
-5. Waves            : burst detection per impersonated org (last 60 s vs 15 min baseline).
+5. Mules / bridges  : an indicator used under two or more different impersonation stories.
+   (Spanning two Louvain rings was tried first: Louvain splits large rings, and precision
+   against the generator's ground truth was about 0.3.)
+6. Waves            : burst detection per impersonated org, on event time.
 """
 
 import heapq
 import time
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
+from statistics import median
 
 import networkx as nx
 
-from fraudwave_atlas.graph import INDICATOR_TYPES, WARNED_BY, GraphStore, ms
+from fraudwave_atlas.graph import INDICATOR_TYPES, GraphStore
 
 HOP_DECAY = 0.7
 ASSOCIATION_CAP = 0.7
 REPORT_CAP = 0.3  # anti-poisoning: unverified reports alone stay LOW/MEDIUM
+LEAD_THRESHOLD = 0.45  # verified evidence at most two hops away (0.7, 0.49; three hops is 0.34)
+SHOWN_THRESHOLD = 0.3
 RING_MIN_SIZE = 3
 ACTIVE_WINDOW_MS = 10 * 60 * 1000
 
@@ -36,6 +42,10 @@ SCAM_TYPE_VI = {
     "job_task": "Việc nhẹ lương cao",
     "phishing_link": "Link giả mạo",
     "loan": "Vay tiền",
+    "online_prize_fraud": "Trúng thưởng giả",
+    "online_shopping_fraud": "Mua hàng online",
+    "purchase_deposit_fraud": "Đặt cọc mua hàng",
+    "service_payment_fraud": "Thanh toán dịch vụ",
     "other": "Khác",
 }
 
@@ -45,7 +55,7 @@ def risk_tier(r: float) -> str:
         return "critical"
     if r >= 0.55:
         return "high"
-    if r >= 0.3:
+    if r >= SHOWN_THRESHOLD:
         return "medium"
     return "low"
 
@@ -72,7 +82,7 @@ def base_risk(store: GraphStore, nid: str) -> float:
 
 
 def infra_subgraph(store: GraphStore) -> nx.Graph:
-    """Accounts, phones, domains and authority cases; officials excluded (never conduits)."""
+    """Accounts, phones, links and authority cases; official channels excluded (never conduits)."""
     keep = [
         n
         for n, a in store.g.nodes(data=True)
@@ -81,11 +91,35 @@ def infra_subgraph(store: GraphStore) -> nx.Graph:
     return store.g.subgraph(keep)
 
 
+def propagate(store: GraphStore, h: nx.Graph, seeds: dict[str, float]) -> tuple[dict, dict]:
+    """Max-product spread from the seeds over `h`; returns (score, predecessor toward the seed)."""
+    best = dict(seeds)
+    via: dict[str, str | None] = dict.fromkeys(seeds)
+    heap = [(-r, n) for n, r in best.items() if r > 0 and n in h]
+    heapq.heapify(heap)
+    while heap:
+        negr, u = heapq.heappop(heap)
+        r = -negr
+        if r < best[u] - 1e-9:
+            continue
+        for v in h.neighbors(u):
+            cand = min(r * HOP_DECAY, ASSOCIATION_CAP)
+            if store.g.nodes[v]["type"] == "case":
+                cand = r  # a case node just ties its accounts together; no decay through it
+            if cand > best[v] + 1e-9:
+                best[v] = cand
+                via[v] = u
+                heapq.heappush(heap, (-cand, v))
+    return best, via
+
+
 @dataclass
 class Analysis:
     risk: dict[str, float] = field(default_factory=dict)
     base: dict[str, float] = field(default_factory=dict)
-    via: dict[str, str | None] = field(default_factory=dict)  # predecessor toward the seed
+    via: dict[str, str | None] = field(default_factory=dict)
+    verified_risk: dict[str, float] = field(default_factory=dict)
+    verified_via: dict[str, str | None] = field(default_factory=dict)
     ring_of: dict[str, str] = field(default_factory=dict)
     rings: list[dict] = field(default_factory=list)
     bridges: dict[str, float] = field(default_factory=dict)
@@ -100,53 +134,39 @@ class Engine:
         self._ring_members: dict[str, set[str]] = {}
         self._next_ring = 1
 
+    def fork(self, store: GraphStore) -> "Engine":
+        """An engine for a forked store that keeps naming rings the same way."""
+        twin = Engine(store)
+        twin._ring_members = {rid: set(m) for rid, m in self._ring_members.items()}
+        twin._next_ring = self._next_ring
+        return twin
+
     def recompute(self) -> Analysis:
         store, g = self.store, self.store.g
         h = infra_subgraph(store)
         an = Analysis()
 
-        # 1+2. base risk, then decay propagation (max-product shortest path from any seed).
         for n in g.nodes:
             an.base[n] = base_risk(store, n) if g.nodes[n]["type"] in INDICATOR_TYPES else 0.0
-        best = dict(an.base)
-        via: dict[str, str | None] = {n: None for n in g.nodes}
-        heap = [(-r, n) for n, r in best.items() if r > 0 and n in h]
-        heapq.heapify(heap)
-        while heap:
-            negr, u = heapq.heappop(heap)
-            r = -negr
-            if r < best[u] - 1e-9:
-                continue
-            for v in h.neighbors(u):
-                cand = min(r * HOP_DECAY, ASSOCIATION_CAP)
-                if g.nodes[v]["type"] == "case":
-                    cand = r  # a case node just ties its accounts together; no decay through it
-                if cand > best[v] + 1e-9:
-                    best[v] = cand
-                    via[v] = u
-                    heapq.heappush(heap, (-cand, v))
+        an.risk, an.via = propagate(store, h, an.base)
+        verified = {n: (r if r >= 1.0 else 0.0) for n, r in an.base.items()}
+        an.verified_risk, an.verified_via = propagate(store, h, verified)
         for n, a in g.nodes(data=True):
             if a["type"] == "case":
-                best[n] = max((best[m] for m in h.neighbors(n)), default=0.0) if n in h else 0.0
-        an.risk, an.via = best, via
+                an.risk[n] = max((an.risk[m] for m in h.neighbors(n)), default=0.0) if n in h else 0.0
 
-        # 3. rings (Louvain on infrastructure, weighted by co-occurrence count).
         comms = []
         if h.number_of_edges():
-            comms = [
-                set(c) for c in nx.community.louvain_communities(h, weight="weight", seed=42) if len(c) >= RING_MIN_SIZE
-            ]
+            found = nx.community.louvain_communities(h, weight="weight", seed=42)
+            comms = [set(c) for c in found if len(c) >= RING_MIN_SIZE]
         an.ring_of = self._stable_ring_ids(comms)
 
-        # 4. centrality + bridges.
         if h.number_of_nodes() > 2:
             an.centrality = pagerank(h)
+        mules = [n for n in h.nodes if g.nodes[n]["type"] in INDICATOR_TYPES and len(g.nodes[n]["claims"]) >= 2]
+        if mules:
             btw = nx.betweenness_centrality(h, k=min(150, h.number_of_nodes()), seed=7)
-            for n in h.nodes:
-                rings_seen = {an.ring_of.get(m) for m in h.neighbors(n)} | {an.ring_of.get(n)}
-                rings_seen.discard(None)
-                if len(rings_seen) >= 2 and g.nodes[n]["type"] in INDICATOR_TYPES:
-                    an.bridges[n] = round(btw.get(n, 0.0), 4)
+            an.bridges = {n: round(btw.get(n, 0.0), 4) for n in mules}
 
         an.rings = self._ring_summaries(an)
         an.stats = self._stats(an)
@@ -157,7 +177,7 @@ class Engine:
         prev = self._ring_members
         used: set[str] = set()
         out: dict[str, set[str]] = {}
-        for c in sorted(comms, key=len, reverse=True):
+        for c in sorted(comms, key=lambda c: (-len(c), min(c))):
             match, score = None, 0.3
             for rid, members in prev.items():
                 if rid in used:
@@ -181,31 +201,38 @@ class Engine:
             by_ring[rid].append(n)
         rings = []
         for rid, members in by_ring.items():
-            orgs, groups, scam, authorities = Counter(), set(), Counter(), set()
-            types = Counter()
-            first, last, hits, verified = None, 0, 0, 0
+            orgs, groups, scam, authorities, types = Counter(), set(), Counter(), set(), Counter()
+            first, last, hits, verified, first_fw, first_warned = None, 0, 0, 0, None, None
+            synthetic = True
             for n in members:
                 a = g.nodes[n]
                 types[a["type"]] += 1
                 scam.update(a["scam_types"])
+                orgs.update(a["claims"])
                 groups |= a["groups"]
                 authorities |= {x for x in a["authorities"] if x}
                 first = a["first_seen"] if first is None else min(first, a["first_seen"])
                 last = max(last, a["last_seen"])
                 hits += a["hits"]
                 verified += self.store.status(n) == "verified"
-                for m in g.neighbors(n):
-                    if g.nodes[m]["type"] == "org":
-                        orgs[g.nodes[m]["label"]] += g.edges[n, m]["weight"]
+                synthetic = synthetic and a["synthetic"]
+                if a["first_fw"] is not None:
+                    first_fw = a["first_fw"] if first_fw is None else min(first_fw, a["first_fw"])
+                if a["first_warned"] is not None:
+                    first_warned = a["first_warned"] if first_warned is None else min(first_warned, a["first_warned"])
             top_scam = scam.most_common(1)[0][0] if scam else "other"
             top_org = orgs.most_common(1)[0][0] if orgs else None
             name = SCAM_TYPE_VI.get(top_scam, top_scam) + (f" · {top_org}" if top_org else "")
             risks = [an.risk[n] for n in members]
+            # how long FraudWave saw this ring before anyone published or confirmed a warning
+            lead = None
+            if first_fw is not None and first_warned is not None and first_warned > first_fw:
+                lead = round((first_warned - first_fw) / 3_600_000, 1)
             rings.append(
                 {
                     "id": rid,
                     "name": name,
-                    "size": len(members),
+                    "size": sum(types[t] for t in INDICATOR_TYPES),
                     "types": dict(types),
                     "scam_type": top_scam,
                     "orgs": [o for o, _ in orgs.most_common(3)],
@@ -217,11 +244,13 @@ class Engine:
                     "risk_avg": round(sum(risks) / len(risks), 3),
                     "first_seen": first,
                     "last_seen": last,
+                    "lead_hours": lead,
+                    "synthetic": synthetic,
                     "active": now - last < ACTIVE_WINDOW_MS,
                     "bridges": sum(1 for n in members if n in an.bridges),
                 }
             )
-        rings.sort(key=lambda r: (r["active"], r["risk_max"], r["size"]), reverse=True)
+        rings.sort(key=lambda r: (r["active"], r["risk_max"], r["size"], r["id"]), reverse=True)
         return rings
 
     def _stats(self, an: Analysis) -> dict:
@@ -230,8 +259,7 @@ class Engine:
         ind = [n for n, a in g.nodes(data=True) if a["type"] in INDICATOR_TYPES]
         tiers = Counter(risk_tier(an.risk[n]) for n in ind)
         statuses = Counter(self.store.status(n) for n in ind)
-        # "caught before reported": MEDIUM+ only through association, no own evidence or report.
-        pre = sum(1 for n in ind if an.risk[n] >= 0.3 and an.base[n] == 0 and not g.nodes[n]["kinds"]["user_report"])
+        leads = [r["lead_hours"] for r in an.rings if r["lead_hours"] is not None]
         return {
             "nodes": g.number_of_nodes(),
             "links": g.number_of_edges(),
@@ -243,72 +271,90 @@ class Engine:
             "rings": len(an.rings),
             "active_rings": sum(r["active"] for r in an.rings),
             "bridges": len(an.bridges),
-            "pre_emptive": pre,
+            "pre_emptive": sum(1 for n in ind if self.pre_emptive(an, n)),
+            "median_lead_hours": round(median(leads), 1) if leads else None,
+            "real_entities": sum(not g.nodes[n]["synthetic"] for n in ind),
             "cases": types.get("case", 0),
         }
 
+    def pre_emptive(self, an: Analysis, nid: str) -> bool:
+        """Flagged only through association: no evidence of its own and nobody reported it."""
+        reported = self.store.g.nodes[nid]["kinds"]["user_report"]
+        return an.risk[nid] >= SHOWN_THRESHOLD and an.base[nid] == 0 and not reported
+
     # -- explanations ----------------------------------------------------------------------
-    def explain(self, nid: str) -> list[str]:
+    def explain(self, nid: str, verified_only: bool = False) -> list[str]:
         """Path from the evidence seed to this node (seed first)."""
-        path, cur, guard = [], nid, 0
-        while cur is not None and guard < 50:
+        via = self.analysis.verified_via if verified_only else self.analysis.via
+        path, cur = [], nid
+        while cur is not None and cur not in path and len(path) < 50:
             path.append(cur)
-            cur = self.analysis.via.get(cur)
-            guard += 1
+            cur = via.get(cur)
         return list(reversed(path))
 
-    def case_members(self, nid: str) -> list[str]:
-        g = self.store.g
-        return [m for m in g.neighbors(nid) if g.edges[nid, m]["rel"] == WARNED_BY]
+    def network_lead(self, nid: str) -> bool:
+        """True when verified evidence is close enough to warn before money moves (AMBER only)."""
+        if nid not in self.store.g or self.store.status(nid) == "official":
+            return False
+        return self.analysis.verified_risk.get(nid, 0.0) >= LEAD_THRESHOLD
 
 
 class WaveDetector:
-    """Share-shift burst detection per impersonated org.
+    """Share-shift burst detection per impersonated org, on *event* time.
 
-    An org is "in a wave" when its share of the last 60 s of live traffic is >= 3x its
-    long-run share (everything older than the window) and it has at least 9 hits in that window. Comparing
-    shares, not raw counts, keeps the detector quiet when overall traffic simply grows.
+    An org is "in a wave" when its share of the last 60 s is >= 3x its long-run share and it has
+    at least 9 hits in that window. Comparing shares, not raw counts, keeps the detector quiet
+    when overall traffic simply grows. An org with no history is a new campaign, not a wave.
+    The clock is the newest event time seen, so a replay detects the same things as live traffic.
     """
 
-    WINDOW_S, MIN_COUNT, RATIO = 60, 9, 3.0
+    WINDOW_S, MIN_COUNT, RATIO, MIN_HISTORY = 60, 9, 3.0, 3
 
     def __init__(self) -> None:
         self.total: Counter = Counter()
         self.n = 0
         self.live: deque = deque()
         self.active: dict[str, dict] = {}
+        self.clock = 0.0
+        self._seen_at = time.monotonic()
 
     def observe(self, key: str | None, ts_s: float, group: str | None, indicators: list[str]):
         if not key:
             return None
-        if ts_s < time.time() - self.WINDOW_S:
-            self.total[key] += 1  # history replay only feeds the long-run share
+        if ts_s >= self.clock:
+            self.clock, self._seen_at = ts_s, time.monotonic()
+        if ts_s < self.clock - self.WINDOW_S:
+            self.total[key] += 1  # late or historical: only feeds the long-run share
             self.n += 1
             return None
         self.live.append((ts_s, key, group, tuple(indicators)))
-        return self.evaluate(key)
+        return self.evaluate(key, self.clock)
 
-    def evaluate(self, key: str):
-        now = time.time()
-        while self.live and self.live[0][0] < now - self.WINDOW_S:
-            _, k, _, _ = self.live.popleft()  # leaves the window -> joins the baseline
-            self.total[k] += 1
-            self.n += 1
+    def evaluate(self, key: str, now: float):
+        expired = [x for x in self.live if x[0] < now - self.WINDOW_S]
+        if expired:
+            self.live = deque(x for x in self.live if x[0] >= now - self.WINDOW_S)
+            for x in expired:  # leaves the window -> joins the baseline
+                self.total[x[1]] += 1
+                self.n += 1
         recent = [x for x in self.live if x[1] == key]
         share_now = len(recent) / max(len(self.live), 1)
         share_hist = self.total[key] / max(self.n, 1)
         ratio = share_now / max(share_hist, 0.02)
-        if len(recent) >= self.MIN_COUNT and ratio >= self.RATIO:
-            w = self.active.get(key) or {"org": key, "started": ms_now(), "peak": 0}
+        new = self.total[key] < self.MIN_HISTORY
+        if len(recent) >= self.MIN_COUNT and (new or ratio >= self.RATIO):
+            w = self.active.get(key)
+            if w is None:
+                w = {"org": key, "started": int(now * 1000), "peak": 0, "kind": "new" if new else "wave"}
             w.update(
                 count=len(recent),
-                ratio=round(ratio, 1),
+                ratio=None if w["kind"] == "new" else round(ratio, 1),
                 share_now=round(share_now, 3),
                 share_hist=round(share_hist, 3),
                 peak=max(w["peak"], len(recent)),
                 groups=len({x[2] for x in recent if x[2]}),
                 indicators=len({i for x in recent for i in x[3]}),
-                updated=ms_now(),
+                updated=int(now * 1000),
             )
             self.active[key] = w
             return w
@@ -316,10 +362,12 @@ class WaveDetector:
             self.active.pop(key)
         return None
 
-    def snapshot(self) -> list[dict]:
+    def snapshot(self, now: float | None = None) -> list[dict]:
+        # event time keeps flowing between events, so an old wave fades when traffic stops
+        now = self.clock + (time.monotonic() - self._seen_at) if now is None else now
         for k in list(self.active):
-            self.evaluate(k)
-        return sorted(self.active.values(), key=lambda w: w["ratio"], reverse=True)
+            self.evaluate(k, now)
+        return sorted(self.active.values(), key=lambda w: (w["ratio"] or 999, w["count"]), reverse=True)
 
 
 def pagerank(h: nx.Graph, d: float = 0.85, iters: int = 30) -> dict[str, float]:
@@ -339,10 +387,3 @@ def pagerank(h: nx.Graph, d: float = 0.85, iters: int = 30) -> dict[str, float]:
                     nxt[v] += d * pr[u] * e.get("weight", 1) / wsum[u]
         pr = nxt
     return pr
-
-
-def ms_now() -> int:
-    return int(time.time() * 1000)
-
-
-__all__ = ["Engine", "WaveDetector", "Analysis", "risk_tier", "SCAM_TYPE_VI", "ms"]

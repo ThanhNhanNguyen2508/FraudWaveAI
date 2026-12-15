@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>FraudWave Atlas · Knowledge Graph điều tra lừa đảo</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%2305060a' stroke='%2322d3ee' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23f43f5e'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/app.css" />
+  <link rel="stylesheet" href="app.css" />
 </head>
 <body>
   <div id="graph"></div>
@@ -27,6 +27,8 @@
       </div>
     </div>
 
+    <div class="seg views" id="seg-view"><button data-v="live" class="on">Trực tiếp</button><button data-v="citizen">Người dân</button><button data-v="lab">Case Lab</button></div>
+
     <div class="search">
       <svg viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 015.9 12.1l4.2 4.2-1.4 1.4-4.2-4.2A7.5 7.5 0 1110.5 3zm0 2a5.5 5.5 0 100 11 5.5 5.5 0 000-11z"/></svg>
       <input id="search" placeholder="Tìm STK che, SĐT, domain, tổ chức, nhóm…" autocomplete="off" />
@@ -34,6 +36,7 @@
       <div id="search-results" class="dropdown glass hidden"></div>
     </div>
 
+    <div class="chip red hidden" id="offline-badge" title="Đang phát bản ghi, không có máy chủ">BẢN GHI</div>
     <div class="live-pill" id="live-pill"><span class="dot"></span><span id="live-label">LIVE</span> · <b id="epm">0</b>&nbsp;sự kiện/phút</div>
 
     <div class="controls">
@@ -42,6 +45,7 @@
       <button class="btn ghost" id="btn-sim" title="Tạm dừng / chạy luồng sự kiện mô phỏng">⏸</button>
       <button class="btn warn" id="btn-wave" title="Mô phỏng một đợt sóng lừa đảo">⚡ Đợt sóng</button>
       <button class="btn ghost" id="btn-ring" title="Một đường dây mới xuất hiện">＋ Đường dây</button>
+      <button class="btn ghost" id="btn-groups" title="Hiện / ẩn nhóm cộng đồng">◌ Nhóm</button>
       <button class="btn ghost" id="btn-arch" title="Kiến trúc">◈ Kiến trúc</button>
     </div>
   </header>
@@ -60,6 +64,8 @@
 
   <aside class="right glass hidden" id="inspector"></aside>
 
+  <aside class="labpanel glass hidden" id="labpanel"></aside>
+  <div class="citizen hidden" id="citizen"></div>
   <div class="legend glass" id="legend"></div>
   <div class="pathbar glass hidden" id="pathbar"><span class="spin"></span><span id="pathbar-text">Chọn node đích để truy vết đường đi…</span><button class="btn ghost sm" id="path-cancel">Huỷ</button></div>
   <div class="focusbar glass hidden" id="focusbar"><span id="focus-text"></span><button class="btn ghost sm" id="focus-clear">Bỏ tập trung</button></div>
@@ -81,7 +87,10 @@
   <div class="modal hidden" id="modal-dossier"><div class="modal-card glass" id="dossier"></div></div>
   <div class="modal hidden" id="modal-arch"><div class="modal-card glass wide" id="arch"></div></div>
 
-  <script src="/vendor/force-graph.min.js"></script>
-  <script src="/app.js"></script>
+  <script src="vendor/force-graph.min.js"></script>
+  <script src="recording.js"></script>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+  <script src="modes.js"></script>
 </body>
 </html>
