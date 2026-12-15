@@ -58,7 +58,7 @@
   const STEPS = ["Tách tin nhắn", "Nó chạm vào đâu", "Đường dây lộ diện", "Trước khi tiền rời ví", "Bàn giao"];
 
   async function openLab() {
-    L = { step: 1, samples: [], text: "", analysis: null, check: null, handoff: null, includeClaim: false, busy: false, error: "" };
+    L = { step: 1, samples: [], text: "", analysis: null, check: null, first: null, handoff: null, includeClaim: false, busy: false, error: "" };
     render();
     try { L.samples = await API.call("api/lab/samples"); } catch (e) { L.error = e.message; }
     render();
@@ -111,8 +111,9 @@
           <span>Tắt = người chuyển chỉ có số tài khoản, lời tự xưng đã mất giữa chat và ứng dụng ngân hàng.</span></label>
         ${c ? (c.available ? `<div class="small">Người nhận ${esc(c.account)}${c.claim ? ` · tự xưng ${esc(c.claim)}` : ""}</div><div class="vpair">${card("KHÔNG có đồ thị", c.without)}${card("CÓ đồ thị", c.with)}</div>
             ${c.unwired ? '<div class="note warn">SafeTransfer này chưa được nối tới Atlas (đặt FW_ATLAS_URL), nên không nhận được manh mối.</div>' : ""}
-            ${c.with.verdict === c.without.verdict ? `<div class="note">Kết quả không đổi: ${c.graph.lead ? "SafeTransfer đã tự kết luận mà không cần đồ thị." : "chưa có bằng chứng đã xác minh đủ gần, nên đồ thị không được phép đổi gì."}</div>` : ""}`
+            ${c.with.verdict === c.without.verdict && !(a.dna && account(a) && account(a).node.status !== "verified") ? `<div class="note">Kết quả không đổi: ${c.graph.lead ? "SafeTransfer đã tự kết luận mà không cần đồ thị." : "chưa có bằng chứng đã xác minh đủ gần, nên đồ thị không được phép đổi gì."}</div>` : ""}`
           : `<div class="note warn">${esc(c.message)}</div>${c.graph ? `<div class="note">Riêng đồ thị: ${c.graph.lead ? "có manh mối liên đới (đây không phải verdict)." : "không có manh mối."}</div>` : ""}`) : ""}
+        ${c ? confirmBlock(a, c) : ""}
         <button class="btn primary next" data-act="check">${c ? "Kiểm tra lại" : "Kiểm tra trước khi chuyển"}</button>
         ${c ? '<button class="btn next" data-go="5">Bàn giao →</button>' : ""}`;
     }
@@ -124,6 +125,29 @@
       <div class="row"><button class="btn sm" data-act="copy">Sao chép thư</button><button class="btn sm" data-act="dossier">⭳ Hồ sơ JSON</button>${h.stix ? '<button class="btn sm" data-act="stix">⭳ STIX 2.1</button>' : ""}</div>
       ${h.sha256 ? `<div class="small mono">SHA-256 ${h.sha256}</div>` : ""}
       <button class="btn next" data-act="reset">↺ Thử tin khác</button>`;
+  }
+
+  // A script match alone is only a lead: an investigator has to confirm it before the check changes.
+  const account = (a) => a.chips.find((x) => x.node.type === "account");
+  function confirmBlock(a, c) {
+    const acct = account(a);
+    if (!a.dna || !acct) return "";
+    const word = (x) => (x && x.available && VERDICT[x.with.verdict] ? VERDICT[x.with.verdict][0] : null);
+    if (acct.node.status === "verified") {
+      return L.first
+        ? `<div class="note warn"><b>${word(L.first) ? `Trước khi xác nhận: ${word(L.first)}. ` : ""}${word(c) ? `Sau khi điều tra viên xác nhận: ${word(c)}.` : "Điều tra viên đã xác nhận manh mối."}</b></div>`
+        : '<div class="note">Tài khoản này đã được xác nhận trước đó trên máy chủ. Muốn diễn lại từ đầu: khởi động Atlas với ATLAS_DATA_DIR=off.</div>';
+    }
+    return `<div class="note"><b>Đồ thị mới có manh mối kịch bản, chưa được đổi kết quả.</b> Manh mối đã nằm trong hàng chờ điều tra.</div>
+      <button class="btn warn next" data-act="confirm">Đóng vai điều tra viên: xác nhận, rồi kiểm tra lại</button>`;
+  }
+  async function confirmLead() {
+    L.first = L.check;
+    await API.call("api/queue/decide", { lead_id: `dna_candidate|${account(L.analysis).node.id}`, decision: "confirm", analyst: "dtv-demo" });
+    // a case is a private copy of the graph as it was, so it has to be opened again
+    L.analysis = await API.call("api/lab/analyze", { text: L.text });
+    stage(L.analysis.nodes.map((n) => n.id));
+    L.check = await API.call("api/lab/check", { text: L.text, case_id: L.analysis.case_id, include_claim: L.includeClaim });
   }
 
   function render() {
@@ -147,17 +171,18 @@
   }
 
   $("#labpanel").addEventListener("input", (e) => {
-    if (e.target.id === "lab-text") { L.text = e.target.value; if (L.analysis) { L.analysis = L.check = L.handoff = null; clearStage(); const pos = e.target.selectionStart; render(); const t = $("#lab-text"); t.focus(); t.setSelectionRange(pos, pos); } }
+    if (e.target.id === "lab-text") { L.text = e.target.value; if (L.analysis) { L.analysis = L.check = L.first = L.handoff = null; clearStage(); const pos = e.target.selectionStart; render(); const t = $("#lab-text"); t.focus(); t.setSelectionRange(pos, pos); } }
     if (e.target.id === "lab-claim") { L.includeClaim = e.target.checked; L.check = null; render(); }
   });
   $("#labpanel").addEventListener("click", (e) => {
     const sample = e.target.closest("[data-sample]");
-    if (sample) { L.text = L.samples.find((s) => s.id === sample.dataset.sample).text; L.analysis = L.check = L.handoff = null; clearStage(); return render(); }
+    if (sample) { L.text = L.samples.find((s) => s.id === sample.dataset.sample).text; L.analysis = L.check = L.first = L.handoff = null; clearStage(); return render(); }
     const to = e.target.closest("[data-go], li.done[data-step]");
     if (to) return go(Number(to.dataset.go || to.dataset.step));
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "analyze" && L.text.trim()) run(async () => { L.analysis = await API.call("api/lab/analyze", { text: L.text }); });
     if (act === "check") run(async () => { L.check = await API.call("api/lab/check", { text: L.text, case_id: L.analysis.case_id, include_claim: L.includeClaim }); });
+    if (act === "confirm") run(confirmLead);
     if (act === "handoff") run(async () => { L.handoff = await API.call("api/lab/handoff", { case_id: L.analysis.case_id }); });
     if (act === "copy") copy(L.handoff.letter);
     if (act === "dossier") A.download("atlas-case-dossier.json", L.handoff.dossier);
@@ -252,10 +277,24 @@
       <div class="small">Trung bình ${m.seeds.length} seed · holdout ${m.holdout_days} ngày cuối. Cầu nối được định nghĩa theo "≥2 tổ chức bị giả danh", mà bộ sinh cũng gán theo băng, nên precision cầu nối mang tính vòng.</div>${rounds}${curve}${chat}`;
   }
 
+  // the role picked on the login page: a label, nothing more
+  function showRole() {
+    const names = { citizen: "Người dân", moderator: "Moderator", investigator: "Điều tra viên", bank: "Ngân hàng", agency: "Cơ quan" };
+    let role = null;
+    try { role = sessionStorage.getItem("fw-role"); } catch { /* no storage: no label */ }
+    if (names[role]) { $("#role-chip").textContent = `Vai demo: ${names[role]}`; $("#role-chip").classList.remove("hidden"); }
+  }
+
   // ---------------------------------------------------------------- wiring
   for (const b of document.querySelectorAll("#seg-view button")) b.onclick = () => setView(b.dataset.v);
   window.AtlasModes = {
     renderMetrics,
-    ready: () => { const v = location.hash.slice(1); if (v === "lab" || v === "citizen") setView(v); },
+    ready: () => {
+      const v = location.hash.slice(1);
+      if (v === "lab" || v === "citizen") setView(v);
+      if (v === "queue") document.querySelector('#seg-list [data-v="queue"]').click();
+      if (v.startsWith("ring=")) A.focusRing(decodeURIComponent(v.slice(5)));
+      showRole();
+    },
   };
 })();

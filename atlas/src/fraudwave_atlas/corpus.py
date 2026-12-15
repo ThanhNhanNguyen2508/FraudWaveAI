@@ -62,6 +62,10 @@ def _tokens(text: str) -> list[str]:
     return words + [dna.scam_dna.fold(w) for w in words]
 
 
+# fewer rows than this and a split by province says more about collection than about fraud
+MIN_ROWS_FOR_PLACES, MIN_PLACES = 20, 3
+
+
 class Corpus:
     def __init__(self, path: Path | None = None, provinces: Provinces | None = None) -> None:
         self.provinces = provinces or Provinces()
@@ -122,3 +126,25 @@ class Corpus:
             )  # fmt: skip
             scored.append((row["date"].toordinal() + score * 0.5, row))
         return [row for _, row in sorted(scored, key=lambda x: -x[0])]
+
+    def trending(self, days: int = 30) -> dict:
+        """What the home page may show. No counts and no province split from synthetic rows."""
+        recent = [r for r in self.rows if (self.updated - r["date"]).days <= days]
+        kinds = Counter(r["scam_type"] for r in recent)
+        types = []
+        for kind, count in kinds.most_common():
+            rows = sorted((r for r in recent if r["scam_type"] == kind), key=lambda r: r["date"], reverse=True)
+            sources = [
+                {"name": r["source_name"], "url": r["source_url"], "date": r["date"].strftime("%d/%m/%Y")}
+                for r in rows[:2]
+            ]
+            types.append({"type": kind, "count": None if self.synthetic else count, "sources": sources})
+        places = Counter(r["province"] for r in recent if r["province"])
+        enough = not self.synthetic and sum(places.values()) >= MIN_ROWS_FOR_PLACES and len(places) >= MIN_PLACES
+        return {
+            "synthetic": self.synthetic,
+            "days": days,
+            "updated": self.updated.strftime("%d/%m/%Y") if self.updated else "chưa rõ",
+            "types": types,
+            "provinces": [{"name": n, "count": v} for n, v in places.most_common()] if enough else None,
+        }

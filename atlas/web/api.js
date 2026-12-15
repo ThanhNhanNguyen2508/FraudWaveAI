@@ -20,6 +20,7 @@
     if (route === "api/graph") return structuredClone(R.graph);
     if (route === "api/metrics") return R.metrics;
     if (route === "api/queue") return R.queue || { leads: [], record: {} };
+    if (route === "api/trending") return R.trending || fail("Bản ghi chưa có kho cảnh báo");
     if (route === "api/chat/suggestions") return R.chat_suggestions || {};
     if (route === "api/chat") return (R.chat && R.chat[body.text.trim().toLowerCase()]) || fail("Bản ghi chỉ trả lời được các câu gợi ý");
     if (route === "api/lab/samples") return R.samples;
@@ -28,9 +29,18 @@
       const q = body.q.toLowerCase();
       return R.graph.nodes.filter((n) => (n.label + " " + (n.bank || "")).toLowerCase().includes(q)).slice(0, 20);
     }
-    if (route === "api/lab/analyze") return (sampleFor(R, body.text) || fail("Bản ghi chỉ chạy được các tin nhắn mẫu")).analyze;
+    if (route === "api/lab/analyze") {
+      const found = sampleFor(R, body.text) || fail("Bản ghi chỉ chạy được các tin nhắn mẫu");
+      return (found.confirmed ? found.after : found).analyze;
+    }
+    if (route === "api/queue/decide") {
+      const found = Object.values(R.lab).find((c) => c.after && c.after.lead === body.lead_id && body.decision === "confirm") || fail("Chức năng này cần máy chủ đang chạy");
+      found.confirmed = true;
+      return { queue: R.queue || { leads: [], record: {} }, changed: [], dropped_leads: [] };
+    }
     if (route === "api/lab/check" || route === "api/lab/handoff") {
-      const found = Object.values(R.lab).find((c) => c.analyze.case_id === body.case_id) || fail("Bản ghi chỉ chạy được các tin nhắn mẫu");
+      const cases = Object.values(R.lab).flatMap((c) => (c.after ? [c, c.after] : [c]));
+      const found = cases.find((c) => c.analyze.case_id === body.case_id) || fail("Bản ghi chỉ chạy được các tin nhắn mẫu");
       return route.endsWith("check") ? found.check[body.include_claim ? "claim" : "plain"] : found.handoff;
     }
     if (route === "api/lookup") return R.lookups[body.q.trim().toLowerCase()] || fail("Bản ghi chỉ tra được các mục gợi ý");

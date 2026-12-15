@@ -40,24 +40,23 @@ def main() -> None:
     if graph["stats"]["real_entities"]:
         sys.exit("real data is loaded: restart the server with ATLAS_WARNINGS_FILE pointing nowhere")
 
-    nodes = {n["id"]: call(f"api/node/{quote(n['id'], safe=':')}") for n in graph["nodes"]}
-    samples = call("api/lab/samples")
-    lab = {}
-    for sample in samples:
+    def walk(sample: dict) -> dict:
         analyze = call("api/lab/analyze", {"text": sample["text"]})
         ref = {"text": sample["text"], "case_id": analyze["case_id"]}
         check = {
             "plain": call("api/lab/check", {**ref, "include_claim": False}),
             "claim": call("api/lab/check", {**ref, "include_claim": True}),
         }
-        lab[sample["id"]] = {
-            "analyze": analyze,
-            "check": check,
-            "handoff": call("api/lab/handoff", {"case_id": analyze["case_id"]}),
-        }
+        handoff = call("api/lab/handoff", {"case_id": analyze["case_id"]})
+        return {"analyze": analyze, "check": check, "handoff": handoff}
+
+    nodes = {n["id"]: call(f"api/node/{quote(n['id'], safe=':')}") for n in graph["nodes"]}
+    samples = call("api/lab/samples")
+    lab = {sample["id"]: walk(sample) for sample in samples}
     suggestions = call("api/chat/suggestions")
     chat = {q.lower(): call("api/chat", {"text": q, "role": role}) for role, qs in suggestions.items() for q in qs}
     recording = {
+        "trending": call("api/trending"),
         "chat_suggestions": suggestions,
         "chat": chat,
         "graph": graph,
@@ -69,6 +68,14 @@ def main() -> None:
         "queue": call("api/queue"),
         "updates": _capture(base.url, call, base.updates),
     }
+    # Last, because it changes the graph: confirm the script-only lead and walk that message again.
+    for sample in samples:
+        first = lab[sample["id"]]["analyze"]
+        account = next((c["node"]["id"] for c in first["chips"] if c["node"]["type"] == "account"), None)
+        if first.get("dna") and account:
+            lead = f"dna_candidate|{account}"
+            call("api/queue/decide", {"lead_id": lead, "decision": "confirm", "analyst": "dtv-demo"})
+            lab[sample["id"]]["after"] = {**walk(sample), "lead": lead}
     text = json.dumps(recording, ensure_ascii=False, separators=(",", ":"))
     OUT.write_text(f"window.ATLAS_RECORDING={text};\n", encoding="utf-8", newline="\n")
     print(f"wrote {OUT} ({len(text) // 1024} KiB, {len(recording['updates'])} updates)")

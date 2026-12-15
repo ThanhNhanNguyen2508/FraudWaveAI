@@ -50,6 +50,8 @@
     open = open === lead.id ? null : lead.id;
     outcome = "";
     render();
+    // on a phone the detail panel would cover the decision buttons
+    if (innerWidth <= 760) return;
     if (open && S.nodes.has(lead.subject)) A.select(lead.subject, true);
     else if (open && lead.ring) A.focusRing(lead.ring);
   });

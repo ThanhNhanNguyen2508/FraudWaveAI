@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FraudWave · Đọc một tin nhắn lừa đảo như người điều tra</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%230c0c0f' stroke='%23ededf0' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%239db0ff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="site.css" />
+  <link rel="stylesheet" href="chat.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7-12-7V9z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="3.5" fill="#9db0ff"/></svg>FraudWave</a>
+      <nav aria-label="Chính"><span class="mine" data-mine></span><a href="atlas">Atlas điều tra</a><a href="dang-nhap">Đăng nhập</a></nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="h-hero">
+        <h1 id="h-hero">Một tin nhắn, đọc như người điều tra</h1>
+        <p>Năm câu, năm chỗ đáng dừng lại. <span class="sim">Tin nhắn mẫu, mô phỏng</span></p>
+        <ul class="dissect">
+          <li style="--i:0"><div class="said"><mark>Em là nhân viên điện lực EVN.</mark></div>
+            <p class="pen">mạo danh EVN<small>Tên tổ chức ai cũng gõ được.</small></p></li>
+          <li style="--i:1"><div class="said">Quý khách được <mark>hoàn 2.150.000đ tiền điện</mark> tháng này,</div>
+            <p class="pen">mồi: bỗng dưng được tiền<small>Khoản hoàn làm người đọc muốn làm theo.</small></p></li>
+          <li style="--i:2"><div class="said">truy cập <mark>evn-uudai-moi[.]demo</mark></div>
+            <p class="pen">link không chính chủ<small>Kênh chính thức trong dữ liệu mẫu là evn-chinhthuc[.]demo.</small></p></li>
+          <li style="--i:3"><div class="said">rồi <mark>chuyển phí xác minh vào MB ******5005</mark> giúp em,</div>
+            <p class="pen">đóng phí để nhận tiền<small>Và tài khoản nhận không nằm trong danh bạ của EVN.</small></p></li>
+          <li style="--i:4"><div class="said"><mark>gấp trong hôm nay</mark> ạ.</div>
+            <p class="pen">tạo gấp gáp<small>Để bạn không kịp gọi hỏi ai.</small></p></li>
+        </ul>
+        <ol class="story" aria-label="Điều xảy ra với tài khoản này">
+          <li style="--i:5; --c:var(--grey)"><b>XÁM</b>Lúc nhận tin: chưa ai báo cáo tài khoản này. Chưa có dữ liệu không có nghĩa là an toàn.</li>
+          <li class="how" style="--i:6"><b>đồ thị nhận ra kịch bản</b>Dù STK chưa ai báo cáo, lời văn khớp một đường dây giả EVN đã biết. Đó mới là manh mối, nên một điều tra viên phải xác nhận.</li>
+          <li style="--i:7; --c:var(--amber)"><b>VÀNG</b>Sau khi xác nhận, lần kiểm tra sau báo: cần kiểm tra thêm trước khi chuyển.</li>
+        </ol>
+        <a class="btn main" href="atlas#lab">Thử trong Case Lab</a>
+        <span class="muted">&nbsp;Chỉ xử lý số tài khoản thử nghiệm 999000…</span>
+      </section>
+
+      <section class="check" aria-labelledby="h-check">
+        <h2 id="h-check">Kiểm tra trước khi chuyển</h2>
+        <p class="muted">Dán số tài khoản kèm tên ngân hàng, đường link, số điện thoại hoặc cả tin nhắn. Nội dung không được lưu.</p>
+        <form id="check-form">
+          <label class="sr-only" for="check-q">Nội dung cần kiểm tra</label>
+          <textarea id="check-q" maxlength="1000" placeholder="MB 9990007701001 hoặc evn-hoantien.demo"></textarea>
+          <div class="row"><button class="btn main" type="submit">Kiểm tra</button><button class="btn" type="button" id="check-ask">Hỏi FraudWave</button></div>
+        </form>
+      </section>
+
+      <section aria-labelledby="h-kinds">
+        <h2 id="h-kinds">Kiểu lừa đang được cảnh báo</h2>
+        <p class="muted" id="kinds-note">Đang tải…</p>
+        <div class="kinds" id="kinds"></div>
+      </section>
+
+      <section aria-labelledby="h-places">
+        <h2 id="h-places">Theo tỉnh</h2>
+        <div id="places"><div class="empty">Đang tải…</div></div>
+      </section>
+
+      <section aria-labelledby="h-roles">
+        <h2 id="h-roles">Vào theo vai</h2>
+        <div class="roles">
+          <a href="atlas#citizen"><b>Người dân</b><span>Tra cứu trước khi chuyển tiền</span></a>
+          <a href="atlas#queue"><b>Điều tra viên</b><span>Hàng chờ manh mối</span></a>
+          <a href="atlas#lab"><b>Ngân hàng</b><span>Một giao dịch, có và không có đồ thị</span></a>
+          <a href="dang-nhap"><b>Vai khác</b><span>Moderator, cơ quan chức năng</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <h2>Trang này biết gì, và không biết gì</h2>
+      <p id="honest">Đây là bản demo. Đường dây, tài khoản, tin nhắn trên đồ thị đều là mô phỏng.</p>
+      <p>Không lưu số tài khoản hay số điện thoại thô: chúng được băm và che ngay khi nhận. FraudWave không bao phủ toàn bộ các vụ lừa đảo, và không nói một giao dịch là an toàn.</p>
+    </footer>
+  </div>
+  <script src="recording.js" defer></script>
+  <script src="api.js" defer></script>
+  <script src="site.js" defer></script>
+  <script src="chat.js" defer></script>
+  <script src="home.js" defer></script>
+</body>
+</html>

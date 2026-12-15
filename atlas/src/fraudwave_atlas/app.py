@@ -36,7 +36,7 @@ from fastapi.staticfiles import StaticFiles
 
 from fraudwave_atlas import __version__, keys, lab, queue, registry, views
 from fraudwave_atlas.analytics import Engine, WaveDetector
-from fraudwave_atlas.chat import SUGGESTIONS, Chat
+from fraudwave_atlas.chat import SUGGESTIONS, UNVERIFIED_PROVINCES, Chat
 from fraudwave_atlas.clients import Service, ServiceError, screen_message, transfer_check
 from fraudwave_atlas.contracts import (
     NETWORK_REASON,
@@ -731,9 +731,15 @@ def create_app(
             gen(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
         )
 
-    @app.get("/")
-    def index() -> FileResponse:
-        return FileResponse(WEB_DIR / "index.html")
+    @app.get("/api/trending")
+    async def trending() -> dict:
+        out = atlas.chat.corpus.trending()
+        warn = out["provinces"] and atlas.chat.corpus.provinces.unverified
+        return {**out, "province_warning": UNVERIFIED_PROVINCES if warn else None}
+
+    # all three pages sit at the top level, so their relative links work from any of them
+    for route, name in (("/", "home.html"), ("/atlas", "index.html"), ("/dang-nhap", "login.html")):
+        app.add_api_route(route, lambda name=name: FileResponse(WEB_DIR / name), include_in_schema=False)
 
     with contextlib.suppress(RuntimeError):
         app.mount("/", StaticFiles(directory=WEB_DIR), name="web")
