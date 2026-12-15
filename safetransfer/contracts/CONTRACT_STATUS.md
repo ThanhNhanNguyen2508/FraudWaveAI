@@ -1,7 +1,7 @@
 # Contract status (copy for teammates)
 
 This is a short copy kept in sync by TV3; TV3's own tracker is the source of truth.
-Last synced: 2026-12-03 (K03/K04 st-policy-0.4, T-42).
+Last synced: 2026-12-15 (K03/K04 graph lead `network_association`).
 
 Labels:
 - **FROZEN**: agreed by the whole team; change only by a PR approved by all three members.
@@ -70,3 +70,4 @@ First match wins, in the order 1 -> 2 -> 3 -> 3b -> 4 -> 5 -> 4b -> 5b -> 6 (the
 
 - 2026-12-02: `st-policy-0.3` adds the reason codes `historical_fraud_report`, `no_known_risk`, `account_lookup_invalid` and `account_lookup_failed` (additive: `reason_codes` stays `list[str]`, no new response field, OpenAPI schema unchanged; D-110, D-111). `/v1` never returns `no_known_risk` or `account_lookup_*` (it has no account lookup); it can return `historical_fraud_report`. Consumers should map the new codes to display text.
 - 2026-12-03: `st-policy-0.4` adds rule 4b (no claim and the account is an official account of exactly one registry org in scope -> green, reason `registry_official_account`; D-118). Additive K03: optional response field `registry_match {org_id, org_name, source_url}` (null unless exactly one org in scope owns the account; independent of the claim; `official_alternative` keeps its meaning). OpenAPI gains `RegistryMatch`. `/v1` can now return 4b green (still no account lookup). Consumers should map `registry_official_account` to display text and may show `registry_match`.
+- 2026-12-15: optional graph lead from FraudWave Atlas (off unless `FW_ATLAS_URL` is set). Rule 5 also fires when the graph links the payee to verified evidence and the account is in no registry org: amber, reason `network_association` (additive; OpenAPI unchanged). It only turns grey or `no_known_risk` green into amber and never produces red. A look-alike scam script alone never changes a verdict. `script_similarity` has display text for consumers, but no rule emits it. Consumers: use the Vietnamese text in `common/reasons.py`.

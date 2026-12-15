@@ -54,9 +54,15 @@ MESSAGES_VI = MappingProxyType(
         ),
         # rule 5: a graph lead (FraudWave Atlas); association, so it must not read as a finding
         "network_association": (
-            "Tài khoản này liên quan (qua đường link hoặc số điện thoại dùng chung) tới cảnh báo "
-            "đã được xác minh. Đây là manh mối, chưa phải kết luận. "
+            "Đồ thị điều tra liên hệ tài khoản này với một cảnh báo hoặc đường dây đã được "
+            "xác minh. Đây là manh mối, chưa phải kết luận. "
             "Hãy gọi kiểm tra qua kênh chính thức trước khi chuyển."
+        ),
+        # reserved for FraudWave Atlas (Scam DNA): a script alone never changes a verdict, so no
+        # policy rule emits it; the copy exists so no consumer ever prints the bare code
+        "script_similarity": (
+            "Kịch bản tin nhắn giống một đường dây đã biết. Kịch bản có thể bị sao chép, "
+            "nên đây chỉ là manh mối. Hãy gọi kiểm tra qua kênh chính thức trước khi chuyển."
         ),
         # rule 3b (SPEC s4b.4): does not claim the account is scamming now
         "historical_fraud_report": (

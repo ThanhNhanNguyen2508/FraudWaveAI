@@ -51,6 +51,15 @@ REASON_MESSAGES = {
         "Tổ chức được nhắc tới chưa có trong danh sách của chúng tôi. "
         "Hãy gọi kiểm tra qua kênh chính thức trước khi chuyển."
     ),
+    "network_association": (
+        "Đồ thị điều tra liên hệ tài khoản này với một cảnh báo hoặc đường dây đã được "
+        "xác minh. Đây là manh mối, chưa phải kết luận. "
+        "Hãy gọi kiểm tra qua kênh chính thức trước khi chuyển."
+    ),
+    "script_similarity": (
+        "Kịch bản tin nhắn giống một đường dây đã biết. Kịch bản có thể bị sao chép, "
+        "nên đây chỉ là manh mối. Hãy gọi kiểm tra qua kênh chính thức trước khi chuyển."
+    ),
     "historical_fraud_report": (
         "Tài khoản này từng xuất hiện trong cảnh báo đã được xác minh của cơ quan chức năng "
         "hoặc moderator (đã quá thời hạn theo dõi). "

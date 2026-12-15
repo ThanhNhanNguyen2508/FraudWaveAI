@@ -67,7 +67,7 @@ LAB_CHECKS_PER_MIN = 40  # each one costs two SafeTransfer calls
 CHAT_PER_MIN = 30  # a question can cost a SafeTransfer call or a model call
 
 REASON_VI = {
-    NETWORK_REASON: "Liên quan qua đường link hoặc số điện thoại dùng chung tới cảnh báo đã xác minh",
+    NETWORK_REASON: "Đồ thị điều tra liên hệ tài khoản với một cảnh báo đã xác minh (manh mối, chưa phải kết luận)",
     "no_data": "Chưa có dữ liệu về tài khoản này — điều này không có nghĩa là an toàn",
     "unverified_reports": "Có báo cáo chưa được xác minh",
     "org_not_in_registry": "Tổ chức được nhắc tới chưa có trong danh sách",

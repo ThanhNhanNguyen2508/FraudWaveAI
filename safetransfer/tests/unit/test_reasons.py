@@ -32,6 +32,8 @@ POLICY_REASON_CODES = {
     "registry_official_account",
     # rule 5 with a graph lead (FraudWave Atlas)
     "network_association",
+    # reserved (Scam DNA): no rule emits it, the copy exists for consumers
+    "script_similarity",
 }
 
 
