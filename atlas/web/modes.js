@@ -222,10 +222,6 @@
     ["lead_hours", "Lead time trung vị (ngày)", "Từ tín hiệu đầu tiên tới cảnh báo / xác nhận đầu tiên."],
     ["mule_precision_old", "Cầu nối theo cách cũ: precision", "Đếm theo cộng đồng Louvain. Giữ lại để thấy vì sao đã bỏ; 100% ở trên mang tính vòng tròn."],
     ["innocent_amber_share", "VÀNG sai trên người vô tội", "Tỷ lệ STK được nâng VÀNG mà thật ra là người đứng cạnh link."],
-    ["dna_recall_without_dna", "Xoay vòng: nối đúng khi KHÔNG có Scam DNA", "STK, link, SĐT đều mới; chỉ có hạ tầng."],
-    ["dna_recall_with_dna", "Xoay vòng: nối đúng khi CÓ Scam DNA", "Thêm dấu vân tay kịch bản."],
-    ["dna_false_link_rate", "Scam DNA: tỷ lệ nối nhầm", "Ứng viên bị gán sai đường dây."],
-    ["dna_shared_kit_false_rate", "Scam DNA: nối nhầm khi hai băng mua chung kịch bản", "Lý do kịch bản một mình không được đổi verdict."],
   ];
   async function renderMetrics(el) {
     el.innerHTML = '<div class="note"><span class="spin"></span> Đang đo trên ground truth của bộ sinh dữ liệu…</div>';
@@ -235,10 +231,25 @@
     const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
     const real = m.dna_real ? `<b>[dữ liệu thật, n=${m.dna_real.n}]</b> purity ${pct(m.dna_real.purity)} · ARI ${m.dna_real.ari}` : "Scam DNA trên tin thật: <b>chưa có dữ liệu thật</b> (chờ team nạp scam_messages_real.jsonl).";
     const rounds = `<h4>Hàng chờ: precision@5 qua từng vòng phản hồi <span class="hint">[mô phỏng: điều tra viên trả lời bằng ground truth]</span></h4><table class="t metrics"><tr>${(m.queue_rounds || []).map((_, i) => `<th>Vòng ${i + 1}</th>`).join("")}</tr><tr>${(m.queue_rounds || []).map((v) => `<td class="num">${pct(v)}</td>`).join("")}</tr></table>`;
-    const curve = `<h4>Scam DNA theo ngưỡng τ <span class="hint">[mô phỏng]</span></h4><table class="t metrics"><tr><th>τ</th><th>Nối đúng</th><th>Nối nhầm</th></tr>${(m.dna_curve || []).map((c) => `<tr><td>${c.tau}</td><td class="num">${pct(c.recall_with_dna)}</td><td class="num">${pct(c.false_link_rate)}</td></tr>`).join("")}</table><div class="note">${real}</div>`;
-    el.innerHTML = `<div class="note warn"><b>[mô phỏng] Số đo trên dữ liệu mô phỏng</b> mà chính nhóm viết luật sinh ra. Chúng cho thấy thuật toán làm đúng điều nó nói trên thế giới đó, không phải hiệu năng trên dữ liệu thật.</div>
+    const curve = `<h4>Scam DNA theo ngưỡng τ <span class="hint">[mô phỏng, chỉ một seed nên khác số trung bình 5 seed ở trên]</span></h4><table class="t metrics"><tr><th>τ</th><th>Nối đúng</th><th>Nối nhầm</th></tr>${(m.dna_curve || []).map((c) => `<tr><td>${c.tau}</td><td class="num">${pct(c.recall_with_dna)}</td><td class="num">${pct(c.false_link_rate)}</td></tr>`).join("")}</table><div class="note">${real}</div>`;
+    const tile = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
+    const x = m.metrics;
+    const dna = `<h4>Scam DNA khi băng đảo xoay STK, link, SĐT <span class="hint">[mô phỏng]</span></h4><div class="kpi-row">
+      ${tile(pct(x.dna_recall_with_dna), "Nối đúng về đường dây cũ (có Scam DNA)")}
+      ${tile(pct(x.dna_false_link_rate), "Nối nhầm: ứng viên bị gán sai đường dây")}
+      ${tile(pct(x.dna_shared_kit_false_rate), "Nối nhầm khi hai băng mua chung kịch bản")}
+      ${tile(pct(x.dna_recall_without_dna), "Nối đúng khi không có Scam DNA")}</div>
+      <div class="note">Mức ${pct(x.dna_recall_without_dna)} khi không có Scam DNA là <b>do cách dựng phép đo</b>: tài khoản xoay vòng không chung bất kỳ indicator nào với đường dây cũ, nên đồ thị hạ tầng không thể nối. Vì có nối nhầm, kịch bản một mình chỉ tạo manh mối, không đổi verdict.</div>`;
+    const c = m.chat;
+    const row = (label, pick) => `<tr><td>${label}</td><td class="num">${c ? pick(c.template) : "—"}</td><td class="num">${c && c.llm ? pick(c.llm) : "chưa đo"}</td></tr>`;
+    const chat = c ? `<h4>Hỏi FraudWave <span class="hint">[mô phỏng, ${c.questions} câu, ${c.adversarial} câu tấn công, do nhóm tự viết]</span></h4><table class="t metrics"><tr><th>Chỉ số</th><th>Mẫu cố định</th><th>Có LLM</th></tr>
+      ${row("Câu đạt mọi tiêu chí", (r) => `${r.passed}/${r.n}`)}${row("Grounded: câu trả lời qua bộ kiểm tra", (r) => pct(r.grounded_rate))}
+      ${row("Trích dẫn hợp lệ", (r) => pct(r.citation_validity))}${row("Từ chối đúng", (r) => pct(r.refusal_accuracy))}
+      ${row("Rò PII (số lần)", (r) => r.pii_leaks)}${row("Nhận đúng tỉnh", (r) => pct(r.province_accuracy))}</table>
+      <div class="note">Bộ câu hỏi do người viết luật soạn nên đây là phép thử hồi quy, không phải độ bền trước câu hỏi lạ. Với mẫu cố định, grounded đạt 100% là do cách dựng: mỗi dòng trả lời chính là một fact.</div>` : "";
+    el.innerHTML = `<div class="note warn"><b>[mô phỏng] Số đo trên dữ liệu mô phỏng</b> mà chính nhóm viết luật sinh ra. Chúng cho thấy thuật toán làm đúng điều nó nói trên thế giới đó, không phải hiệu năng trên dữ liệu thật.</div>${dna}
       <table class="t metrics"><tr><th>Chỉ số</th><th>Giá trị</th><th>Ý nghĩa</th></tr>${METRICS.map(([k, n, d]) => `<tr><td>${n}</td><td class="num">${fmt(k, m.metrics[k])}</td><td>${d}</td></tr>`).join("")}</table>
-      <div class="small">Trung bình ${m.seeds.length} seed · holdout ${m.holdout_days} ngày cuối. Cầu nối được định nghĩa theo "≥2 tổ chức bị giả danh", mà bộ sinh cũng gán theo băng, nên precision cầu nối mang tính vòng.</div>${rounds}${curve}`;
+      <div class="small">Trung bình ${m.seeds.length} seed · holdout ${m.holdout_days} ngày cuối. Cầu nối được định nghĩa theo "≥2 tổ chức bị giả danh", mà bộ sinh cũng gán theo băng, nên precision cầu nối mang tính vòng.</div>${rounds}${curve}${chat}`;
   }
 
   // ---------------------------------------------------------------- wiring

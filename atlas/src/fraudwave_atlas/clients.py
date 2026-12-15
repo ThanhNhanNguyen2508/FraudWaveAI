@@ -59,9 +59,12 @@ def screen_message(guardians: Service, text: str, case_id: str) -> dict:
     return guardians.post("/v1/screen", body, {SANDBOX_HEADER: case_id})
 
 
-def transfer_check(st: Service, bank: str, number: str, claim: str | None, case_id: str, network: bool) -> dict:
+def transfer_check(
+    st: Service, bank: str, number: str, claim: str | None, case_id: str, network: bool, demo: bool = True
+) -> dict:
     """One real `/v1/transfer-risk` call, with or without the graph behind it."""
-    body: dict = {"recipient": {"bank": bank, "account_no": number}, "amount_band": "1m_10m", "mode": "demo"}
+    recipient = {"bank": bank, "account_no": number}
+    body: dict = {"recipient": recipient, "amount_band": "1m_10m", "mode": "demo" if demo else "live"}
     if claim:
         body["claim_context"] = {"claimed_org_raw": claim, "source": "user_declared"}
     headers = {SANDBOX_HEADER: case_id}

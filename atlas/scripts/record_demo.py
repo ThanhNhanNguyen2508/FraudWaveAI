@@ -55,7 +55,11 @@ def main() -> None:
             "check": check,
             "handoff": call("api/lab/handoff", {"case_id": analyze["case_id"]}),
         }
+    suggestions = call("api/chat/suggestions")
+    chat = {q.lower(): call("api/chat", {"text": q, "role": role}) for role, qs in suggestions.items() for q in qs}
     recording = {
+        "chat_suggestions": suggestions,
+        "chat": chat,
         "graph": graph,
         "nodes": nodes,
         "samples": samples,

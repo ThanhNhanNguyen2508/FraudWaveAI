@@ -1,0 +1,302 @@
+{
+ "unverified": true,
+ "provinces": [
+  {
+   "name": "Hà Nội",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Huế",
+   "former": [],
+   "aliases": [
+    "thừa thiên huế"
+   ],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Lai Châu",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Điện Biên",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Sơn La",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Lạng Sơn",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Quảng Ninh",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Thanh Hóa",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Nghệ An",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Hà Tĩnh",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Cao Bằng",
+   "former": [],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Tuyên Quang",
+   "former": [
+    "Hà Giang"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Lào Cai",
+   "former": [
+    "Yên Bái"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Thái Nguyên",
+   "former": [
+    "Bắc Kạn"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Phú Thọ",
+   "former": [
+    "Vĩnh Phúc",
+    "Hòa Bình"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Bắc Ninh",
+   "former": [
+    "Bắc Giang"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Hưng Yên",
+   "former": [
+    "Thái Bình"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Hải Phòng",
+   "former": [
+    "Hải Dương"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Ninh Bình",
+   "former": [
+    "Hà Nam",
+    "Nam Định"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Quảng Trị",
+   "former": [
+    "Quảng Bình"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Đà Nẵng",
+   "former": [
+    "Quảng Nam"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Quảng Ngãi",
+   "former": [
+    "Kon Tum"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Gia Lai",
+   "former": [
+    "Bình Định"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Khánh Hòa",
+   "former": [
+    "Ninh Thuận"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Lâm Đồng",
+   "former": [
+    "Đắk Nông",
+    "Bình Thuận"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Đắk Lắk",
+   "former": [
+    "Phú Yên"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "TP. Hồ Chí Minh",
+   "former": [
+    "Bình Dương",
+    "Bà Rịa - Vũng Tàu"
+   ],
+   "aliases": [
+    "hồ chí minh",
+    "tphcm",
+    "tp hcm",
+    "sài gòn"
+   ],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Đồng Nai",
+   "former": [
+    "Bình Phước"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Tây Ninh",
+   "former": [
+    "Long An"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Cần Thơ",
+   "former": [
+    "Sóc Trăng",
+    "Hậu Giang"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Vĩnh Long",
+   "former": [
+    "Bến Tre",
+    "Trà Vinh"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Đồng Tháp",
+   "former": [
+    "Tiền Giang"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "Cà Mau",
+   "former": [
+    "Bạc Liêu"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  },
+  {
+   "name": "An Giang",
+   "former": [
+    "Kiên Giang"
+   ],
+   "aliases": [],
+   "source": "Nghị quyết 202/2025/QH15 — điền từ trí nhớ mô hình, CHƯA đối chiếu văn bản gốc (TODO team)",
+   "team_verified": false
+  }
+ ]
+}

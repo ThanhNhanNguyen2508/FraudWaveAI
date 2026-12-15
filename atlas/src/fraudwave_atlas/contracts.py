@@ -218,6 +218,13 @@ class AtlasEvent(BaseModel):
         return self
 
 
+class ChatQuestion(BaseModel):
+    """A question to the assistant. Parsed in memory; never stored or logged."""
+
+    text: str = Field(min_length=1, max_length=1000, repr=False)
+    role: Literal["citizen", "investigator"] = "citizen"
+
+
 class Decision(BaseModel):
     lead_id: str = Field(min_length=3, max_length=240)
     decision: Literal["confirm", "reject", "needs_more"]

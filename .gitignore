@@ -1,2 +1,5 @@
 # holds real account numbers: keep it local, never in Git
 /data/FraudWave_Full_Database_Test_Catalog.md
+# raw files the data team collects: keep local, never in Git
+/data/Data_staging/public_warnings_corpus.jsonl
+/data/Data_staging/scam_messages_real.jsonl

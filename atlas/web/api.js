@@ -20,6 +20,8 @@
     if (route === "api/graph") return structuredClone(R.graph);
     if (route === "api/metrics") return R.metrics;
     if (route === "api/queue") return R.queue || { leads: [], record: {} };
+    if (route === "api/chat/suggestions") return R.chat_suggestions || {};
+    if (route === "api/chat") return (R.chat && R.chat[body.text.trim().toLowerCase()]) || fail("Bản ghi chỉ trả lời được các câu gợi ý");
     if (route === "api/lab/samples") return R.samples;
     if (route.startsWith("api/node/")) return R.nodes[decodeURIComponent(route.slice(9))] || fail("Bản ghi không có chi tiết node này");
     if (route === "api/search") {

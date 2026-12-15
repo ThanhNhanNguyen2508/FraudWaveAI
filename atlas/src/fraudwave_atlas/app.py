@@ -36,11 +36,13 @@ from fastapi.staticfiles import StaticFiles
 
 from fraudwave_atlas import __version__, keys, lab, queue, registry, views
 from fraudwave_atlas.analytics import Engine, WaveDetector
+from fraudwave_atlas.chat import SUGGESTIONS, Chat
 from fraudwave_atlas.clients import Service, ServiceError, screen_message, transfer_check
 from fraudwave_atlas.contracts import (
     NETWORK_REASON,
     AtlasEvent,
     CaseRef,
+    ChatQuestion,
     Decision,
     Indicator,
     LabMessage,
@@ -62,6 +64,7 @@ RESERVED_IDS = ("sim_", "lab.", "t43_", "an.")  # ids this service generates its
 JOIN_TTL_S = 30 * 60  # the Guardians screening cache lives this long
 MAX_JOINS = 5000
 LAB_CHECKS_PER_MIN = 40  # each one costs two SafeTransfer calls
+CHAT_PER_MIN = 30  # a question can cost a SafeTransfer call or a model call
 
 REASON_VI = {
     NETWORK_REASON: "Liên quan qua đường link hoặc số điện thoại dùng chung tới cảnh báo đã xác minh",
@@ -104,6 +107,12 @@ class Config:
         )
 
 
+def _measure() -> dict:
+    from fraudwave_atlas import chat_eval  # it builds an Atlas, so it imports this module
+
+    return {**evaluate(), "chat": chat_eval.run(with_llm=False)}
+
+
 class Hub:
     """Fan-out of SSE messages; a slow client drops messages instead of blocking ingest."""
 
@@ -131,6 +140,7 @@ class Atlas:
         self.waves = WaveDetector()
         self.hub = Hub()
         self.lab = lab.Lab()
+        self.chat = Chat()
         self.world = World(cfg.seed, self.key, self.registry)
         self.log = EventLog(cfg.data_dir / "events.jsonl" if cfg.data_dir else None)
         self.joins: OrderedDict[str, tuple] = OrderedDict()
@@ -138,6 +148,7 @@ class Atlas:
         self.sim_speed = 1.0
         self.recent: list[dict] = []
         self.lab_calls: deque = deque()
+        self.chat_calls: deque = deque()
         self.metrics: dict | None = None
         if cfg.history:
             for ev in self.world.history():
@@ -185,6 +196,39 @@ class Atlas:
         }
         self.hub.publish(msg)
         return msg
+
+    async def check_text(self, text: str) -> list[str] | None:
+        """What we can say about one account, link or phone found in a question."""
+        parsed = lab.parse(text, self.key, self.registry, demo_only=False)
+        if not parsed.indicators:
+            return None
+        nid = parsed.indicators[0].node_id
+        record = self.lookup(text)
+        label = parsed.indicators[0].display
+        lines = [f"{label}: {record['title']}. {record['message']}"]
+        if parsed.accounts:
+            account, bank, number = parsed.accounts[0]
+            st = self.cfg.safetransfer
+            if not st.configured:
+                lines.append("SafeTransfer chưa được nối: không kiểm tra được verdict, đừng coi đây là an toàn.")
+            else:
+                demo = number.startswith(keys.SYNTHETIC_PREFIX)
+                try:
+                    res = await asyncio.to_thread(transfer_check, st, bank, number, None, "chat", True, demo)
+                    names = {"red": "ĐỎ", "amber": "VÀNG", "grey": "XÁM", "green": "XANH"}
+                    why = " ".join(_verdict(res)["reasons"][:2])
+                    who = f"STK {keys.mask_account(number)} ({bank})"
+                    lines.append(f"SafeTransfer với {who} trả {names.get(res.get('verdict'), '?')}. {why}".strip())
+                except ServiceError:
+                    lines.append("Không kiểm tra được với SafeTransfer lúc này, đừng coi đây là an toàn.")
+        elif nid in self.store.g and self.engine.analysis.ring_of.get(nid):
+            lines.append(f"Thuộc đường dây {self.engine.analysis.ring_of[nid]}.")
+        return lines
+
+    async def ask(self, q: ChatQuestion) -> dict:
+        # a refused question reaches no tool, so nothing in it is looked up or sent on
+        looked = None if self.chat.refusal(q.text) else await self.check_text(q.text)
+        return self.chat.ask(q.text, q.role, self.engine, self.waves.snapshot(), lambda _: looked)
 
     def decide(self, d: Decision) -> dict:
         """Record an investigator's decision and report what it changed."""
@@ -542,6 +586,20 @@ def create_app(
         atlas.hub.publish({"type": "sim", "sim": {"running": atlas.sim_running, "speed": atlas.sim_speed}})
         return {"running": atlas.sim_running, "speed": atlas.sim_speed}
 
+    @app.post("/api/chat")
+    async def chat(q: ChatQuestion) -> dict:
+        now = time.monotonic()
+        while atlas.chat_calls and atlas.chat_calls[0] < now - 60:
+            atlas.chat_calls.popleft()
+        if len(atlas.chat_calls) >= CHAT_PER_MIN:
+            raise HTTPException(429, "too many questions, wait a minute")
+        atlas.chat_calls.append(now)
+        return await atlas.ask(q)
+
+    @app.get("/api/chat/suggestions")
+    async def chat_suggestions() -> dict:
+        return SUGGESTIONS
+
     @app.get("/api/queue")
     async def queue_view() -> dict:
         return queue.build(atlas.engine, atlas.waves.snapshot())
@@ -578,7 +636,7 @@ def create_app(
     @app.get("/api/metrics")
     async def metrics() -> dict:
         if atlas.metrics is None:
-            atlas.metrics = await asyncio.to_thread(evaluate)
+            atlas.metrics = await asyncio.to_thread(_measure)
         return atlas.metrics
 
     # -- Case Lab -----------------------------------------------------------------------------
